@@ -568,9 +568,17 @@ void millennium_modem_model::set_adsi_carrier(bool carrier) noexcept
 
 void millennium_modem_model::trace_call_progress(char const *event, double sampled_sec, int value) noexcept
 {
-	if (!m_call_trace || m_call_trace_count >= 256)
+	if (!m_call_trace)
 		return;
-	++m_call_trace_count;
+	// SSI register activity is intentionally bounded, but call milestones must
+	// remain visible after a busy dial or training sequence consumes that budget.
+	bool const register_detail = std::strcmp(event, "ssi_control_write") == 0
+		|| std::strcmp(event, "ssi_detect_read") == 0;
+	if (register_detail) {
+		if (m_call_trace_count >= 256)
+			return;
+		++m_call_trace_count;
+	}
 	char const *phase = "idle";
 	switch (m_cp) {
 	case cp_phase::dial_tone: phase = "dial_tone"; break;
