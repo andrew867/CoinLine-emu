@@ -7,7 +7,7 @@ import pytest
 ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
 from firmware_upgrade_evidence import (BLOCK_BYTES, IMAGE_BYTES, boot_qualification, digest,
-                                       flash_trace_qualification, persisted,
+                                       flash_trace_qualification, modem_wire_qualification, persisted,
                                        production_job_qualification, receiver_qualification,
                                        summarize, version_display_qualification)
 from firmware_download_plan import firmware_applied_target
@@ -67,14 +67,23 @@ def test_complete_qualification_requires_raw_flash_restart_service_and_version(t
     )) + "\n", encoding="utf-8")
     flash = flash_trace_qualification(trace, [1])
     assert flash["qualified"]
+    wire_trace = tmp_path / "wire.jsonl"
+    wire_trace.write_text("\n".join((
+        '{"event":"wire_summary","route":"ncc","tx_bytes":5,"rx_bytes":7,'
+        '"tx_sha256":"' + "1" * 64 + '","rx_sha256":"' + "2" * 64 + '","truncated":false}',
+        '{"event":"wire_summary","route":"code_server","tx_bytes":11,"rx_bytes":13,'
+        '"tx_sha256":"' + "3" * 64 + '","rx_sha256":"' + "4" * 64 + '","truncated":false}',
+    )) + "\n", encoding="utf-8")
+    wire = modem_wire_qualification(wire_trace)
+    assert wire["qualified"]
     production = {"source": "coinline-production", "qualified": True}
     version = {"expected_version": "target 2.0", "qualified": True}
-    report = summarize(seed, seed, active, target, [1], flash_trace=flash,
+    report = summarize(seed, seed, active, target, [1], flash_trace=flash, wire_trace=wire,
                        post_restart=active, boot_ready=True, receiver_ready=True,
                        production_job=production, version_display=version)
     assert report["service_and_restart_qualified"]
     assert report["qualified"]
-    missing_version = summarize(seed, seed, active, target, [1], flash_trace=flash,
+    missing_version = summarize(seed, seed, active, target, [1], flash_trace=flash, wire_trace=wire,
                                 post_restart=active, boot_ready=True, receiver_ready=True,
                                 production_job=production)
     assert not missing_version["qualified"]
@@ -106,6 +115,14 @@ def test_raw_post_restart_observation_parsers(tmp_path):
     assert observed["expected_version_sha256"] == digest(b"target 2.0")
     assert "expected_version" not in observed
     assert not version_display_qualification(snapshots, "target 2.1")["qualified"]
+
+
+def test_modem_wire_requires_complete_ncc_and_code_server_sessions(tmp_path):
+    wire = tmp_path / "wire.jsonl"
+    wire.write_text('{"event":"wire_summary","route":"code_server","tx_bytes":1,"rx_bytes":1,'
+                    '"tx_sha256":"' + "a" * 64 + '","rx_sha256":"' + "b" * 64
+                    + '","truncated":false}\n', encoding="utf-8")
+    assert not modem_wire_qualification(wire)["qualified"]
 
 
 @pytest.mark.parametrize("settings", [

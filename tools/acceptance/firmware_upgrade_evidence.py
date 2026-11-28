@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 
 from firmware_download_plan import firmware_applied_target
 
@@ -82,6 +83,30 @@ def flash_trace_qualification(path, changed_blocks):
     }
 
 
+def modem_wire_qualification(path):
+    records = [record for record in json_lines(path) if record.get("event") == "wire_summary"]
+    digest_pattern = re.compile(r"[0-9a-f]{64}")
+
+    def complete(record):
+        return (record.get("truncated") is False
+                and type(record.get("tx_bytes")) is int and record["tx_bytes"] > 0
+                and type(record.get("rx_bytes")) is int and record["rx_bytes"] > 0
+                and isinstance(record.get("tx_sha256"), str)
+                and digest_pattern.fullmatch(record["tx_sha256"])
+                and isinstance(record.get("rx_sha256"), str)
+                and digest_pattern.fullmatch(record["rx_sha256"]))
+
+    ncc = [record for record in records if record.get("route") == "ncc" and complete(record)]
+    code = [record for record in records if record.get("route") == "code_server" and complete(record)]
+    return {
+        "ncc_sessions": len(ncc),
+        "code_server_sessions": len(code),
+        "code_server_tx_bytes": sum(record["tx_bytes"] for record in code),
+        "code_server_rx_bytes": sum(record["rx_bytes"] for record in code),
+        "qualified": bool(ncc and code),
+    }
+
+
 def boot_qualification(path):
     ready = [record for record in json_lines(path) if record.get("milestone") == "protocol_ready"]
     return bool(ready and ready[-1].get("telephony_ready") is True
@@ -138,7 +163,7 @@ def version_display_qualification(path, expected_version):
 
 
 def summarize(seed, before, after, expected=None, expected_blocks=None, *,
-              flash_trace=None, post_restart=None, boot_ready=False,
+              flash_trace=None, wire_trace=None, post_restart=None, boot_ready=False,
               receiver_ready=False, production_job=None, version_display=None):
     for data in (seed, before, after, expected):
         if data is not None and len(data) != IMAGE_BYTES:
@@ -186,6 +211,7 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
             "active_image_matches_retention_policy": expected_active == after,
         }
     flash_qualified = bool(flash_trace and flash_trace.get("qualified") is True)
+    wire_qualified = bool(wire_trace and wire_trace.get("qualified") is True)
     post_restart_matches = bool(expected_active is not None and post_restart == expected_active)
     production_qualified = bool(production_job and production_job.get("qualified") is True)
     version_qualified = bool(version_display and version_display.get("qualified") is True)
@@ -193,6 +219,7 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
         "active_image_matches_registered_retention_policy": bool(
             result["expected"] and result["expected"]["active_image_matches_retention_policy"]),
         "guest_flash_operations": flash_trace,
+        "modem_wire": wire_trace,
         "production_job": production_job,
         "post_restart_flash_matches_active_image": post_restart_matches,
         "post_restart_boot_ready": bool(boot_ready),
@@ -204,7 +231,8 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
     )
     result["qualified"] = (
         result["qualification"]["active_image_matches_registered_retention_policy"]
-        and flash_qualified and production_qualified and result["service_and_restart_qualified"]
+        and flash_qualified and wire_qualified and production_qualified
+        and result["service_and_restart_qualified"]
     )
     return result
 
@@ -219,6 +247,8 @@ def main():
     parser.add_argument("--download-plan", type=Path,
                         help="registered source-to-target block plan from firmware_download_plan.py")
     parser.add_argument("--flash-trace", type=Path, help="guest-issued NOR operation JSONL from the transfer run")
+    parser.add_argument("--modem-wire-trace", type=Path,
+                        help="bounded NCC and code-server wire-summary JSONL")
     parser.add_argument("--post-restart-flash", type=Path,
                         help="saved program_flash after a separate post-update restart")
     parser.add_argument("--post-restart-boot-trace", type=Path, help="boot JSONL from the post-update restart")
@@ -248,6 +278,7 @@ def main():
             parser.error("--download-plan source or target digest does not match the supplied images")
     flash = flash_trace_qualification(args.flash_trace, [index for index in range(BLOCK_COUNT)
                                       if block(initial, index) != block(final, index)]) if args.flash_trace else None
+    wire = modem_wire_qualification(args.modem_wire_trace) if args.modem_wire_trace else None
     restarted = persisted(args.post_restart_flash, digest(seed)) if args.post_restart_flash else None
     boot_ready = boot_qualification(args.post_restart_boot_trace) if args.post_restart_boot_trace else False
     receiver_ready = receiver_qualification(args.post_restart_events, args.post_restart_keypad_trace) \
@@ -259,7 +290,7 @@ def main():
     version = version_display_qualification(args.post_restart_vfd_snapshots, args.expected_version) \
         if args.post_restart_vfd_snapshots and args.expected_version else None
     report = summarize(seed, initial, final, expected, requested_blocks,
-                       flash_trace=flash, post_restart=restarted, boot_ready=boot_ready,
+                       flash_trace=flash, wire_trace=wire, post_restart=restarted, boot_ready=boot_ready,
                        receiver_ready=receiver_ready, production_job=production,
                        version_display=version)
     if plan and report["expected"] and plan.get("expected_active_sha256") != report["expected"]["expected_active_sha256"]:
