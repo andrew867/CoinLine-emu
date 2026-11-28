@@ -662,10 +662,12 @@ void millennium_modem_model::poll_code_training(double now_sec)
 			return;
 		}
 		// A remote V.22-compatible peer may instead detect scrambled
-		// marks at the initial rate, with no S1 exchange.
+		// marks at the initial rate, with no S1 exchange. Expose the
+		// remote mark after the detector transition, then use the modem's
+		// nominal 100 ms carrier qualification interval.
 		if (local_scrambled_mark && dpsk) {
 			if (m_guest_mark_since < 0.0) m_guest_mark_since = now_sec;
-			if (now_sec - m_guest_mark_since >= 0.270) {
+			if (now_sec - m_guest_mark_since >= 0.025) {
 				m_code_qam = false;
 				set_call_phase(cp_phase::scrambled_mark, now_sec);
 			}
@@ -679,7 +681,7 @@ void millennium_modem_model::poll_code_training(double now_sec)
 		if (m_code_qam) {
 			if (now_sec - m_guest_s1_end >= 0.600)
 				set_call_phase(cp_phase::qam_training, now_sec);
-		} else if (now_sec - m_code_phase_started >= 0.765) {
+		} else if (m_guest_mark_since >= 0.0 && now_sec - m_guest_mark_since >= 0.100) {
 			set_call_phase(cp_phase::carrier, now_sec);
 		}
 	} else if (m_cp == cp_phase::qam_training) {

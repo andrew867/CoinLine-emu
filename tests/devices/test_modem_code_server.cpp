@@ -302,17 +302,15 @@ int main()
 	write_register(modem, 1, 0x80);
 	write_register(modem, 4, 0x00);
 	modem.poll_ncc_link(8.41);
-	modem.poll_ncc_link(8.52);
-	modem.poll_ncc_link(8.55);
-	modem.poll_ncc_link(8.83);
+	modem.poll_ncc_link(8.44);
 	if (read_detect_register(modem) != 0x28U || modem.dcd())
 		return fail("V.22 fallback did not qualify the guest's scrambled marks");
-	modem.poll_ncc_link(9.58);
-	if (modem.dcd()) return fail("V.22 fallback completed before its remote training interval");
-	modem.poll_ncc_link(9.6);
+	modem.poll_ncc_link(8.50);
+	if (modem.dcd()) return fail("V.22 fallback completed before carrier qualification");
+	modem.poll_ncc_link(8.52);
 	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
 		return fail("V.22 fallback did not complete");
-	modem.note_modem_relay(false, 9.6);
+	modem.note_modem_relay(false, 8.52);
 
 	set_config("COINLINE_NCC_LAB_HELLO", "0");
 	dial(modem, "2130706433");
