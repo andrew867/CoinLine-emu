@@ -317,7 +317,9 @@ int main()
 	if (modem.take_ncc_rx(fallback_received))
 		return fail("Queued remote data crossed the carrier transition without a complete serial frame");
 	modem.poll_ncc_link(8.529);
-	if (!modem.take_ncc_rx(fallback_received) || fallback_received != 0x43U)
+	if (modem.take_ncc_rx(fallback_received, false))
+		return fail("A disabled UART receiver consumed queued remote data");
+	if (!modem.take_ncc_rx(fallback_received, true) || fallback_received != 0x43U)
 		return fail("Queued remote data was not delivered after the post-carrier serial frame");
 	modem.note_modem_relay(false, 8.529);
 

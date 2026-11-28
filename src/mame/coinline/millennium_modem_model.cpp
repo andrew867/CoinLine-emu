@@ -1036,9 +1036,9 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 	}
 }
 
-bool millennium_modem_model::take_ncc_rx(std::uint8_t &out)
+bool millennium_modem_model::take_ncc_rx(std::uint8_t &out, bool receiver_enabled)
 {
-	if (!m_dcd || m_last_poll_sec < m_ncc_rx_ready_at || m_ncc_rx.empty())
+	if (!receiver_enabled || !m_dcd || m_last_poll_sec < m_ncc_rx_ready_at || m_ncc_rx.empty())
 		return false;
 	out = m_ncc_rx.front();
 	m_ncc_rx.erase(m_ncc_rx.begin());

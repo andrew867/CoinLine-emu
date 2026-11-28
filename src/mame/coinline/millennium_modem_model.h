@@ -45,7 +45,7 @@ public:
 	void poll_ncc_link(double now_sec);
 	bool ncc_link_up() const noexcept { return m_ncc_up; }
 	std::string const &dialed_digits() const noexcept { return m_dialed; }
-	bool take_ncc_rx(std::uint8_t &out);
+	bool take_ncc_rx(std::uint8_t &out, bool receiver_enabled = true);
 
 	/// HW_CNTL R1 connects the modem to the CO line.
 	void set_line_present(bool present) noexcept { m_line_present = present; }
