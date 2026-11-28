@@ -19,6 +19,12 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def program_flash_nvram(image):
+    if len(image) != IMAGE_BYTES:
+        raise ValueError("The active mapped image must contain exactly 1 MiB.")
+    return sha256(image).encode("ascii") + image
+
+
 def crc16_xmodem(data):
     crc = 0
     for byte in data:
@@ -94,6 +100,8 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True, help="new read-only delta manifest")
     parser.add_argument("--active-image", type=Path,
                         help="write the exact expected post-apply mapped image without overwriting an existing file")
+    parser.add_argument("--active-nvram", type=Path,
+                        help="write MAME program_flash state seeded by the expected active image without overwriting an existing file")
     args = parser.parse_args()
     source = args.source.read_bytes()
     target = args.target.read_bytes()
@@ -105,8 +113,12 @@ def main():
         parser.error(f"Refusing to overwrite existing output: {args.manifest}")
     if args.active_image and args.active_image.exists():
         parser.error(f"Refusing to overwrite existing output: {args.active_image}")
-    if args.active_image and args.active_image.resolve() == args.manifest.resolve():
-        parser.error("--active-image and --manifest must be different paths")
+    if args.active_nvram and args.active_nvram.exists():
+        parser.error(f"Refusing to overwrite existing output: {args.active_nvram}")
+    outputs = [args.manifest, args.active_image, args.active_nvram]
+    resolved_outputs = [path.resolve() for path in outputs if path]
+    if len(resolved_outputs) != len(set(resolved_outputs)):
+        parser.error("--manifest, --active-image, and --active-nvram must be different paths")
     plan = registered_download_plan(source, target, args.retained_block)
     active = firmware_applied_target(source, target, plan["requested_blocks"],
                                      plan["firmware_metadata_block"])
@@ -116,6 +128,10 @@ def main():
         args.active_image.parent.mkdir(parents=True, exist_ok=True)
         with args.active_image.open("xb") as output:
             output.write(active)
+    if args.active_nvram:
+        args.active_nvram.parent.mkdir(parents=True, exist_ok=True)
+        with args.active_nvram.open("xb") as output:
+            output.write(program_flash_nvram(active))
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     with args.manifest.open("x", encoding="utf-8") as output:
         json.dump(plan, output, indent=2)

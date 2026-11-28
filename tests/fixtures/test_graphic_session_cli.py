@@ -13,5 +13,6 @@ def test_production_download_trace_and_route_options_are_available():
         capture_output=True,
         text=True,
     )
-    for option in ("--flash-trace", "--wire-trace", "--ncc-port", "--code-server-number", "--code-server-port"):
+    for option in ("--flash-trace", "--wire-trace", "--ncc-port", "--code-server-number",
+                   "--code-server-port", "--program-flash-state"):
         assert option in result.stdout

@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--code-server-port", type=int, help="override the private settings code-server loopback port")
     parser.add_argument("--actions", type=Path, help="initial local physical-input command file, copied into the isolated run")
     parser.add_argument("--battery", type=Path, help="previous run's complete nvram directory")
+    parser.add_argument("--program-flash-state", type=Path,
+                        help="validated MAME program_flash state overlaid on --battery for a warm-boot qualification")
     parser.add_argument("--rompath", type=Path, default=ROOT / "build/package-inputs/local/roms")
     parser.add_argument("--controller", type=Path, default=ROOT / "firmware/tp_pcd3349a_behavioural.rom")
     parser.add_argument("--mag-card", type=Path, default=ROOT / "fixtures/cards/magcard-valid.json")
@@ -104,6 +106,8 @@ def main():
         parser.error("--read-watch-start requires --read-watch-manual")
     if args.actions and not args.actions.is_file():
         parser.error("--actions requires an existing local command file")
+    if args.program_flash_state and not args.battery:
+        parser.error("--program-flash-state requires --battery")
     if args.data_jack_trace and not args.data_jack:
         parser.error("--data-jack-trace requires a data-jack profile")
     sam_slots = {slot: getattr(args, f"sam_slot{slot}") for slot in range(3) if getattr(args, f"sam_slot{slot}") is not None}
@@ -117,6 +121,12 @@ def main():
     if len(image) != 1048576:
         raise ValueError("Graphical session requires a mapped 1 MiB flash image")
     digest = hashlib.sha256(image).hexdigest()
+    if args.program_flash_state:
+        persisted_flash = args.program_flash_state.read_bytes()
+        if len(persisted_flash) != 64 + len(image):
+            parser.error("--program-flash-state must contain a 64-byte seed digest and 1 MiB flash image")
+        if persisted_flash[:64] != digest.encode("ascii"):
+            parser.error("--program-flash-state seed digest does not match --firmware")
     firmware_id, tag_version = program_tag(image)
     preset, _ = select_hardware(args.hardware, image, firmware_id)
     if not preset or PRESETS[preset].motherboard != "later":
@@ -150,6 +160,10 @@ def main():
         "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}, indent=2))
     if args.battery:
         shutil.copytree(args.battery, out / "nvram")
+    if args.program_flash_state:
+        destination = out / "nvram/cl_millennium/program_flash"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(args.program_flash_state, destination)
     art = out / "artwork/cl_millennium"
     art.mkdir(parents=True)
     shutil.copyfile(ROOT / "src/mame/layout/millennium.lay", art / "default.lay")

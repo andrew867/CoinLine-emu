@@ -8,7 +8,8 @@ ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
 from firmware_download_plan import (BLOCK_BYTES, CRC_METADATA_BLOCK, IMAGE_BYTES,
                                     crc16_xmodem, firmware_applied_target,
-                                    main, registered_download_plan, sha256)
+                                    main, program_flash_nvram,
+                                    registered_download_plan, sha256)
 
 
 def test_registered_plan_reports_exact_changed_blocks_without_modifying_images():
@@ -46,6 +47,7 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
     target_path = tmp_path / "target.bin"
     manifest_path = tmp_path / "plan.json"
     active_path = tmp_path / "active.bin"
+    nvram_path = tmp_path / "program_flash"
     source_path.write_bytes(source)
     target_path.write_bytes(target)
     monkeypatch.setattr(sys, "argv", [
@@ -57,6 +59,7 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
         "--retained-block", "224",
         "--manifest", str(manifest_path),
         "--active-image", str(active_path),
+        "--active-nvram", str(nvram_path),
     ])
     assert main() == 0
     plan = registered_download_plan(source, target, [224])
@@ -65,6 +68,14 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
     assert active == firmware_applied_target(source, target, plan["requested_blocks"])
     assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] \
         == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
+    persisted = nvram_path.read_bytes()
+    assert persisted[:64] == plan["expected_active_sha256"].encode("ascii")
+    assert persisted[64:] == active
+
+
+def test_program_flash_nvram_rejects_wrong_image_size():
+    with pytest.raises(ValueError, match="exactly 1 MiB"):
+        program_flash_nvram(bytes(IMAGE_BYTES - 1))
 
 
 def test_crc16_xmodem_standard_check_value():
