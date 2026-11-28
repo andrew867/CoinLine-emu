@@ -308,20 +308,20 @@ int main()
 	modem.poll_ncc_link(8.44);
 	if (read_detect_register(modem) != 0x28U || modem.dcd())
 		return fail("V.22 fallback did not qualify the guest's scrambled marks");
-	modem.poll_ncc_link(8.50);
+	modem.poll_ncc_link(8.539);
 	if (modem.dcd()) return fail("V.22 fallback completed before carrier qualification");
-	modem.poll_ncc_link(8.52);
-	if (!modem.dcd() || read_detect_register(modem) != 0x28U)
+	modem.poll_ncc_link(8.541);
+	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
 		return fail("V.22 fallback did not complete");
 	std::uint8_t fallback_received = 0;
 	if (modem.take_ncc_rx(fallback_received))
 		return fail("Queued remote data crossed the carrier transition without a complete serial frame");
-	modem.poll_ncc_link(8.529);
+	modem.poll_ncc_link(8.550);
 	if (modem.take_ncc_rx(fallback_received, false))
 		return fail("A disabled UART receiver consumed queued remote data");
 	if (!modem.take_ncc_rx(fallback_received, true) || fallback_received != 0x43U)
 		return fail("Queued remote data was not delivered after the post-carrier serial frame");
-	modem.note_modem_relay(false, 8.529);
+	modem.note_modem_relay(false, 8.550);
 
 	set_config("COINLINE_NCC_LAB_HELLO", "0");
 	dial(modem, "2130706433");
