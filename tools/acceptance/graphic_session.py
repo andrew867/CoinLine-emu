@@ -45,6 +45,7 @@ def main():
     parser.add_argument("--card-trace", action="store_true", help="capture the contact-card pins")
     parser.add_argument("--coin-trace", action="store_true", help="capture the later-board validator UART register activity")
     parser.add_argument("--modem-trace", action="store_true", help="capture modem traffic without enabling default boot traces")
+    parser.add_argument("--asci-trace", action="store_true", help="sample both Z180 ASCI channels every 5 ms")
     parser.add_argument("--wire-trace", action="store_true", help="capture bounded modem session byte counts and hashes")
     parser.add_argument("--flash-trace", action="store_true", help="capture guest-issued NOR erase and program operations")
     parser.add_argument("--data-jack", choices=("downloaded", "desktop", "universal"), help="select an optional later-board data-jack monitor/relay profile")
@@ -180,6 +181,8 @@ def main():
         env.update(COINLINE_MODEM_TRACE="1", COINLINE_BOOT_TRACE=str(out / "boot.jsonl"))
     if args.modem_trace:
         env["COINLINE_MODEM_TRACE"] = "1"
+    if args.asci_trace:
+        env["COINLINE_ASCI_TRACE"] = str(out / "asci-trace.jsonl")
     if args.wire_trace:
         env["COINLINE_MODEM_WIRE_TRACE"] = str(out / "modem-wire.jsonl")
     if args.flash_trace:
