@@ -104,6 +104,22 @@ def main():
         parser.error("Read-watch sampling options require --read-watch")
     if args.read_watch_start and not args.read_watch_manual:
         parser.error("--read-watch-start requires --read-watch-manual")
+    required_files = {
+        "--mame": args.mame,
+        "--firmware": args.firmware,
+        "--controller": args.controller,
+        "--mag-card": args.mag_card,
+        "--smart-card": args.smart_card,
+    }
+    for option, path in required_files.items():
+        if not path.is_file():
+            parser.error(f"{option} requires an existing local file")
+    if not args.rompath.is_dir():
+        parser.error("--rompath requires an existing local directory")
+    if args.settings and not args.settings.is_file():
+        parser.error("--settings requires an existing local file")
+    if args.battery and not args.battery.is_dir():
+        parser.error("--battery requires an existing local directory")
     if args.actions and not args.actions.is_file():
         parser.error("--actions requires an existing local command file")
     if args.program_flash_state and not args.battery:
