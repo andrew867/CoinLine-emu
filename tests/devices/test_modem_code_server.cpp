@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "millennium_modem_model.h"
+#include "millennium_sha256.h"
 
 #include <array>
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
@@ -167,6 +171,9 @@ int main()
 	set_config("COINLINE_CODE_SERVER_NUMBER", "2130706434");
 	set_config("COINLINE_CODE_SERVER_PORT", std::to_string(code_port));
 	set_config("COINLINE_NCC_LAB_HELLO", "1");
+	auto const wire_trace = std::filesystem::temp_directory_path() /
+		("coinline-modem-wire-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".jsonl");
+	set_config("COINLINE_MODEM_WIRE_TRACE", wire_trace.string());
 
 	millennium_modem_model modem;
 	modem.reset();
@@ -274,6 +281,17 @@ int main()
 	if (modem.ncc_link_up() || modem.dcd() || !ready(code_call.value)
 		|| recv(code_call.value, returned.data(), 1, 0) != 0)
 		return fail("Releasing the relay did not end the code-server call");
+	std::ifstream wire_input(wire_trace);
+	std::string wire((std::istreambuf_iterator<char>(wire_input)), std::istreambuf_iterator<char>());
+	std::string const data_sha = millennium_sha256_hex(
+		reinterpret_cast<std::uint8_t const *>(bytes.data()), bytes.size());
+	if (wire.find("\"route\":\"code_server\"") == std::string::npos
+		|| wire.find("\"tx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"rx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"tx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"rx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"truncated\":false") == std::string::npos)
+		return fail("Code-server wire summary did not match the transparent byte stream");
 
 	// V.22 fallback uses scrambled 1200 bit/s marks without S1 or QAM.
 	dial(modem, "2130706434");
@@ -304,5 +322,7 @@ int main()
 	if (ncc_call.value == invalid_socket)
 		return fail("Cannot accept ordinary NCC call");
 	modem.note_modem_relay(false, 4.0);
+	std::error_code remove_error;
+	std::filesystem::remove(wire_trace, remove_error);
 	return 0;
 }

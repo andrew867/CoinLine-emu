@@ -113,6 +113,10 @@ private:
 	bool ncc_connect_host(std::uint32_t host, unsigned port, double now_sec, bool code_server);
 	void ncc_send_bytes(std::uint8_t const *data, std::size_t n);
 	void flush_ncc_tx(double now_sec);
+	void wire_trace_begin(bool code_server);
+	void wire_trace_append(std::vector<std::uint8_t> &stored, std::size_t &total,
+		std::uint8_t const *data, std::size_t n);
+	void wire_trace_finish() noexcept;
 	void lose_ncc_link(char const *event, double now_sec, int error = -1) noexcept;
 	void poll_call_progress(double now_sec);
 	void poll_code_training(double now_sec);
@@ -120,6 +124,15 @@ private:
 	void trace_call_progress(char const *event, double sampled_sec, int value = -1) noexcept;
 
 	std::vector<std::uint8_t> m_ncc_tx_pending{};
+	std::string m_wire_trace_path{};
+	std::vector<std::uint8_t> m_wire_tx{};
+	std::vector<std::uint8_t> m_wire_rx{};
+	std::size_t m_wire_tx_total = 0;
+	std::size_t m_wire_rx_total = 0;
+	unsigned m_wire_connection = 0;
+	bool m_wire_code_server = false;
+	bool m_wire_active = false;
+	bool m_wire_truncated = false;
 
 	// SSI modem registers selected through the port A serial interface.
 	std::uint8_t m_ssi_cr0 = 0;

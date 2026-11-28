@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "millennium_modem_model.h"
+#include "millennium_sha256.h"
 
 #include <algorithm>
 #include <cctype>
@@ -183,6 +184,15 @@ void millennium_modem_model::reset()
 	m_code_phase_started = -1.0;
 	m_guest_s1_since = m_guest_s1_end = m_guest_mark_since = m_guest_qam_since = -1.0;
 	m_code_qam = false;
+	char const *const wire_trace = std::getenv("COINLINE_MODEM_WIRE_TRACE");
+	m_wire_trace_path = wire_trace && *wire_trace ? wire_trace : "";
+	m_wire_tx.clear();
+	m_wire_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = 0;
+	m_wire_connection = 0;
+	m_wire_code_server = false;
+	m_wire_active = false;
+	m_wire_truncated = false;
 	char const *const trace = std::getenv("COINLINE_MODEM_TRACE");
 	m_call_trace = trace && trace[0] == '1';
 	m_call_trace_count = 0;
@@ -245,7 +255,54 @@ void millennium_modem_model::flush_ncc_tx(double now_sec)
 	}
 	if (sent == 0)
 		return;
+	wire_trace_append(m_wire_tx, m_wire_tx_total, m_ncc_tx_pending.data(), std::size_t(sent));
 	m_ncc_tx_pending.erase(m_ncc_tx_pending.begin(), m_ncc_tx_pending.begin() + sent);
+}
+
+void millennium_modem_model::wire_trace_begin(bool code_server)
+{
+	m_wire_tx.clear();
+	m_wire_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = 0;
+	m_wire_code_server = code_server;
+	m_wire_active = !m_wire_trace_path.empty();
+	m_wire_truncated = false;
+	++m_wire_connection;
+}
+
+void millennium_modem_model::wire_trace_append(std::vector<std::uint8_t> &stored, std::size_t &total,
+	std::uint8_t const *data, std::size_t n)
+{
+	static constexpr std::size_t max_stored_bytes = 4U * 1024U * 1024U;
+	total += n;
+	if (!m_wire_active || stored.size() >= max_stored_bytes) {
+		m_wire_truncated = m_wire_active;
+		return;
+	}
+	std::size_t const kept = std::min(n, max_stored_bytes - stored.size());
+	stored.insert(stored.end(), data, data + kept);
+	if (kept != n)
+		m_wire_truncated = true;
+}
+
+void millennium_modem_model::wire_trace_finish() noexcept
+{
+	if (!m_wire_active)
+		return;
+	m_wire_active = false;
+	FILE *const output = std::fopen(m_wire_trace_path.c_str(), "ab");
+	if (!output)
+		return;
+	std::string const tx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_tx.data(), m_wire_tx.size());
+	std::string const rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_rx.data(), m_wire_rx.size());
+	std::fprintf(output,
+		"{\"event\":\"wire_summary\",\"connection\":%u,\"route\":\"%s\","
+		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\","
+		"\"truncated\":%s}\n",
+		m_wire_connection, m_wire_code_server ? "code_server" : "ncc",
+		m_wire_tx_total, m_wire_rx_total, tx_sha.c_str(), rx_sha.c_str(),
+		m_wire_truncated ? "true" : "false");
+	std::fclose(output);
 }
 
 void millennium_modem_model::note_tx(std::uint8_t b)
@@ -422,6 +479,7 @@ unsigned data_port_from_env(char const *key, unsigned fallback)
 
 void millennium_modem_model::ncc_close() noexcept
 {
+	wire_trace_finish();
 	m_ncc_up = false;
 	m_ncc_tx_pending.clear();
 	m_ncc_rx.clear();
@@ -894,6 +952,7 @@ bool millennium_modem_model::ncc_connect_host(std::uint32_t host, unsigned port,
 	m_ncc_connected_this_dial = true;
 	m_ncc_connected_at = now_sec;
 	m_code_training = code_server;
+	wire_trace_begin(code_server);
 	// Both routes are transparent; only guest serial TX can submit data.
 	m_ncc_tx_pending.clear();
 	trace_call_progress(code_server ? "code_tcp_connected" : "ncc_tcp_connected", now_sec);
@@ -957,6 +1016,7 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 	if (n == 0) {
 		lose_ncc_link("peer_closed", now_sec);
 	} else if (n > 0) {
+		wire_trace_append(m_wire_rx, m_wire_rx_total, buf, std::size_t(n));
 		m_ncc_rx.insert(m_ncc_rx.end(), buf, buf + n);
 	} else {
 		int const error = socket_last_error();
