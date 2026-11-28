@@ -311,7 +311,7 @@ int main()
 	modem.poll_ncc_link(8.559);
 	if (modem.dcd()) return fail("V.22 fallback completed before ten full debounce samples");
 	modem.poll_ncc_link(8.561);
-	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
+	if (!modem.dcd() || read_detect_register(modem) != 0x28U)
 		return fail("V.22 fallback did not complete");
 	std::uint8_t fallback_received = 0;
 	if (modem.take_ncc_rx(fallback_received))
