@@ -298,6 +298,9 @@ int main()
 	if (!ready(code_listener.value)) return fail("Cannot start fallback data call");
 	socket_handle fallback_call{accept(code_listener.value, nullptr, nullptr)};
 	if (fallback_call.value == invalid_socket) return fail("Cannot accept fallback data call");
+	std::vector<char> const fallback_prompt{0x43};
+	if (!send_all(fallback_call.value, fallback_prompt))
+		return fail("Could not queue the fallback application prompt");
 	write_register(modem, 0, 0x13);
 	write_register(modem, 1, 0x80);
 	write_register(modem, 4, 0x00);
@@ -310,7 +313,13 @@ int main()
 	modem.poll_ncc_link(8.52);
 	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
 		return fail("V.22 fallback did not complete");
-	modem.note_modem_relay(false, 8.52);
+	std::uint8_t fallback_received = 0;
+	if (modem.take_ncc_rx(fallback_received))
+		return fail("Queued remote data crossed the carrier transition without a complete serial frame");
+	modem.poll_ncc_link(8.529);
+	if (!modem.take_ncc_rx(fallback_received) || fallback_received != 0x43U)
+		return fail("Queued remote data was not delivered after the post-carrier serial frame");
+	modem.note_modem_relay(false, 8.529);
 
 	set_config("COINLINE_NCC_LAB_HELLO", "0");
 	dial(modem, "2130706433");

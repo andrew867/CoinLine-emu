@@ -105,6 +105,8 @@ private:
 	// peer subsequently hangs up. Initial connect failures remain retryable.
 	bool m_ncc_connected_this_dial = false;
 	double m_ncc_retry_after = 0.0;
+	double m_ncc_rx_ready_at = -1.0;
+	double m_last_poll_sec = 0.0;
 	std::intptr_t m_ncc_sock = -1;
 	std::vector<std::uint8_t> m_ncc_rx{};
 

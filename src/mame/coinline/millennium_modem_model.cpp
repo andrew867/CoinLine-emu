@@ -167,6 +167,8 @@ void millennium_modem_model::reset()
 	m_ncc_up = false;
 	m_ncc_connected_this_dial = false;
 	m_ncc_retry_after = 0.0;
+	m_ncc_rx_ready_at = -1.0;
+	m_last_poll_sec = 0.0;
 	m_ncc_rx.clear();
 	m_ncc_tx_pending.clear();
 	m_ssi_cr0 = m_ssi_cr1 = m_ssi_cr2 = m_ssi_cr3 = m_ssi_dr = m_ssi_tr = 0;
@@ -601,6 +603,12 @@ void millennium_modem_model::set_call_phase(cp_phase next, double now_sec)
 	if (m_cp == cp_phase::carrier) {
 		m_dcd = true;
 		m_state = millennium_modem_state::connected;
+		// A byte already waiting at the remote endpoint still needs one
+		// complete serial frame after carrier qualification before the local
+		// UART can present it. This protects the first application byte from
+		// the carrier transition without delaying ordinary connected traffic.
+		double const bits_per_second = m_code_qam ? 2400.0 : 1200.0;
+		m_ncc_rx_ready_at = m_wire_code_server ? now_sec + 10.0 / bits_per_second : now_sec;
 		std::fprintf(stderr, "modem carrier (SSI) dcd=1\n");
 	}
 	trace_call_progress("phase", now_sec);
@@ -991,6 +999,7 @@ bool millennium_modem_model::ncc_connect_dialed(double now_sec)
 
 void millennium_modem_model::poll_ncc_link(double now_sec)
 {
+	m_last_poll_sec = now_sec;
 	if (m_call_trace)
 		m_call_trace_poll_sec = now_sec;
 	poll_call_progress(now_sec);
@@ -1029,7 +1038,7 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 
 bool millennium_modem_model::take_ncc_rx(std::uint8_t &out)
 {
-	if (!m_dcd || m_ncc_rx.empty())
+	if (!m_dcd || m_last_poll_sec < m_ncc_rx_ready_at || m_ncc_rx.empty())
 		return false;
 	out = m_ncc_rx.front();
 	m_ncc_rx.erase(m_ncc_rx.begin());
