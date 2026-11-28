@@ -544,7 +544,10 @@ void millennium_modem_model::refresh_detect_register()
 		dr = 0x28;
 		break;
 	case cp_phase::carrier:
-		dr = 0x08;
+		// The V.22 fallback keeps received scrambled data present while
+		// carrier qualifies. V.22bis QAM and ordinary NCC expose carrier
+		// without the received-data detector.
+		dr = (m_code_training && !m_code_qam) ? 0x28 : 0x08;
 		break;
 	case cp_phase::idle:
 	default:
