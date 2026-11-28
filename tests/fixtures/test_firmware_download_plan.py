@@ -8,7 +8,7 @@ ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
 from firmware_download_plan import (BLOCK_BYTES, CRC_METADATA_BLOCK, IMAGE_BYTES,
                                     crc16_xmodem, firmware_applied_target,
-                                    registered_download_plan, sha256)
+                                    main, registered_download_plan, sha256)
 
 
 def test_registered_plan_reports_exact_changed_blocks_without_modifying_images():
@@ -34,6 +34,37 @@ def test_registered_plan_reports_exact_changed_blocks_without_modifying_images()
     assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
     assert active[191 * BLOCK_BYTES:(191 + 1) * BLOCK_BYTES] != source[191 * BLOCK_BYTES:(191 + 1) * BLOCK_BYTES]
     assert source[3 * BLOCK_BYTES + 7] == 0x11
+
+
+def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
+    source = bytes([0x11]) * IMAGE_BYTES
+    target = bytearray(source)
+    target[3 * BLOCK_BYTES + 7] = 0x22
+    target[224 * BLOCK_BYTES + 11] = 0x44
+    target = bytes(target)
+    source_path = tmp_path / "source.bin"
+    target_path = tmp_path / "target.bin"
+    manifest_path = tmp_path / "plan.json"
+    active_path = tmp_path / "active.bin"
+    source_path.write_bytes(source)
+    target_path.write_bytes(target)
+    monkeypatch.setattr(sys, "argv", [
+        "firmware_download_plan.py",
+        "--source", str(source_path),
+        "--source-sha256", sha256(source),
+        "--target", str(target_path),
+        "--target-sha256", sha256(target),
+        "--retained-block", "224",
+        "--manifest", str(manifest_path),
+        "--active-image", str(active_path),
+    ])
+    assert main() == 0
+    plan = registered_download_plan(source, target, [224])
+    active = active_path.read_bytes()
+    assert sha256(active) == plan["expected_active_sha256"]
+    assert active == firmware_applied_target(source, target, plan["requested_blocks"])
+    assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] \
+        == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
 
 
 def test_crc16_xmodem_standard_check_value():

@@ -92,6 +92,8 @@ def main():
     parser.add_argument("--retained-block", type=int, action="append", default=[],
                         help="active DLA block retained from the source; repeat when required")
     parser.add_argument("--manifest", type=Path, required=True, help="new read-only delta manifest")
+    parser.add_argument("--active-image", type=Path,
+                        help="write the exact expected post-apply mapped image without overwriting an existing file")
     args = parser.parse_args()
     source = args.source.read_bytes()
     target = args.target.read_bytes()
@@ -101,7 +103,19 @@ def main():
         parser.error("--target-sha256 does not match the registered target image")
     if args.manifest.exists():
         parser.error(f"Refusing to overwrite existing output: {args.manifest}")
+    if args.active_image and args.active_image.exists():
+        parser.error(f"Refusing to overwrite existing output: {args.active_image}")
+    if args.active_image and args.active_image.resolve() == args.manifest.resolve():
+        parser.error("--active-image and --manifest must be different paths")
     plan = registered_download_plan(source, target, args.retained_block)
+    active = firmware_applied_target(source, target, plan["requested_blocks"],
+                                     plan["firmware_metadata_block"])
+    if sha256(active) != plan["expected_active_sha256"]:
+        raise RuntimeError("Expected active-image digest does not match the registered plan")
+    if args.active_image:
+        args.active_image.parent.mkdir(parents=True, exist_ok=True)
+        with args.active_image.open("xb") as output:
+            output.write(active)
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     with args.manifest.open("x", encoding="utf-8") as output:
         json.dump(plan, output, indent=2)
