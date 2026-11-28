@@ -101,7 +101,10 @@ def test_raw_post_restart_observation_parsers(tmp_path):
     assert receiver_qualification(events, keypad)
     assert production_job_qualification(production, "target", "abc", [1])["qualified"]
     assert not production_job_qualification(production, "target", "def", [1])["qualified"]
-    assert version_display_qualification(snapshots, "target 2.0")["qualified"]
+    observed = version_display_qualification(snapshots, "target 2.0")
+    assert observed["qualified"]
+    assert observed["expected_version_sha256"] == digest(b"target 2.0")
+    assert "expected_version" not in observed
     assert not version_display_qualification(snapshots, "target 2.1")["qualified"]
 
 

@@ -131,7 +131,7 @@ def version_display_qualification(path, expected_version):
                 if any(expected_version in row for row in record.get("text", [])
                        if isinstance(row, str))]
     return {
-        "expected_version": expected_version,
+        "expected_version_sha256": digest(expected_version.encode("utf-8")),
         "matching_snapshots": len(matching),
         "qualified": bool(matching),
     }
