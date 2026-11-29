@@ -12,6 +12,8 @@ IMAGE_BYTES = 1024 * 1024
 BLOCK_COUNT = IMAGE_BYTES // BLOCK_BYTES
 FLASH_SECTOR_BLOCKS = 0x10000 // BLOCK_BYTES
 DLA_SECTOR_START_BLOCKS = (0xD0, 0xE0)
+DLA_RANGE_START_BLOCK = DLA_SECTOR_START_BLOCKS[0]
+DLA_RANGE_END_BLOCK = DLA_SECTOR_START_BLOCKS[-1] + FLASH_SECTOR_BLOCKS
 CRC_METADATA_BLOCK = 191
 CRC_TABLE_BYTES = 0x200
 CRC_TABLE_CRC_OFFSET = 0x200
@@ -57,10 +59,15 @@ def firmware_applied_target(source, target, requested_blocks,
 
 def registered_download_plan(source, target, retained_blocks=(),
                              metadata_block=CRC_METADATA_BLOCK,
-                             active_dla_sector_start=None):
+                             active_dla_sector_start=None,
+                             retain_dla_range=False):
     if len(source) != IMAGE_BYTES or len(target) != IMAGE_BYTES:
         raise ValueError("Both registered mapped images must contain exactly 1 MiB.")
     retained = set(retained_blocks)
+    if type(retain_dla_range) is not bool:
+        raise ValueError("DLA range retention must be a boolean.")
+    if retain_dla_range:
+        retained.update(range(DLA_RANGE_START_BLOCK, DLA_RANGE_END_BLOCK))
     if active_dla_sector_start is not None:
         if type(active_dla_sector_start) is not int \
                 or active_dla_sector_start not in DLA_SECTOR_START_BLOCKS:
@@ -91,6 +98,7 @@ def registered_download_plan(source, target, retained_blocks=(),
         "requested_blocks": requested,
         "retained_blocks": retained,
         "active_dla_sector_start": active_dla_sector_start,
+        "retain_dla_range": retain_dla_range,
         "firmware_metadata_block": metadata_block,
         "expected_active_sha256": sha256(active),
         "block_crc16_xmodem": {
@@ -110,6 +118,8 @@ def main():
                         help="additional block retained from the source; repeat when required")
     parser.add_argument("--active-dla-sector-start", type=int, choices=DLA_SECTOR_START_BLOCKS,
                         help="retain the complete active 64 KiB DLA sector starting at block 208 or 224")
+    parser.add_argument("--retain-dla-range", action="store_true",
+                        help="retain the complete protected DLA range from blocks 208 through 239")
     parser.add_argument("--manifest", type=Path, required=True, help="new read-only delta manifest")
     parser.add_argument("--active-image", type=Path,
                         help="write the exact expected post-apply mapped image without overwriting an existing file")
@@ -133,7 +143,8 @@ def main():
     if len(resolved_outputs) != len(set(resolved_outputs)):
         parser.error("--manifest, --active-image, and --active-nvram must be different paths")
     plan = registered_download_plan(source, target, args.retained_block,
-                                    active_dla_sector_start=args.active_dla_sector_start)
+                                    active_dla_sector_start=args.active_dla_sector_start,
+                                    retain_dla_range=args.retain_dla_range)
     active = firmware_applied_target(source, target, plan["requested_blocks"],
                                      plan["firmware_metadata_block"])
     if sha256(active) != plan["expected_active_sha256"]:

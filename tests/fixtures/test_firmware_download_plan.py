@@ -7,6 +7,7 @@ import pytest
 ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
 from firmware_download_plan import (BLOCK_BYTES, CRC_METADATA_BLOCK,
+                                    DLA_RANGE_END_BLOCK, DLA_RANGE_START_BLOCK,
                                     DLA_SECTOR_START_BLOCKS, FLASH_SECTOR_BLOCKS,
                                     IMAGE_BYTES, crc16_xmodem,
                                     firmware_applied_target, main,
@@ -43,6 +44,7 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
     source = bytes([0x11]) * IMAGE_BYTES
     target = bytearray(source)
     target[3 * BLOCK_BYTES + 7] = 0x22
+    target[208 * BLOCK_BYTES + 9] = 0x33
     target[224 * BLOCK_BYTES + 11] = 0x44
     target[231 * BLOCK_BYTES + 13] = 0x55
     target = bytes(target)
@@ -59,16 +61,18 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
         "--source-sha256", sha256(source),
         "--target", str(target_path),
         "--target-sha256", sha256(target),
-        "--active-dla-sector-start", "224",
+        "--retain-dla-range",
         "--manifest", str(manifest_path),
         "--active-image", str(active_path),
         "--active-nvram", str(nvram_path),
     ])
     assert main() == 0
-    plan = registered_download_plan(source, target, active_dla_sector_start=224)
+    plan = registered_download_plan(source, target, retain_dla_range=True)
     active = active_path.read_bytes()
     assert sha256(active) == plan["expected_active_sha256"]
     assert active == firmware_applied_target(source, target, plan["requested_blocks"])
+    assert active[208 * BLOCK_BYTES:(208 + 1) * BLOCK_BYTES] \
+        == source[208 * BLOCK_BYTES:(208 + 1) * BLOCK_BYTES]
     assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] \
         == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
     assert active[231 * BLOCK_BYTES:(231 + 1) * BLOCK_BYTES] \
@@ -138,3 +142,26 @@ def test_registered_plan_rejects_invalid_active_dla_sector(start):
 def test_active_dla_sector_starts_are_64k_aligned():
     assert DLA_SECTOR_START_BLOCKS == (208, 224)
     assert FLASH_SECTOR_BLOCKS == 16
+
+
+def test_dla_range_retains_both_64k_sectors():
+    source = bytes([0x11]) * IMAGE_BYTES
+    target = bytearray(source)
+    target[3 * BLOCK_BYTES + 7] = 0x22
+    for index in (208, 215, 224, 231, 239):
+        target[index * BLOCK_BYTES + index] = 0x33
+    target = bytes(target)
+    plan = registered_download_plan(source, target, retain_dla_range=True)
+    assert plan["retain_dla_range"] is True
+    assert plan["retained_blocks"] == list(range(DLA_RANGE_START_BLOCK, DLA_RANGE_END_BLOCK))
+    assert plan["requested_blocks"] == [3]
+    assert plan["changed_blocks"] == [3, 208, 215, 224, 231, 239]
+
+
+@pytest.mark.parametrize("retain", [None, 0, 1, "yes"])
+def test_registered_plan_rejects_non_boolean_dla_range_retention(retain):
+    source = bytes(IMAGE_BYTES)
+    target = bytearray(source)
+    target[0] = 1
+    with pytest.raises(ValueError, match="DLA range retention"):
+        registered_download_plan(source, bytes(target), retain_dla_range=retain)
