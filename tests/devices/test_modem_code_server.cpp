@@ -288,8 +288,10 @@ int main()
 	if (wire.find("\"route\":\"code_server\"") == std::string::npos
 		|| wire.find("\"tx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
 		|| wire.find("\"rx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"uart_rx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
 		|| wire.find("\"tx_sha256\":\"" + data_sha + "\"") == std::string::npos
 		|| wire.find("\"rx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"uart_rx_sha256\":\"" + data_sha + "\"") == std::string::npos
 		|| wire.find("\"truncated\":false") == std::string::npos)
 		return fail("Code-server wire summary did not match the transparent byte stream");
 

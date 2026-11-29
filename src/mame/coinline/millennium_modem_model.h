@@ -129,8 +129,10 @@ private:
 	std::string m_wire_trace_path{};
 	std::vector<std::uint8_t> m_wire_tx{};
 	std::vector<std::uint8_t> m_wire_rx{};
+	std::vector<std::uint8_t> m_wire_uart_rx{};
 	std::size_t m_wire_tx_total = 0;
 	std::size_t m_wire_rx_total = 0;
+	std::size_t m_wire_uart_rx_total = 0;
 	unsigned m_wire_connection = 0;
 	bool m_wire_code_server = false;
 	bool m_wire_active = false;

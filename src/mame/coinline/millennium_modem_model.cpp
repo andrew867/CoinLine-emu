@@ -190,7 +190,8 @@ void millennium_modem_model::reset()
 	m_wire_trace_path = wire_trace && *wire_trace ? wire_trace : "";
 	m_wire_tx.clear();
 	m_wire_rx.clear();
-	m_wire_tx_total = m_wire_rx_total = 0;
+	m_wire_uart_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = m_wire_uart_rx_total = 0;
 	m_wire_connection = 0;
 	m_wire_code_server = false;
 	m_wire_active = false;
@@ -265,7 +266,8 @@ void millennium_modem_model::wire_trace_begin(bool code_server)
 {
 	m_wire_tx.clear();
 	m_wire_rx.clear();
-	m_wire_tx_total = m_wire_rx_total = 0;
+	m_wire_uart_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = m_wire_uart_rx_total = 0;
 	m_wire_code_server = code_server;
 	m_wire_active = !m_wire_trace_path.empty();
 	m_wire_truncated = false;
@@ -297,12 +299,14 @@ void millennium_modem_model::wire_trace_finish() noexcept
 		return;
 	std::string const tx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_tx.data(), m_wire_tx.size());
 	std::string const rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_rx.data(), m_wire_rx.size());
+	std::string const uart_rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_uart_rx.data(), m_wire_uart_rx.size());
 	std::fprintf(output,
 		"{\"event\":\"wire_summary\",\"connection\":%u,\"route\":\"%s\","
-		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\","
-		"\"truncated\":%s}\n",
+		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"uart_rx_bytes\":%zu,"
+		"\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\",\"uart_rx_sha256\":\"%s\",\"truncated\":%s}\n",
 		m_wire_connection, m_wire_code_server ? "code_server" : "ncc",
-		m_wire_tx_total, m_wire_rx_total, tx_sha.c_str(), rx_sha.c_str(),
+		m_wire_tx_total, m_wire_rx_total, m_wire_uart_rx_total,
+		tx_sha.c_str(), rx_sha.c_str(), uart_rx_sha.c_str(),
 		m_wire_truncated ? "true" : "false");
 	std::fclose(output);
 }
@@ -1054,5 +1058,6 @@ bool millennium_modem_model::take_ncc_rx(std::uint8_t &out, bool receiver_enable
 		return false;
 	out = m_ncc_rx.front();
 	m_ncc_rx.erase(m_ncc_rx.begin());
+	wire_trace_append(m_wire_uart_rx, m_wire_uart_rx_total, &out, 1);
 	return true;
 }
