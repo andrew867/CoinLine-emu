@@ -62,7 +62,7 @@ The Z180 MMU divides the 64 KiB logical space into three regions: Common Area 0,
 | -------- | --------------- |
 | Exact ROM size per SKU | The acceptance inventory records sizes and hashes for each available image, including separate flash halves. |
 | Exact RAM decode per SKU | The later-board bank selection is modeled and tested. The complete behavior of unavailable board variants remains unqualified. |
-| Download recovery | Actual remote DLA transfer and interrupted-update recovery remain to be tested with the code server. |
+| Download recovery | Production registered-image transfer, guest NOR apply, restart and receiver service pass; packet-interruption and retained reason-2 recovery remain open. |
 
 ## Memory-map JSON schema (informal)
 

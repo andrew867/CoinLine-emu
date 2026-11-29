@@ -95,7 +95,7 @@ The [firmware acceptance catalog](docs/uat/firmware-acceptance-catalog.md) track
 | Coin accounting | Native quarter-rated local call, coin record, collection and empty replacement-box report |
 | Magnetic and smart cards | Native reader checks, synthetic magnetic authorization trials, generic synchronous and asynchronous chip-card transport |
 | ADSI | Genuine CAS/A, FSK, message acknowledgments, News selection, Back, Exit and clean teardown |
-| Firmware upgrades | Persistent dual NOR flash, normal bootstrap restart and scheduled code-server call; actual remote image transfer remains open |
+| Firmware upgrades | Production MT94, distinct code-server transfer, guest NOR apply, target restart and receiver service; interrupted reason-2 retry remains open |
 
 This is firmware-on-emulator evidence, not a physical-terminal certification. A successful prior ADSI menu test does not mean every live host timing condition is qualified. Graphical paid-call classification, long-frame PCM reliability, modern lab magnetic-card settlement and historical chip-card payment applications are tracked separately.
 

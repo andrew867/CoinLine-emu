@@ -84,9 +84,9 @@ flash, with no change to its active flash digest during ordinary provisioning.
 2. **Passed.** Cold and warm baseline flash, battery and version evidence was recorded.
 3. **Passed.** Production CoinLine delivered an exact 100-byte MT94 over the ordinary NCC path, and the terminal returned MT14 for table 94.
 4. **Passed.** The terminal dialed the distinct production code-server route and completed the 2400-baud S1 and QAM training path with the hosted listener.
-5. **Open.** Only a generated marker target was transferred. A distinct registered firmware target has not completed the production path.
-6. **Open.** Persistent bytes changed in the fixture run, but guest-issued NOR operation evidence was not captured for a registered target.
-7. **Open.** The fixture run retained the baseline reported version, and its evidence recorded service and restart as unqualified.
+5. **Passed.** Production CoinLine validated the stock terminal's complete request and transferred all 135 selected 4 KiB blocks from a distinct registered target in 542 XMODEM packets.
+6. **Passed.** The stock application issued 10 erase operations and 651,778 byte-program operations, with matching begin and completion counts. The persisted active image and saved flash container matched their independently planned SHA-256 values.
+7. **Passed.** The terminal resumed ordinary NCC as the target version after apply. A separate warm restart preserved the active image, reported the target version, completed its assigned configuration download, and passed a physical receiver service cycle.
 8. **Open.** The packet-2 retry observation used the fixture server and must be repeated through production CoinLine.
 
 Detailed evidence is in
@@ -111,9 +111,28 @@ retry repeated the cancellation. The emulator recorded no NOR erase or program
 operation, and both the active flash and saved program-flash digests remained
 at their baseline values.
 
-This passes only the production scheduling, MT94 acknowledgement, distinct
-route and modem-handshake gates. It does not pass image transfer, flash apply,
-restart, reported-version or interrupted-block recovery.
+The subsequent production job used the exact bitmap returned by the stock
+application, retained the complete active download-application range, and
+validated the registered source and target before approval. The terminal
+requested 135 blocks. CoinLine transferred all 135 blocks in 542 XMODEM
+packets through the distinct code-server connection.
+
+The bounded modem summary recorded 678 terminal bytes and 557,726 host bytes.
+All 557,726 host bytes reached the guest ASCI receive path with the same
+SHA-256 and no truncation. The guest NOR trace recorded 10 erase starts and
+completions plus 651,778 program starts and completions. The resulting active
+1 MiB image matched SHA-256
+`0ce358a8b5781ab20471170ba9f814aa3e62e1ef7c3ab6dd465f782cf0269fa1`.
+The in-place persisted flash container matched SHA-256
+`cb9e245820f49e82a52a43988350538f53c7289a15d56b5071291bd722d41795`.
+
+After apply, ordinary NCC reported the target identity and version. A separate
+warm restart preserved the exact active image and reported the same target.
+The terminal received all 12 assigned configuration records with MT14, zero
+retries and no host error. Cabinet close reached normal idle service; a
+physical receiver cycle entered the customer interaction display and returned
+to idle. These observations pass gates 3 through 7. Production interruption
+and retained reason-2 recovery remain open under gate 8.
 
 ### Retracted fixture-only observation
 
