@@ -38,8 +38,9 @@ retains checksum tables and progress information, backs up unaffected data
 from an erase sector to SRAM, erases the selected NOR sector, and programs
 and verifies the received blocks and unaffected data. The retained information
 is intended to support interrupted-transfer recovery. The full upgrade
-sequence, wire transfer and reason-2 retained retry are qualified below for
-the registered two-line lab target.
+sequence and wire transfer are qualified below for the registered two-line lab
+target. The reason-2 retry was observed with the fixture path, but production
+interruption and retained recovery remain open under gate 8.
 
 ## Later control-board flash
 
