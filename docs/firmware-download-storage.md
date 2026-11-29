@@ -82,8 +82,8 @@ flash, with no change to its active flash digest during ordinary provisioning.
 
 1. **Passed.** Cold boot through the flash bootstrap completed normal INSTALL.
 2. **Passed.** Cold and warm baseline flash, battery and version evidence was recorded.
-3. **Open.** A fixture delivered MT94 and received MT14; production CoinLine scheduling and delivery is not yet qualified.
-4. **Open.** The terminal dialed a distinct loopback fixture and completed the modem handshake; the production hosted listener is not yet qualified.
+3. **Passed.** Production CoinLine delivered an exact 100-byte MT94 over the ordinary NCC path, and the terminal returned MT14 for table 94.
+4. **Passed.** The terminal dialed the distinct production code-server route and completed the 2400-baud S1 and QAM training path with the hosted listener.
 5. **Open.** Only a generated marker target was transferred. A distinct registered firmware target has not completed the production path.
 6. **Open.** Persistent bytes changed in the fixture run, but guest-issued NOR operation evidence was not captured for a registered target.
 7. **Open.** The fixture run retained the baseline reported version, and its evidence recorded service and restart as unqualified.
@@ -93,6 +93,27 @@ Detailed evidence is in
 [MTR 2.x firmware download qualification](status/firmware-download-qualification-2026-11-28.md).
 The historical extended staging fixture lies outside the processor's 20-bit
 physical address space. It is retained for existing synthetic storage tests.
+
+### Production control and modem path
+
+Production CoinLine delivered a code-only batch through the terminal's
+ordinary NCC callback. The persisted MT94 was exactly 100 bytes, selected the
+registered block set, used the distinct code-server alias, and advertised
+2400 baud. The terminal acknowledged table 94 with MT14 and closed the NCC
+session normally.
+
+At the scheduled time the terminal contacted the separate hosted listener. It
+completed answer-mark overlap, unscrambled mark, S1 detection, scrambled mark,
+QAM training and carrier before entering serial receive mode. The first target
+was incompatible with the installed MTR 2.x application. After the host prompt
+the terminal timed out and sent XMODEM CAN without a request header. A retained
+retry repeated the cancellation. The emulator recorded no NOR erase or program
+operation, and both the active flash and saved program-flash digests remained
+at their baseline values.
+
+This passes only the production scheduling, MT94 acknowledgement, distinct
+route and modem-handshake gates. It does not pass image transfer, flash apply,
+restart, reported-version or interrupted-block recovery.
 
 ### Retracted fixture-only observation
 

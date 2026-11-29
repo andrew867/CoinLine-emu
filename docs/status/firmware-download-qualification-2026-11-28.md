@@ -27,9 +27,8 @@ release.
 
 ## Gates still open
 
-- Production CoinLine must schedule and deliver MT94 over its normal NCC path.
-- Its hosted code server must accept the terminal's inbound DLA call, validate
-  the request and send selected blocks from approved registered storage.
+- Its hosted code server must validate a complete terminal DLA request and send
+  selected blocks from approved registered storage.
 - A distinct registered target must be transferred without generated marker
   content.
 - Guest-issued NOR erase and program operations must be captured from the live
@@ -40,3 +39,21 @@ release.
 
 The evidence command now fails unless all of those observations are supplied
 and true. The generated marker-image helper has been removed.
+
+## Production progress, 29 November 2026
+
+The scheduling and modem-path gates now pass on production CoinLine. A normal
+NCC callback delivered an exact 100-byte MT94, and the terminal returned MT14
+for table 94. At the scheduled time the terminal dialed the distinct hosted
+code-server listener and completed the 2400-baud S1 and QAM training sequence.
+
+The first production target was incompatible with the installed MTR 2.x
+application. The terminal consumed the host prompt, waited for its request
+window, then sent XMODEM CAN without transmitting a request header. Its retained
+retry repeated the cancellation. The bounded flash trace recorded zero erase
+and program operations, and the active flash remained byte-identical to the
+baseline. This is failure evidence, not an image-transfer pass.
+
+A separate compatible two-line target is registered with an exact 150-block
+plan. Transfer, guest-issued NOR apply, restart, reported target version,
+receiver service and interrupted-block recovery remain open.
