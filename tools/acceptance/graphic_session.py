@@ -25,8 +25,13 @@ def main():
     parser.add_argument("--coin-validator", choices=tuple(COIN_VALIDATOR_PROFILES), default="board-default",
                         help="select a physical validator calibration independently of downloaded tables")
     parser.add_argument("--settings", type=Path, help="local lab settings, kept out of reports")
+    parser.add_argument("--ncc-port", type=int, help="override the private settings NCC loopback port")
+    parser.add_argument("--code-server-number", help="override the private settings code-server dial alias")
+    parser.add_argument("--code-server-port", type=int, help="override the private settings code-server loopback port")
     parser.add_argument("--actions", type=Path, help="initial local physical-input command file, copied into the isolated run")
     parser.add_argument("--battery", type=Path, help="previous run's complete nvram directory")
+    parser.add_argument("--program-flash-state", type=Path,
+                        help="validated MAME program_flash state overlaid on --battery for a warm-boot qualification")
     parser.add_argument("--rompath", type=Path, default=ROOT / "build/package-inputs/local/roms")
     parser.add_argument("--controller", type=Path, default=ROOT / "firmware/tp_pcd3349a_behavioural.rom")
     parser.add_argument("--mag-card", type=Path, default=ROOT / "fixtures/cards/magcard-valid.json")
@@ -42,6 +47,9 @@ def main():
     parser.add_argument("--card-trace", action="store_true", help="capture the contact-card pins")
     parser.add_argument("--coin-trace", action="store_true", help="capture the later-board validator UART register activity")
     parser.add_argument("--modem-trace", action="store_true", help="capture modem traffic without enabling default boot traces")
+    parser.add_argument("--asci-trace", action="store_true", help="sample both Z180 ASCI channels every 5 ms")
+    parser.add_argument("--wire-trace", action="store_true", help="capture bounded modem session byte counts and hashes")
+    parser.add_argument("--flash-trace", action="store_true", help="capture guest-issued NOR erase and program operations")
     parser.add_argument("--data-jack", choices=("downloaded", "desktop", "universal"), help="select an optional later-board data-jack monitor/relay profile")
     parser.add_argument("--data-jack-trace", action="store_true", help="trace raw data-jack monitor and relay transitions")
     parser.add_argument("--io-trace", action="store_true", help="capture compact native I/O trace for a bounded diagnostic run")
@@ -96,8 +104,26 @@ def main():
         parser.error("Read-watch sampling options require --read-watch")
     if args.read_watch_start and not args.read_watch_manual:
         parser.error("--read-watch-start requires --read-watch-manual")
+    required_files = {
+        "--mame": args.mame,
+        "--firmware": args.firmware,
+        "--controller": args.controller,
+        "--mag-card": args.mag_card,
+        "--smart-card": args.smart_card,
+    }
+    for option, path in required_files.items():
+        if not path.is_file():
+            parser.error(f"{option} requires an existing local file")
+    if not args.rompath.is_dir():
+        parser.error("--rompath requires an existing local directory")
+    if args.settings and not args.settings.is_file():
+        parser.error("--settings requires an existing local file")
+    if args.battery and not args.battery.is_dir():
+        parser.error("--battery requires an existing local directory")
     if args.actions and not args.actions.is_file():
         parser.error("--actions requires an existing local command file")
+    if args.program_flash_state and not args.battery:
+        parser.error("--program-flash-state requires --battery")
     if args.data_jack_trace and not args.data_jack:
         parser.error("--data-jack-trace requires a data-jack profile")
     sam_slots = {slot: getattr(args, f"sam_slot{slot}") for slot in range(3) if getattr(args, f"sam_slot{slot}") is not None}
@@ -111,6 +137,12 @@ def main():
     if len(image) != 1048576:
         raise ValueError("Graphical session requires a mapped 1 MiB flash image")
     digest = hashlib.sha256(image).hexdigest()
+    if args.program_flash_state:
+        persisted_flash = args.program_flash_state.read_bytes()
+        if len(persisted_flash) != 64 + len(image):
+            parser.error("--program-flash-state must contain a 64-byte seed digest and 1 MiB flash image")
+        if persisted_flash[:64] != digest.encode("ascii"):
+            parser.error("--program-flash-state seed digest does not match --firmware")
     firmware_id, tag_version = program_tag(image)
     preset, _ = select_hardware(args.hardware, image, firmware_id)
     if not preset or PRESETS[preset].motherboard != "later":
@@ -120,6 +152,12 @@ def main():
     if args.adsi_offline_pcm and not str(settings.get("free_call", "")).isdigit():
         parser.error("--adsi-offline-pcm requires a numeric local free_call in the lab settings")
     settings = normalize_manager_settings(settings)
+    if args.ncc_port is not None:
+        settings["ncc_port"] = args.ncc_port
+    if args.code_server_number is not None:
+        settings["code_server_number"] = args.code_server_number
+    if args.code_server_port is not None:
+        settings["code_server_port"] = args.code_server_port
     validate_data_routes(settings)
     out = args.output.resolve() / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     out.mkdir(parents=True)
@@ -138,6 +176,10 @@ def main():
         "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}, indent=2))
     if args.battery:
         shutil.copytree(args.battery, out / "nvram")
+    if args.program_flash_state:
+        destination = out / "nvram/cl_millennium/program_flash"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(args.program_flash_state, destination)
     art = out / "artwork/cl_millennium"
     art.mkdir(parents=True)
     shutil.copyfile(ROOT / "src/mame/layout/millennium.lay", art / "default.lay")
@@ -169,6 +211,12 @@ def main():
         env.update(COINLINE_MODEM_TRACE="1", COINLINE_BOOT_TRACE=str(out / "boot.jsonl"))
     if args.modem_trace:
         env["COINLINE_MODEM_TRACE"] = "1"
+    if args.asci_trace:
+        env["COINLINE_ASCI_TRACE"] = str(out / "asci-trace.jsonl")
+    if args.wire_trace:
+        env["COINLINE_MODEM_WIRE_TRACE"] = str(out / "modem-wire.jsonl")
+    if args.flash_trace:
+        env["COINLINE_FLASH_TRACE"] = str(out / "flash-operations.jsonl")
     if args.voiceware_trace:
         env["COINLINE_VOICEWARE_TRACE"] = str(out / "voiceware.jsonl")
     for key in ("line", "serial", "pin"):

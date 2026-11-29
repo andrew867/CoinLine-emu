@@ -45,7 +45,7 @@ public:
 	void poll_ncc_link(double now_sec);
 	bool ncc_link_up() const noexcept { return m_ncc_up; }
 	std::string const &dialed_digits() const noexcept { return m_dialed; }
-	bool take_ncc_rx(std::uint8_t &out);
+	bool take_ncc_rx(std::uint8_t &out, bool receiver_enabled = true);
 
 	/// HW_CNTL R1 connects the modem to the CO line.
 	void set_line_present(bool present) noexcept { m_line_present = present; }
@@ -99,11 +99,14 @@ private:
 
 	std::string m_dialed{};
 	double m_last_digit_sec = -1.0;
+	bool m_dial_trace_complete = false;
 	bool m_ncc_up = false;
 	// A completed TCP handshake consumes this dial attempt, even if the
 	// peer subsequently hangs up. Initial connect failures remain retryable.
 	bool m_ncc_connected_this_dial = false;
 	double m_ncc_retry_after = 0.0;
+	double m_ncc_rx_ready_at = -1.0;
+	double m_last_poll_sec = 0.0;
 	std::intptr_t m_ncc_sock = -1;
 	std::vector<std::uint8_t> m_ncc_rx{};
 
@@ -112,6 +115,10 @@ private:
 	bool ncc_connect_host(std::uint32_t host, unsigned port, double now_sec, bool code_server);
 	void ncc_send_bytes(std::uint8_t const *data, std::size_t n);
 	void flush_ncc_tx(double now_sec);
+	void wire_trace_begin(bool code_server);
+	void wire_trace_append(std::vector<std::uint8_t> &stored, std::size_t &total,
+		std::uint8_t const *data, std::size_t n);
+	void wire_trace_finish() noexcept;
 	void lose_ncc_link(char const *event, double now_sec, int error = -1) noexcept;
 	void poll_call_progress(double now_sec);
 	void poll_code_training(double now_sec);
@@ -119,6 +126,17 @@ private:
 	void trace_call_progress(char const *event, double sampled_sec, int value = -1) noexcept;
 
 	std::vector<std::uint8_t> m_ncc_tx_pending{};
+	std::string m_wire_trace_path{};
+	std::vector<std::uint8_t> m_wire_tx{};
+	std::vector<std::uint8_t> m_wire_rx{};
+	std::vector<std::uint8_t> m_wire_uart_rx{};
+	std::size_t m_wire_tx_total = 0;
+	std::size_t m_wire_rx_total = 0;
+	std::size_t m_wire_uart_rx_total = 0;
+	unsigned m_wire_connection = 0;
+	bool m_wire_code_server = false;
+	bool m_wire_active = false;
+	bool m_wire_truncated = false;
 
 	// SSI modem registers selected through the port A serial interface.
 	std::uint8_t m_ssi_cr0 = 0;
@@ -146,6 +164,7 @@ private:
 		carrier_mark,
 		answer_gap,
 		training_carrier,
+		answer_mark_overlap,
 		unscrambled_mark,
 		s1_pattern,
 		scrambled_mark,

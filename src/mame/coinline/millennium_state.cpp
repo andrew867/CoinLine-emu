@@ -6999,7 +6999,8 @@ TIMER_CALLBACK_MEMBER(millennium_state::driver_timer_cb)
 		}
 		if (rx_bits_left == 0 && now >= rx_next) {
 			std::uint8_t byte = 0;
-			if (m_modem->model().take_ncc_rx(byte))
+			bool const modem_rx_enabled = (m_maincpu->state_int(Z180_CNTLA1) & 0x40U) != 0;
+			if (m_modem->model().take_ncc_rx(byte, modem_rx_enabled))
 				arm_rx_byte(byte);
 			else if (adsi_rx_enabled && m_adsi_rx.take_byte(byte)) {
 				if (m_adsi_trace) std::fprintf(stderr, "ADSI serial RX %.6f %02X\n", now, unsigned(byte));

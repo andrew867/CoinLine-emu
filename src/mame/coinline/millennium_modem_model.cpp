@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "millennium_modem_model.h"
+#include "millennium_sha256.h"
 
 #include <algorithm>
 #include <cctype>
@@ -162,9 +163,12 @@ void millennium_modem_model::reset()
 	m_in_clean_connect_replay = false;
 	m_dialed.clear();
 	m_last_digit_sec = -1.0;
+	m_dial_trace_complete = false;
 	m_ncc_up = false;
 	m_ncc_connected_this_dial = false;
 	m_ncc_retry_after = 0.0;
+	m_ncc_rx_ready_at = -1.0;
+	m_last_poll_sec = 0.0;
 	m_ncc_rx.clear();
 	m_ncc_tx_pending.clear();
 	m_ssi_cr0 = m_ssi_cr1 = m_ssi_cr2 = m_ssi_cr3 = m_ssi_dr = m_ssi_tr = 0;
@@ -182,6 +186,16 @@ void millennium_modem_model::reset()
 	m_code_phase_started = -1.0;
 	m_guest_s1_since = m_guest_s1_end = m_guest_mark_since = m_guest_qam_since = -1.0;
 	m_code_qam = false;
+	char const *const wire_trace = std::getenv("COINLINE_MODEM_WIRE_TRACE");
+	m_wire_trace_path = wire_trace && *wire_trace ? wire_trace : "";
+	m_wire_tx.clear();
+	m_wire_rx.clear();
+	m_wire_uart_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = m_wire_uart_rx_total = 0;
+	m_wire_connection = 0;
+	m_wire_code_server = false;
+	m_wire_active = false;
+	m_wire_truncated = false;
 	char const *const trace = std::getenv("COINLINE_MODEM_TRACE");
 	m_call_trace = trace && trace[0] == '1';
 	m_call_trace_count = 0;
@@ -244,7 +258,57 @@ void millennium_modem_model::flush_ncc_tx(double now_sec)
 	}
 	if (sent == 0)
 		return;
+	wire_trace_append(m_wire_tx, m_wire_tx_total, m_ncc_tx_pending.data(), std::size_t(sent));
 	m_ncc_tx_pending.erase(m_ncc_tx_pending.begin(), m_ncc_tx_pending.begin() + sent);
+}
+
+void millennium_modem_model::wire_trace_begin(bool code_server)
+{
+	m_wire_tx.clear();
+	m_wire_rx.clear();
+	m_wire_uart_rx.clear();
+	m_wire_tx_total = m_wire_rx_total = m_wire_uart_rx_total = 0;
+	m_wire_code_server = code_server;
+	m_wire_active = !m_wire_trace_path.empty();
+	m_wire_truncated = false;
+	++m_wire_connection;
+}
+
+void millennium_modem_model::wire_trace_append(std::vector<std::uint8_t> &stored, std::size_t &total,
+	std::uint8_t const *data, std::size_t n)
+{
+	static constexpr std::size_t max_stored_bytes = 4U * 1024U * 1024U;
+	total += n;
+	if (!m_wire_active || stored.size() >= max_stored_bytes) {
+		m_wire_truncated = m_wire_active;
+		return;
+	}
+	std::size_t const kept = std::min(n, max_stored_bytes - stored.size());
+	stored.insert(stored.end(), data, data + kept);
+	if (kept != n)
+		m_wire_truncated = true;
+}
+
+void millennium_modem_model::wire_trace_finish() noexcept
+{
+	if (!m_wire_active)
+		return;
+	m_wire_active = false;
+	FILE *const output = std::fopen(m_wire_trace_path.c_str(), "ab");
+	if (!output)
+		return;
+	std::string const tx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_tx.data(), m_wire_tx.size());
+	std::string const rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_rx.data(), m_wire_rx.size());
+	std::string const uart_rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_uart_rx.data(), m_wire_uart_rx.size());
+	std::fprintf(output,
+		"{\"event\":\"wire_summary\",\"connection\":%u,\"route\":\"%s\","
+		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"uart_rx_bytes\":%zu,"
+		"\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\",\"uart_rx_sha256\":\"%s\",\"truncated\":%s}\n",
+		m_wire_connection, m_wire_code_server ? "code_server" : "ncc",
+		m_wire_tx_total, m_wire_rx_total, m_wire_uart_rx_total,
+		tx_sha.c_str(), rx_sha.c_str(), uart_rx_sha.c_str(),
+		m_wire_truncated ? "true" : "false");
+	std::fclose(output);
 }
 
 void millennium_modem_model::note_tx(std::uint8_t b)
@@ -421,6 +485,7 @@ unsigned data_port_from_env(char const *key, unsigned fallback)
 
 void millennium_modem_model::ncc_close() noexcept
 {
+	wire_trace_finish();
 	m_ncc_up = false;
 	m_ncc_tx_pending.clear();
 	m_ncc_rx.clear();
@@ -469,6 +534,9 @@ void millennium_modem_model::refresh_detect_register()
 	case cp_phase::training_carrier:
 		dr = 0x08;
 		break;
+	case cp_phase::answer_mark_overlap:
+		dr = 0x3c;
+		break;
 	case cp_phase::unscrambled_mark:
 		dr = 0x38;
 		break;
@@ -480,7 +548,10 @@ void millennium_modem_model::refresh_detect_register()
 		dr = 0x28;
 		break;
 	case cp_phase::carrier:
-		dr = 0x08;
+		// A V.22 fallback keeps the received scrambled-data indication
+		// asserted when carrier qualifies. QAM training and ordinary NCC
+		// calls expose the data-carrier indication independently.
+		dr = (m_code_training && !m_code_qam) ? 0x28 : 0x08;
 		break;
 	case cp_phase::idle:
 	default:
@@ -504,9 +575,17 @@ void millennium_modem_model::set_adsi_carrier(bool carrier) noexcept
 
 void millennium_modem_model::trace_call_progress(char const *event, double sampled_sec, int value) noexcept
 {
-	if (!m_call_trace || m_call_trace_count >= 256)
+	if (!m_call_trace)
 		return;
-	++m_call_trace_count;
+	// SSI register activity is intentionally bounded, but call milestones must
+	// remain visible after a busy dial or training sequence consumes that budget.
+	bool const register_detail = std::strcmp(event, "ssi_control_write") == 0
+		|| std::strcmp(event, "ssi_detect_read") == 0;
+	if (register_detail) {
+		if (m_call_trace_count >= 256)
+			return;
+		++m_call_trace_count;
+	}
 	char const *phase = "idle";
 	switch (m_cp) {
 	case cp_phase::dial_tone: phase = "dial_tone"; break;
@@ -516,6 +595,7 @@ void millennium_modem_model::trace_call_progress(char const *event, double sampl
 	case cp_phase::carrier_mark: phase = "carrier_mark"; break;
 	case cp_phase::answer_gap: phase = "answer_gap"; break;
 	case cp_phase::training_carrier: phase = "training_carrier"; break;
+	case cp_phase::answer_mark_overlap: phase = "answer_mark_overlap"; break;
 	case cp_phase::unscrambled_mark: phase = "unscrambled_mark"; break;
 	case cp_phase::s1_pattern: phase = "s1_pattern"; break;
 	case cp_phase::scrambled_mark: phase = "scrambled_mark"; break;
@@ -538,6 +618,12 @@ void millennium_modem_model::set_call_phase(cp_phase next, double now_sec)
 	if (m_cp == cp_phase::carrier) {
 		m_dcd = true;
 		m_state = millennium_modem_state::connected;
+		// A byte already waiting at the remote endpoint still needs one
+		// complete serial frame after carrier qualification before the local
+		// UART can present it. This protects the first application byte from
+		// the carrier transition without delaying ordinary connected traffic.
+		double const bits_per_second = m_code_qam ? 2400.0 : 1200.0;
+		m_ncc_rx_ready_at = m_wire_code_server ? now_sec + 10.0 / bits_per_second : now_sec;
 		std::fprintf(stderr, "modem carrier (SSI) dcd=1\n");
 	}
 	trace_call_progress("phase", now_sec);
@@ -551,20 +637,35 @@ void millennium_modem_model::poll_code_training(double now_sec)
 	// V.25 (11/88) §4.4; V.22bis (11/88) §6.3.1; 73K324L pp. 10-11, 20.
 	double const elapsed = now_sec - m_ncc_connected_at;
 	if (elapsed < 2.0) { set_call_phase(cp_phase::ringback, now_sec); return; }
-	// Nominal 3.3 s answer, 75 ms turn-off gap, 25 ms detector hold,
-	// 12 ms DPSK carrier / 25 ms unscrambled-mark detector acquisition.
-	if (elapsed < 5.325) { set_call_phase(cp_phase::answer_tone, now_sec); return; }
+	// Nominal 3.3 s answer, 75 ms turn-off gap, 35 ms detector hold,
+	// then DPSK carrier and mark acquisition. The receive filters expose
+	// answer and mark together until the originating modem begins training.
+	// This is a detector-level model, so retain answer detection for its
+	// specified hold interval after the physical answer tone ends. The bounded
+	// detector overlap below lets the originating modem qualify the following
+	// mark without observing a false no-signal interval between independently
+	// debounced inputs.
+	if (elapsed < 5.360) { set_call_phase(cp_phase::answer_tone, now_sec); return; }
 	if (elapsed < 5.387) { set_call_phase(cp_phase::answer_gap, now_sec); return; }
 	if (elapsed < 5.400) { set_call_phase(cp_phase::training_carrier, now_sec); return; }
 	if (m_cp == cp_phase::ringback || m_cp == cp_phase::answer_tone || m_cp == cp_phase::answer_gap ||
 		m_cp == cp_phase::training_carrier || m_cp == cp_phase::post_dial)
-		set_call_phase(cp_phase::unscrambled_mark, now_sec);
+		set_call_phase(cp_phase::answer_mark_overlap, now_sec);
 
 	bool const originate_tx = (m_ssi_cr0 & 0x03U) == 0x03U && !(m_ssi_tr & 0x10U);
 	bool const dpsk = (m_ssi_cr0 & 0xe0U) == 0;
 	bool const qam = (m_ssi_cr0 & 0xe0U) == 0x40U;
 	bool const local_s1 = originate_tx && dpsk && (m_ssi_cr1 & 0xc0U) == 0x40U && (m_ssi_cr2 & 0x10U);
 	bool const local_scrambled_mark = originate_tx && (m_ssi_cr1 & 0xd0U) == 0x80U;
+	if (m_cp == cp_phase::answer_mark_overlap) {
+		// Do not insert a false detector-off interval while the guest qualifies
+		// the received carrier. The detector transition completes when the guest
+		// selects the next training signal through the modem control registers.
+		if (!local_s1 && !local_scrambled_mark)
+			return;
+		set_call_phase(cp_phase::unscrambled_mark, now_sec);
+	}
+
 	if (m_cp == cp_phase::unscrambled_mark) {
 		if (local_s1) {
 			if (m_guest_s1_since < 0.0) m_guest_s1_since = now_sec;
@@ -584,10 +685,13 @@ void millennium_modem_model::poll_code_training(double now_sec)
 			return;
 		}
 		// A remote V.22-compatible peer may instead detect scrambled
-		// marks at the initial rate, with no S1 exchange.
+		// marks at the initial rate, with no S1 exchange. Expose the
+		// remote mark after the detector transition, then use the modem's
+		// ten complete 10 ms carrier-mark debounce samples. Keep one full
+		// scheduling interval on each side so phase alignment cannot shorten it.
 		if (local_scrambled_mark && dpsk) {
 			if (m_guest_mark_since < 0.0) m_guest_mark_since = now_sec;
-			if (now_sec - m_guest_mark_since >= 0.270) {
+			if (now_sec - m_guest_mark_since >= 0.025) {
 				m_code_qam = false;
 				set_call_phase(cp_phase::scrambled_mark, now_sec);
 			}
@@ -601,7 +705,7 @@ void millennium_modem_model::poll_code_training(double now_sec)
 		if (m_code_qam) {
 			if (now_sec - m_guest_s1_end >= 0.600)
 				set_call_phase(cp_phase::qam_training, now_sec);
-		} else if (now_sec - m_code_phase_started >= 0.765) {
+		} else if (m_guest_mark_since >= 0.0 && now_sec - m_code_phase_started >= 0.120) {
 			set_call_phase(cp_phase::carrier, now_sec);
 		}
 	} else if (m_cp == cp_phase::qam_training) {
@@ -642,6 +746,7 @@ void millennium_modem_model::note_modem_relay(bool r1_active, double now_sec)
 	m_r1 = r1_active;
 	m_dialed.clear();
 	m_last_digit_sec = -1.0;
+	m_dial_trace_complete = false;
 	m_ncc_connected_this_dial = false;
 	m_ncc_retry_after = 0.0;
 	m_dcd = false;
@@ -756,6 +861,7 @@ void millennium_modem_model::note_outpulse_digit(char digit, double now_sec)
 	if (!m_r1 || !((digit >= '0' && digit <= '9') || digit == '#' || digit == '*'))
 		return;
 	m_last_digit_sec = now_sec;
+	m_dial_trace_complete = false;
 	m_cp = cp_phase::post_dial;
 	refresh_detect_register();
 	if (m_state == millennium_modem_state::idle)
@@ -872,6 +978,7 @@ bool millennium_modem_model::ncc_connect_host(std::uint32_t host, unsigned port,
 	m_ncc_connected_this_dial = true;
 	m_ncc_connected_at = now_sec;
 	m_code_training = code_server;
+	wire_trace_begin(code_server);
 	// Both routes are transparent; only guest serial TX can submit data.
 	m_ncc_tx_pending.clear();
 	trace_call_progress(code_server ? "code_tcp_connected" : "ncc_tcp_connected", now_sec);
@@ -908,9 +1015,16 @@ bool millennium_modem_model::ncc_connect_dialed(double now_sec)
 
 void millennium_modem_model::poll_ncc_link(double now_sec)
 {
+	m_last_poll_sec = now_sec;
 	if (m_call_trace)
 		m_call_trace_poll_sec = now_sec;
 	poll_call_progress(now_sec);
+	if (m_r1 && !m_dial_trace_complete && m_last_digit_sec >= 0.0
+		&& (now_sec - m_last_digit_sec) >= 1.2) {
+		m_dial_trace_complete = true;
+		std::fprintf(stderr, "modem dial complete digits=%s count=%zu\n",
+			m_dialed.c_str(), m_dialed.size());
+	}
 	if (m_r1 && !m_ncc_up && !m_ncc_connected_this_dial && now_sec >= m_ncc_retry_after
 		&& m_last_digit_sec >= 0.0 && (now_sec - m_last_digit_sec) >= 1.2
 		&& m_dialed.size() == 10)
@@ -929,6 +1043,7 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 	if (n == 0) {
 		lose_ncc_link("peer_closed", now_sec);
 	} else if (n > 0) {
+		wire_trace_append(m_wire_rx, m_wire_rx_total, buf, std::size_t(n));
 		m_ncc_rx.insert(m_ncc_rx.end(), buf, buf + n);
 	} else {
 		int const error = socket_last_error();
@@ -937,11 +1052,12 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 	}
 }
 
-bool millennium_modem_model::take_ncc_rx(std::uint8_t &out)
+bool millennium_modem_model::take_ncc_rx(std::uint8_t &out, bool receiver_enabled)
 {
-	if (!m_dcd || m_ncc_rx.empty())
+	if (!receiver_enabled || !m_dcd || m_last_poll_sec < m_ncc_rx_ready_at || m_ncc_rx.empty())
 		return false;
 	out = m_ncc_rx.front();
 	m_ncc_rx.erase(m_ncc_rx.begin());
+	wire_trace_append(m_wire_uart_rx, m_wire_uart_rx_total, &out, 1);
 	return true;
 }

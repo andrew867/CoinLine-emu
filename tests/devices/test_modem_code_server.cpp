@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "millennium_modem_model.h"
+#include "millennium_sha256.h"
 
 #include <array>
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <thread>
+#include <vector>
 
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -124,6 +129,30 @@ void write_register(millennium_modem_model &modem, std::uint8_t address, std::ui
 	modem.ssi_pio_a_write(base | 0x08U | clock, true);
 }
 
+bool send_all(socket_type socket, std::vector<char> const &data)
+{
+	for (std::size_t offset = 0; offset < data.size();) {
+		int const count = send(socket, data.data() + offset, static_cast<int>(data.size() - offset), 0);
+		if (count <= 0)
+			return false;
+		offset += count;
+	}
+	return true;
+}
+
+bool receive_all(socket_type socket, std::vector<char> &data)
+{
+	for (std::size_t offset = 0; offset < data.size();) {
+		if (!ready(socket))
+			return false;
+		int const count = recv(socket, data.data() + offset, static_cast<int>(data.size() - offset), 0);
+		if (count <= 0)
+			return false;
+		offset += count;
+	}
+	return true;
+}
+
 } // namespace
 
 int main()
@@ -142,6 +171,9 @@ int main()
 	set_config("COINLINE_CODE_SERVER_NUMBER", "2130706434");
 	set_config("COINLINE_CODE_SERVER_PORT", std::to_string(code_port));
 	set_config("COINLINE_NCC_LAB_HELLO", "1");
+	auto const wire_trace = std::filesystem::temp_directory_path() /
+		("coinline-modem-wire-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".jsonl");
+	set_config("COINLINE_MODEM_WIRE_TRACE", wire_trace.string());
 
 	millennium_modem_model modem;
 	modem.reset();
@@ -165,16 +197,25 @@ int main()
 	if (read_detect_register(modem) != 0x04U || modem.dcd())
 		return fail("Code-server answer-tone phase was not visible on the SSI bus");
 	modem.poll_ncc_link(8.34);
+	if (read_detect_register(modem) != 0x04U || modem.dcd())
+		return fail("Answer detector did not retain its bounded hold interval");
+	modem.poll_ncc_link(8.365);
 	if (read_detect_register(modem) != 0x00U || modem.dcd())
-		return fail("Code-server answer turn-off gap must be observable");
+		return fail("Code-server answer turn-off gap must remain observable");
 	modem.poll_ncc_link(8.39);
 	if (read_detect_register(modem) != 0x08U || modem.dcd())
 		return fail("DPSK carrier acquisition is independent of mark qualification");
 	modem.poll_ncc_link(8.41);
-	if (read_detect_register(modem) != 0x38U || modem.dcd())
-		return fail("Code-server unscrambled mark detector must be distinct from receive data");
+	if (read_detect_register(modem) != 0x3cU || modem.dcd())
+		return fail("Answer and mark detectors did not overlap during filter decay");
+	modem.poll_ncc_link(8.52);
+	if (read_detect_register(modem) != 0x3cU || modem.dcd())
+		return fail("Answer and mark detector overlap ended before carrier qualification");
+	modem.poll_ncc_link(8.55);
+	if (read_detect_register(modem) != 0x3cU || modem.dcd())
+		return fail("Detector transition completed before the guest began training");
 	modem.poll_ncc_link(15.0);
-	if (modem.dcd() || read_detect_register(modem) != 0x38U)
+	if (modem.dcd() || read_detect_register(modem) != 0x3cU)
 		return fail("A TCP connection and elapsed time alone cannot complete training");
 	modem.note_tx(0x55U);
 	if (ready(code_call.value, 20))
@@ -207,9 +248,16 @@ int main()
 	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
 		return fail("Code-server call did not provide carrier");
 
-	std::array<char, 4> const bytes{0x01, 0x00, char(0x80), char(0xff)};
-	if (send(code_call.value, bytes.data(), static_cast<int>(bytes.size()), 0) != int(bytes.size()))
-		return fail("Could not send test data to the modem");
+	// Exercise a complete application block plus its header. This crosses
+	// many host socket reads and proves the transparent bridge does not stop
+	// at a small control exchange after carrier qualification.
+	std::vector<char> bytes(10 + 4096);
+	for (std::size_t index = 0; index < bytes.size(); ++index)
+		bytes[index] = static_cast<char>((index * 37U + 11U) & 0xffU);
+	bytes[0] = 0x01;
+	bytes[1] = char(0x80);
+	if (!send_all(code_call.value, bytes))
+		return fail("Could not send a complete code block to the modem");
 	for (char expected : bytes) {
 		std::uint8_t received = 0;
 		bool obtained = false;
@@ -224,41 +272,58 @@ int main()
 		modem.note_tx(received);
 	}
 	modem.poll_ncc_link(16.2);
-	std::array<char, 4> returned{};
-	for (std::size_t offset = 0; offset < returned.size();) {
-		if (!ready(code_call.value))
-			return fail("No code-server transmit data");
-		int const count = recv(code_call.value, returned.data() + offset,
-			static_cast<int>(returned.size() - offset), 0);
-		if (count <= 0)
-			return fail("Code-server transmit stream ended early");
-		offset += count;
-	}
+	std::vector<char> returned(bytes.size());
+	if (!receive_all(code_call.value, returned))
+		return fail("Code-server transmit stream ended early");
 	if (returned != bytes)
 		return fail("Code-server transmit stream was altered");
 	modem.note_modem_relay(false, 17.0);
 	if (modem.ncc_link_up() || modem.dcd() || !ready(code_call.value)
 		|| recv(code_call.value, returned.data(), 1, 0) != 0)
 		return fail("Releasing the relay did not end the code-server call");
+	std::ifstream wire_input(wire_trace);
+	std::string wire((std::istreambuf_iterator<char>(wire_input)), std::istreambuf_iterator<char>());
+	std::string const data_sha = millennium_sha256_hex(
+		reinterpret_cast<std::uint8_t const *>(bytes.data()), bytes.size());
+	if (wire.find("\"route\":\"code_server\"") == std::string::npos
+		|| wire.find("\"tx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"rx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"uart_rx_bytes\":" + std::to_string(bytes.size())) == std::string::npos
+		|| wire.find("\"tx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"rx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"uart_rx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"truncated\":false") == std::string::npos)
+		return fail("Code-server wire summary did not match the transparent byte stream");
 
 	// V.22 fallback uses scrambled 1200 bit/s marks without S1 or QAM.
 	dial(modem, "2130706434");
 	if (!ready(code_listener.value)) return fail("Cannot start fallback data call");
 	socket_handle fallback_call{accept(code_listener.value, nullptr, nullptr)};
 	if (fallback_call.value == invalid_socket) return fail("Cannot accept fallback data call");
+	std::vector<char> const fallback_prompt{0x43};
+	if (!send_all(fallback_call.value, fallback_prompt))
+		return fail("Could not queue the fallback application prompt");
 	write_register(modem, 0, 0x13);
 	write_register(modem, 1, 0x80);
 	write_register(modem, 4, 0x00);
 	modem.poll_ncc_link(8.41);
-	modem.poll_ncc_link(8.69);
+	modem.poll_ncc_link(8.44);
 	if (read_detect_register(modem) != 0x28U || modem.dcd())
 		return fail("V.22 fallback did not qualify the guest's scrambled marks");
-	modem.poll_ncc_link(9.4);
-	if (modem.dcd()) return fail("V.22 fallback completed before its remote training interval");
-	modem.poll_ncc_link(9.46);
-	if (!modem.dcd() || read_detect_register(modem) != 0x08U)
+	modem.poll_ncc_link(8.559);
+	if (modem.dcd()) return fail("V.22 fallback completed before ten full debounce samples");
+	modem.poll_ncc_link(8.561);
+	if (!modem.dcd() || read_detect_register(modem) != 0x28U)
 		return fail("V.22 fallback did not complete");
-	modem.note_modem_relay(false, 9.5);
+	std::uint8_t fallback_received = 0;
+	if (modem.take_ncc_rx(fallback_received))
+		return fail("Queued remote data crossed the carrier transition without a complete serial frame");
+	modem.poll_ncc_link(8.570);
+	if (modem.take_ncc_rx(fallback_received, false))
+		return fail("A disabled UART receiver consumed queued remote data");
+	if (!modem.take_ncc_rx(fallback_received, true) || fallback_received != 0x43U)
+		return fail("Queued remote data was not delivered after the post-carrier serial frame");
+	modem.note_modem_relay(false, 8.570);
 
 	set_config("COINLINE_NCC_LAB_HELLO", "0");
 	dial(modem, "2130706433");
@@ -268,5 +333,7 @@ int main()
 	if (ncc_call.value == invalid_socket)
 		return fail("Cannot accept ordinary NCC call");
 	modem.note_modem_relay(false, 4.0);
+	std::error_code remove_error;
+	std::filesystem::remove(wire_trace, remove_error);
 	return 0;
 }
