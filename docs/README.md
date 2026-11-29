@@ -9,6 +9,7 @@ CoinLine is a firmware-driven terminal emulator, not a screen simulation. This d
 | Run a terminal, perform INSTALL, place calls and use its controls | [Operating guide](../RUNNING.md) |
 | Build a Windows, Linux or macOS package | [Build and package](../BUILDING.md) |
 | See what actually works and what remains unqualified | [Current acceptance status](STATUS.md) |
+| Continue the next development tranche | [Active development program](next-development/README.md) |
 | Reproduce device and firmware tests | [Testing](../TESTING.md), [automated INSTALL runner](../tools/acceptance/README.md) |
 | Understand how the emulator and server fit together | [Architecture](architecture.md), [project structure](project-structure.md) |
 
@@ -56,6 +57,12 @@ The [current status](STATUS.md) links the major verified results. The [status di
 ## Design and implementation history
 
 Historical plans describe the decisions and milestones at the time they were written. They are not a substitute for the current acceptance status.
+
+The [active development program](next-development/README.md) starts from the
+current release and acceptance gates. Maintainers should use the
+[internal continuity index](internal/README.md) for release artifacts, private
+package procedure, and the immediate handoff before consulting historical
+bring-up plans.
 
 - Foundation: [engine selection](engine-selection.md), [MAME driver plan](mame-driver-plan.md), [license strategy](../LICENSE-STRATEGY.md), [Windows MSYS2 build](building-on-windows-msys2.md).
 - Implementation: [roadmap](implementation-roadmap.md), [tranches](tranche-plan.md), [file plan](file-plan.md), [build plan](build-plan.md), [boot milestones](boot-milestones.md), [host integration](host-integration-plan.md), [risk register](risk-register.md).

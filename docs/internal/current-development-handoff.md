@@ -1,0 +1,101 @@
+# Current CoinLine emulator development handoff
+
+**Internal continuity record, not for redistribution. Updated 29 November
+2026.** This file is the first stop for the next emulator session. It separates
+verified results from unfinished work and avoids repeating the same repository
+survey.
+
+## Published baseline
+
+| Item | Verified value |
+| --- | --- |
+| GitHub repository | `andrew867/CoinLine-emu` |
+| Release | `v0.1.0` |
+| Release commit | `3792cf5bde4bb054cd035356912b0984a1c05421` |
+| Annotated tag object | `1fbaddeff213c96557c7ec62753b9d24435e9154` |
+| Native release workflow | GitHub Actions run `46287846341`, all jobs passed |
+| MAME base revision | `e776c98438a465d3486c367cbad3777a6eb7902e` |
+| Public Windows ZIP SHA-256 | `e816280c339520ca36ade0f9797ec83e0c8057189bd04e9e44bc69abb1216dc1` |
+| Packaged Windows emulator SHA-256 | `2d776cc1363279c5e4f40185b3620d466ffde5fdba5da9f5f7b1e0cd776964f1` |
+
+The release contains Windows x64, Linux x64, macOS arm64, and matching source
+archives with SHA-256 sidecars. Public packages do not contain local firmware,
+Voiceware ROMs, configured ADSI routes, credentials, or saved terminal state.
+
+## Latest private local-ROM package
+
+The private dual-profile package is:
+
+`build/dist/CoinLine-Emulator-Dual-Windows-x64-20261129T174426.060802Z-local-roms.zip`
+
+Its SHA-256 is:
+
+`d7d641793c2b0725ba505e46e4e191a544eb0bde1ca151cf19fe1413e4ad041f`
+
+It was built from the exact `v0.1.0` source commit and exact released Windows
+emulator executable. It contains the authorized OEM and registered graphical
+images, both local voice ROMs, the assembled telephony controller model, and
+the local shared ADSI configuration. Its archive checksum, compressed-data
+test, complete internal manifest, profile checks, runtime imports, MAME driver
+enumeration, and bounded OEM and graphical boots all passed. No emulator
+process remained after those boots.
+
+The validated input set used for that build is currently retained at
+`build/dist/ci-pr38-2fdc743/local-inputs/`. This is an internal legacy evidence
+path, not a public or stable interface. Before the next package build, copy the
+same authorized files to the neutral local-only path
+`build/package-inputs/local-release/` and use that path in the runbook. Do not
+commit either directory.
+
+## Firmware-download status
+
+The stock MTR 2.x download application completed the production CoinLine path:
+
+- MT94 delivery over ordinary NCC and MT14 acknowledgment passed.
+- The distinct code-server call, modem training, and carrier passed.
+- The stock request selected 135 4 KiB blocks.
+- CoinLine delivered all selected blocks in 542 XMODEM packets.
+- All host bytes reached the guest UART without truncation.
+- Guest-issued NOR erase and program counts balanced.
+- Active and persisted flash matched their independently planned hashes.
+- The target identity survived a separate warm restart.
+- All assigned configuration records completed and receiver service passed.
+
+Acceptance gate 8 remains open. The production code-server path has not yet
+been interrupted after packet 2 and then completed through the retained
+reason-2 retry. The fixture-only interruption result is useful component
+evidence, but it cannot close the production gate.
+
+The next task is therefore not another full happy-path transfer. It is the
+controlled production interruption and retained recovery defined by:
+
+- [Normative recovery specification](../../specs/firmware-download-interruption-recovery.spec.md)
+- [Implementation plan](../next-development/firmware-interruption-recovery-plan.md)
+- [Test plan](../../test-plans/firmware-download-tests.md)
+
+## Prioritized unresolved emulator work
+
+| Priority | Requirement | Current state | Completion evidence |
+| --- | --- | --- | --- |
+| P0 | Production DLA packet interruption and retained reason-2 recovery | Open | Two correlated production code-server sessions, unchanged active flash after interruption, reason 2 without a second MT94, completed apply, restart, version, and service evidence |
+| P1 | MTR 2.0 `NCA1X03` required-table INSTALL | Blocked during required table updates | Cold INSTALL and separate warm service with exact failing table identified and fixed |
+| P2 | Long-frame ADSI stability | Native PCM underruns interrupted later LAN trials | Repeated connected menu runs with no underrun and normal release to idle |
+| P3 | Graphical paid-call control | Free short-code routes pass; ordinary paid-call control fails | Genuine rated call, payment control, connected media, clearing, and accounting |
+| P4 | Remaining regional service cases | 711, 811, shortened-number prompt, and metered hold or extension remain open | Native call evidence and matching host records per case |
+
+Physical interface qualification, additional hardware variants, and historical
+issuer behavior are separate evidence tracks. Do not convert those unknowns
+into emulator code without a measured mismatch.
+
+## Files that define current truth
+
+Read these in order when a result or boundary is disputed:
+
+1. `docs/STATUS.md`
+2. `docs/firmware-download-storage.md`
+3. `docs/status/firmware-download-qualification-2026-11-28.md`
+4. `docs/next-development/README.md`
+5. The tranche-specific specification, plan, and test plan
+
+The older `docs/implementation-roadmap.md` and `docs/tranche-plan.md` describe
+historical bring-up. They are not the active backlog.
