@@ -34,6 +34,10 @@ def test_registered_plan_reports_exact_changed_blocks_without_modifying_images()
     }
     active = firmware_applied_target(source, target, [3])
     assert plan["expected_active_sha256"] == sha256(active)
+    assert plan["expected_persisted_program_flash_sha256"] \
+        == sha256(program_flash_nvram(active, sha256(source)))
+    assert plan["active_image_seeded_program_flash_sha256"] \
+        == sha256(program_flash_nvram(active))
     assert active[3 * BLOCK_BYTES:(3 + 1) * BLOCK_BYTES] == target[3 * BLOCK_BYTES:(3 + 1) * BLOCK_BYTES]
     assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
     assert active[191 * BLOCK_BYTES:(191 + 1) * BLOCK_BYTES] != source[191 * BLOCK_BYTES:(191 + 1) * BLOCK_BYTES]
@@ -80,11 +84,26 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
     persisted = nvram_path.read_bytes()
     assert persisted[:64] == plan["expected_active_sha256"].encode("ascii")
     assert persisted[64:] == active
+    assert sha256(persisted) == plan["active_image_seeded_program_flash_sha256"]
 
 
 def test_program_flash_nvram_rejects_wrong_image_size():
     with pytest.raises(ValueError, match="exactly 1 MiB"):
         program_flash_nvram(bytes(IMAGE_BYTES - 1))
+
+
+def test_program_flash_nvram_can_retain_the_original_seed_digest():
+    image = bytes([0x22]) * IMAGE_BYTES
+    source_digest = sha256(bytes([0x11]) * IMAGE_BYTES)
+    persisted = program_flash_nvram(image, source_digest.upper())
+    assert persisted[:64] == source_digest.encode("ascii")
+    assert persisted[64:] == image
+
+
+@pytest.mark.parametrize("seed", ["", "0" * 63, "0" * 65, "g" * 64])
+def test_program_flash_nvram_rejects_invalid_seed_digest(seed):
+    with pytest.raises(ValueError, match="seed digest"):
+        program_flash_nvram(bytes(IMAGE_BYTES), seed)
 
 
 def test_crc16_xmodem_standard_check_value():

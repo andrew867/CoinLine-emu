@@ -23,10 +23,13 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def program_flash_nvram(image):
+def program_flash_nvram(image, seed_sha256=None):
     if len(image) != IMAGE_BYTES:
         raise ValueError("The active mapped image must contain exactly 1 MiB.")
-    return sha256(image).encode("ascii") + image
+    seed = sha256(image) if seed_sha256 is None else seed_sha256.lower()
+    if len(seed) != 64 or any(character not in "0123456789abcdef" for character in seed):
+        raise ValueError("The program-flash seed digest must be a SHA-256 hex string.")
+    return seed.encode("ascii") + image
 
 
 def crc16_xmodem(data):
@@ -101,6 +104,9 @@ def registered_download_plan(source, target, retained_blocks=(),
         "retain_dla_range": retain_dla_range,
         "firmware_metadata_block": metadata_block,
         "expected_active_sha256": sha256(active),
+        "expected_persisted_program_flash_sha256": sha256(
+            program_flash_nvram(active, sha256(source))),
+        "active_image_seeded_program_flash_sha256": sha256(program_flash_nvram(active)),
         "block_crc16_xmodem": {
             str(index): f"{crc16_xmodem(target[index * BLOCK_BYTES:(index + 1) * BLOCK_BYTES]):04x}"
             for index in requested
