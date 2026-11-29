@@ -6,9 +6,11 @@ import pytest
 
 ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
-from firmware_download_plan import (BLOCK_BYTES, CRC_METADATA_BLOCK, IMAGE_BYTES,
-                                    crc16_xmodem, firmware_applied_target,
-                                    main, program_flash_nvram,
+from firmware_download_plan import (BLOCK_BYTES, CRC_METADATA_BLOCK,
+                                    DLA_SECTOR_START_BLOCKS, FLASH_SECTOR_BLOCKS,
+                                    IMAGE_BYTES, crc16_xmodem,
+                                    firmware_applied_target, main,
+                                    program_flash_nvram,
                                     registered_download_plan, sha256)
 
 
@@ -42,6 +44,7 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
     target = bytearray(source)
     target[3 * BLOCK_BYTES + 7] = 0x22
     target[224 * BLOCK_BYTES + 11] = 0x44
+    target[231 * BLOCK_BYTES + 13] = 0x55
     target = bytes(target)
     source_path = tmp_path / "source.bin"
     target_path = tmp_path / "target.bin"
@@ -56,18 +59,20 @@ def test_cli_writes_exact_expected_active_image(tmp_path, monkeypatch):
         "--source-sha256", sha256(source),
         "--target", str(target_path),
         "--target-sha256", sha256(target),
-        "--retained-block", "224",
+        "--active-dla-sector-start", "224",
         "--manifest", str(manifest_path),
         "--active-image", str(active_path),
         "--active-nvram", str(nvram_path),
     ])
     assert main() == 0
-    plan = registered_download_plan(source, target, [224])
+    plan = registered_download_plan(source, target, active_dla_sector_start=224)
     active = active_path.read_bytes()
     assert sha256(active) == plan["expected_active_sha256"]
     assert active == firmware_applied_target(source, target, plan["requested_blocks"])
     assert active[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES] \
         == source[224 * BLOCK_BYTES:(224 + 1) * BLOCK_BYTES]
+    assert active[231 * BLOCK_BYTES:(231 + 1) * BLOCK_BYTES] \
+        == source[231 * BLOCK_BYTES:(231 + 1) * BLOCK_BYTES]
     persisted = nvram_path.read_bytes()
     assert persisted[:64] == plan["expected_active_sha256"].encode("ascii")
     assert persisted[64:] == active
@@ -104,3 +109,32 @@ def test_registered_plan_rejects_invalid_retained_block(retained):
     target[0] = 1
     with pytest.raises(ValueError, match="Retained block"):
         registered_download_plan(source, bytes(target), retained)
+
+
+def test_active_dla_sector_retains_complete_64k_sector():
+    source = bytes([0x11]) * IMAGE_BYTES
+    target = bytearray(source)
+    target[3 * BLOCK_BYTES + 7] = 0x22
+    target[224 * BLOCK_BYTES + 11] = 0x33
+    target[231 * BLOCK_BYTES + 13] = 0x44
+    target[239 * BLOCK_BYTES + 17] = 0x55
+    target = bytes(target)
+    plan = registered_download_plan(source, target, active_dla_sector_start=224)
+    assert plan["active_dla_sector_start"] == 224
+    assert plan["retained_blocks"] == list(range(224, 224 + FLASH_SECTOR_BLOCKS))
+    assert plan["requested_blocks"] == [3]
+    assert plan["changed_blocks"] == [3, 224, 231, 239]
+
+
+@pytest.mark.parametrize("start", [0, 207, 209, 223, 225, True])
+def test_registered_plan_rejects_invalid_active_dla_sector(start):
+    source = bytes(IMAGE_BYTES)
+    target = bytearray(source)
+    target[0] = 1
+    with pytest.raises(ValueError, match="Active DLA sector"):
+        registered_download_plan(source, bytes(target), active_dla_sector_start=start)
+
+
+def test_active_dla_sector_starts_are_64k_aligned():
+    assert DLA_SECTOR_START_BLOCKS == (208, 224)
+    assert FLASH_SECTOR_BLOCKS == 16

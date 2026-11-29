@@ -10,6 +10,8 @@ from pathlib import Path
 BLOCK_BYTES = 4096
 IMAGE_BYTES = 1024 * 1024
 BLOCK_COUNT = IMAGE_BYTES // BLOCK_BYTES
+FLASH_SECTOR_BLOCKS = 0x10000 // BLOCK_BYTES
+DLA_SECTOR_START_BLOCKS = (0xD0, 0xE0)
 CRC_METADATA_BLOCK = 191
 CRC_TABLE_BYTES = 0x200
 CRC_TABLE_CRC_OFFSET = 0x200
@@ -54,10 +56,18 @@ def firmware_applied_target(source, target, requested_blocks,
 
 
 def registered_download_plan(source, target, retained_blocks=(),
-                             metadata_block=CRC_METADATA_BLOCK):
+                             metadata_block=CRC_METADATA_BLOCK,
+                             active_dla_sector_start=None):
     if len(source) != IMAGE_BYTES or len(target) != IMAGE_BYTES:
         raise ValueError("Both registered mapped images must contain exactly 1 MiB.")
-    retained = sorted(set(retained_blocks))
+    retained = set(retained_blocks)
+    if active_dla_sector_start is not None:
+        if type(active_dla_sector_start) is not int \
+                or active_dla_sector_start not in DLA_SECTOR_START_BLOCKS:
+            raise ValueError("Active DLA sector must start at block 208 or 224.")
+        retained.update(range(active_dla_sector_start,
+                              active_dla_sector_start + FLASH_SECTOR_BLOCKS))
+    retained = sorted(retained)
     if any(type(index) is not int or not 0 <= index < BLOCK_COUNT for index in retained):
         raise ValueError("Retained block index is outside the mapped image.")
     changed = [
@@ -80,6 +90,7 @@ def registered_download_plan(source, target, retained_blocks=(),
         "changed_blocks": changed,
         "requested_blocks": requested,
         "retained_blocks": retained,
+        "active_dla_sector_start": active_dla_sector_start,
         "firmware_metadata_block": metadata_block,
         "expected_active_sha256": sha256(active),
         "block_crc16_xmodem": {
@@ -96,7 +107,9 @@ def main():
     parser.add_argument("--target", type=Path, required=True, help="registered target mapped image")
     parser.add_argument("--target-sha256", required=True, help="registered digest expected for the target image")
     parser.add_argument("--retained-block", type=int, action="append", default=[],
-                        help="active DLA block retained from the source; repeat when required")
+                        help="additional block retained from the source; repeat when required")
+    parser.add_argument("--active-dla-sector-start", type=int, choices=DLA_SECTOR_START_BLOCKS,
+                        help="retain the complete active 64 KiB DLA sector starting at block 208 or 224")
     parser.add_argument("--manifest", type=Path, required=True, help="new read-only delta manifest")
     parser.add_argument("--active-image", type=Path,
                         help="write the exact expected post-apply mapped image without overwriting an existing file")
@@ -119,7 +132,8 @@ def main():
     resolved_outputs = [path.resolve() for path in outputs if path]
     if len(resolved_outputs) != len(set(resolved_outputs)):
         parser.error("--manifest, --active-image, and --active-nvram must be different paths")
-    plan = registered_download_plan(source, target, args.retained_block)
+    plan = registered_download_plan(source, target, args.retained_block,
+                                    active_dla_sector_start=args.active_dla_sector_start)
     active = firmware_applied_target(source, target, plan["requested_blocks"],
                                      plan["firmware_metadata_block"])
     if sha256(active) != plan["expected_active_sha256"]:
