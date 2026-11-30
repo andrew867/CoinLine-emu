@@ -110,7 +110,7 @@ private:
 	std::intptr_t m_ncc_sock = -1;
 	std::vector<std::uint8_t> m_ncc_rx{};
 
-	void ncc_close() noexcept;
+	void ncc_close(char const *cause) noexcept;
 	bool ncc_connect_dialed(double now_sec);
 	bool ncc_connect_host(std::uint32_t host, unsigned port, double now_sec, bool code_server);
 	void ncc_send_bytes(std::uint8_t const *data, std::size_t n);
@@ -118,7 +118,7 @@ private:
 	void wire_trace_begin(bool code_server);
 	void wire_trace_append(std::vector<std::uint8_t> &stored, std::size_t &total,
 		std::uint8_t const *data, std::size_t n);
-	void wire_trace_finish() noexcept;
+	void wire_trace_finish(char const *close_cause) noexcept;
 	void lose_ncc_link(char const *event, double now_sec, int error = -1) noexcept;
 	void poll_call_progress(double now_sec);
 	void poll_code_training(double now_sec);

@@ -33,16 +33,18 @@ namespace {
 
 struct socket_handle {
 	socket_type value = invalid_socket;
-	~socket_handle()
+	void close()
 	{
 		if (value == invalid_socket)
 			return;
 #if defined(_WIN32)
 		closesocket(value);
 #else
-		close(value);
+		::close(value);
 #endif
+		value = invalid_socket;
 	}
+	~socket_handle() { close(); }
 };
 
 bool ready(socket_type socket, long milliseconds = 1000)
@@ -292,6 +294,8 @@ int main()
 		|| wire.find("\"tx_sha256\":\"" + data_sha + "\"") == std::string::npos
 		|| wire.find("\"rx_sha256\":\"" + data_sha + "\"") == std::string::npos
 		|| wire.find("\"uart_rx_sha256\":\"" + data_sha + "\"") == std::string::npos
+		|| wire.find("\"open_cause\":\"tcp_connected\"") == std::string::npos
+		|| wire.find("\"close_cause\":\"relay_release\"") == std::string::npos
 		|| wire.find("\"truncated\":false") == std::string::npos)
 		return fail("Code-server wire summary did not match the transparent byte stream");
 
@@ -323,7 +327,17 @@ int main()
 		return fail("A disabled UART receiver consumed queued remote data");
 	if (!modem.take_ncc_rx(fallback_received, true) || fallback_received != 0x43U)
 		return fail("Queued remote data was not delivered after the post-carrier serial frame");
-	modem.note_modem_relay(false, 8.570);
+	fallback_call.close();
+	for (int attempt = 0; attempt < 100 && modem.ncc_link_up(); ++attempt) {
+		modem.poll_ncc_link(8.580);
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+	if (modem.ncc_link_up() || modem.dcd() || modem.state() != millennium_modem_state::carrier_lost)
+		return fail("Peer EOF did not lower carrier on the code-server call");
+	modem.poll_ncc_link(9.0);
+	if (ready(code_listener.value, 20))
+		return fail("Peer EOF reopened the completed dial attempt");
+	modem.note_modem_relay(false, 9.0);
 
 	set_config("COINLINE_NCC_LAB_HELLO", "0");
 	dial(modem, "2130706433");
@@ -332,7 +346,34 @@ int main()
 	socket_handle ncc_call{accept(ncc_listener.value, nullptr, nullptr)};
 	if (ncc_call.value == invalid_socket)
 		return fail("Cannot accept ordinary NCC call");
+	modem.reset();
+	if (modem.ncc_link_up() || !ready(ncc_call.value)
+		|| recv(ncc_call.value, returned.data(), 1, 0) != 0)
+		return fail("Reset did not close the ordinary NCC socket");
+	dial(modem, "2130706433");
+	if (!ready(ncc_listener.value))
+		return fail("A reset prevented the next ordinary NCC connection");
+	socket_handle after_reset{accept(ncc_listener.value, nullptr, nullptr)};
+	if (after_reset.value == invalid_socket)
+		return fail("Cannot accept the NCC connection after reset");
 	modem.note_modem_relay(false, 4.0);
+	std::ifstream final_input(wire_trace);
+	std::string summary;
+	unsigned summaries = 0;
+	std::array<std::string, 4> const causes{
+		"relay_release", "peer_closed", "model_reset", "relay_release"};
+	while (std::getline(final_input, summary)) {
+		if (summary.find("\"event\":\"wire_summary\"") == std::string::npos)
+			continue;
+		if (summaries >= causes.size()
+			|| summary.find("\"connection\":" + std::to_string(summaries + 1) + ",") == std::string::npos
+			|| summary.find("\"close_cause\":\"" + causes[summaries] + "\"") == std::string::npos
+			|| summary.find("\"open_cause\":\"tcp_connected\"") == std::string::npos)
+			return fail("Wire sessions lost their identity or actual close cause across EOF and reset");
+		++summaries;
+	}
+	if (summaries != causes.size())
+		return fail("A closed connection was missing or recorded more than once");
 	std::error_code remove_error;
 	std::filesystem::remove(wire_trace, remove_error);
 	return 0;
