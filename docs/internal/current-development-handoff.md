@@ -42,12 +42,14 @@ installed-marker persistence, cabinet closure and receiver-service/idle.
 Primary `5fb2b13f...` explicitly preserves late coin-input status 65 failures and the
 prompt-responsive controller correction, with measured 97.74-percent speed.
 See the ledger and [cold INSTALL budget correction](../status/native-cold-install-connection-budget-2026-11-30.md).
-The next acceptance item is a separate warm service check using only this
-cold-created state, with actual receiver off/on and saved 35-record retention.
-Its prepared binding `eddd849f...` is unstarted and requires fresh safe-window
-acknowledgements. Preserve the qualified payment state and ledger. DLA
-interruption recovery remains independently required; it does not substitute
-for the warm check. No further paid call is needed.
+The separate warm service check also passed, using only that cold-created
+state in another writable volume. Actual receiver off/on reached the native
+deposit/card/dial prompt and returned to receiver service; all 35 saved
+records/CRCs remained valid. Warm primary is `dcaeb965...`, aggregate cold/warm
+acceptance is `d1a78085...`, and actual warm speed was 98.19 percent over 123
+emulated seconds. Both holds were released. Preserve both resulting states,
+the qualified payment state and its ledger. DLA interruption recovery is the
+next independent native priority. No further paid call is needed.
 Ordinary Windows GUI/audio still requires the pending app-access permission.
 Do not use another interface to bypass it. Alternate INSTALL and regional
 requirements below remain open.

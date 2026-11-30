@@ -20,7 +20,7 @@ ADSI agents supply their own service changes and evidence.
 | Card-first native validation | Open backend phase contract | Actual formatted MT2 with the unchanged fixture and zero destination digits was declined before a later rate request. A separately declared dial-then-card mode may qualify PAY-01; it cannot close card-first usability or imply all input orders work |
 | PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off during installation; the later charged workflow is separately verified above |
 | External card-profile seam | Scoped native workflow verified | Versioned program/fixture SHA binding and external reader selection passed the actual Linux dial-then-card workflow. Final namespace/profile and package binding remain open; classification metadata is not a track profile |
-| Complete graphical cold INSTALL | Cold phase verified, separate warm pending | Blank-state normal full NCC delivered all 35 records; all 35 saved bodies/CRCs and installed markers match. Native CO/answer, keypad workflow, magnetic/contact and coin/escrow completed, followed by cabinet closure and service. Primary 5fb2b13f retains late status 65/controller failures and measured 97.74% speed; separate warm receiver cycle remains required |
+| Complete graphical cold INSTALL | Scoped cold and separate warm verified | Blank-state normal full NCC delivered all 35 records; all saved bodies/CRCs and installed markers match. Native peripheral workflow and cabinet closure reached service. Separate warm launch used only that cold state, completed receiver off/on and retained all 35 records. Aggregate d1a78085 preserves late status 65/controller failures, declared keypad scope, and measured 97.74%/98.19% speeds; broader package and release gates remain open |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
 | Final banking alias | Three native aliases verified | All three intended aliases reached authenticated SIP and real card prompts in one emulator PID. First call also read balance/history; all three cleared to idle. Independent wire confirms 14 frames and actual D1s; paid and adjacent controls remain separate |
@@ -156,10 +156,28 @@ ADSI agents supply their own service changes and evidence.
   It maps each frozen acceptance item and explicitly leaves separate warm
   service open. Cold battery is
   `a4dba0b0f664f4ec2e9eee75462260cbe524d83dbace15de191f69e8b810bb54`.
-  The separate warm container is prepared, unstarted, with only this cold
-  state mounted read-only and a fresh writable volume. Its binding is
+  The separate warm container used only this cold state mounted read-only
+  and a fresh writable volume. Its binding is
   `eddd849f448976839b62e2ccd5a2ca251cff013cff654bce84c7d87806590e9a`;
-  native 300/controller 350-second bounds require fresh support acknowledgements.
+  native 300/controller 350-second bounds had fresh support acknowledgements.
+- Separate warm run `coinline-emu-cold-warm-v1` started at
+  22:30:13.299878073 UTC and completed cleanup at 22:32:22.097573 UTC,
+  exit zero with artifacts copied. Actual input hashes match the cold
+  battery, EEPROM and program-flash files, and the original cold state
+  remains unchanged. Its only physical inputs were receiver off and on.
+  The owner reviewed Please lift receiver, the off-hook deposit/card/dial
+  prompt, and return to Please lift receiver with normal idle graphics.
+  No NCC connection, dial, card, coin or financial action occurred.
+- Warm audit `d9035061397f9dfca674a7a88b706ddf03aff7e0c6758dfd271fa6ecd8d34d03`
+  confirms all 35 saved bodies/CRCs and installed markers. Actual speed was
+  98.19 percent over 123 emulated seconds. Warm primary is
+  `build-auth-runs/coinline-emu-cold-warm-v1/native-cold-warm-primary-v1.json`,
+  SHA-256 `dcaeb96589c7bd63a9dd4811442f5a7787e95de2496da1189a362cf74dbbc80f`.
+  Aggregate `cold-install-complete-acceptance-v1.json` beside it has SHA-256
+  `d1a78085612b495ed5870b2023e406bc845b291aae3e2c9d624d943c7f5c998d`.
+  It closes the frozen cold/warm items with the declared keypad and fixture
+  scopes, and explicitly keeps full release incomplete. No new tag or
+  package publication followed. Both support holds were explicitly released.
 
 ## Current payment qualification
 

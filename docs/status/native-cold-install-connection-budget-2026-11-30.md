@@ -40,13 +40,26 @@ inputs from the actual fresh calibration and escrow prompts, preserving the
 original timeout. Coin/escrow completed with status 00. Cabinet closure and
 ordinary test-card removal reached the receiver-service graphic and rotating
 idle display. The saved installed markers match. The run exited normally,
-averaging 97.74 percent over 1,628 emulated seconds. Separate warm service and the
-remaining release gates are still open.
+averaging 97.74 percent over 1,628 emulated seconds.
+
+A separate warm launch copied only that completed cold state into another
+writable volume, leaving its source read-only and unchanged. It displayed
+the receiver-service prompt, accepted receiver off-hook with the normal
+deposit/card/dial prompt, and returned on-hook to receiver service. All 35
+saved bodies/CRCs and installed markers remained valid. The warm run exited
+normally, averaging 98.19 percent over 123 emulated seconds. It made no NCC
+connection and used no dial, card, coin or financial input. These scoped cold
+and warm acceptance items are verified; broader package and release gates
+remain open.
 
 The corrected cold primary has SHA-256
 `5fb2b13fa4d5bb20f89a470b45df38452773ddf48a899bad8dc66e2928bf2d75`.
 The saved 35-record audit has SHA-256
 `d22cdebf6a296006c70c1ce35a8757b7d1d0133c89ff3451e3a80fc110fc23bc`.
+The separate warm primary has SHA-256
+`dcaeb96589c7bd63a9dd4811442f5a7787e95de2496da1189a362cf74dbbc80f`.
+The combined acceptance receipt has SHA-256
+`d1a78085612b495ed5870b2023e406bc845b291aae3e2c9d624d943c7f5c998d`.
 
 The preserved interrupted-run primary has SHA-256
 `3de6de12a5a41e8cde7f424e141e0505fc2ce31117ceb22be7f9f99e0736ce0c`.
