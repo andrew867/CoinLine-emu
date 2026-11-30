@@ -99,3 +99,4 @@ def test_packager_includes_profile_loader(tmp_path, monkeypatch):
     monkeypatch.setattr(packer, "copy_file", lambda src, dst: staged.add(dst.relative_to(tmp_path).as_posix()))
     packer.stage_files(tmp_path, tmp_path, None, None, True)
     assert "app/card_profile.py" in staged
+    assert "docs/external-card-profiles.md" in staged

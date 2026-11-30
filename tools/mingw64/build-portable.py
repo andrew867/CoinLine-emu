@@ -188,6 +188,7 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "docs/status/smartcard-contact-2026-11-25.md": ROOT / "docs/status/smartcard-contact-2026-11-25.md",
         "docs/status/smartcard-native-transport-2026-11-25.md": ROOT / "docs/status/smartcard-native-transport-2026-11-25.md",
         "docs/lab-purse.md": ROOT / "docs/lab-purse.md",
+        "docs/external-card-profiles.md": ROOT / "docs/external-card-profiles.md",
         "docs/status/interactive-audio-milestone-status.md": ROOT / "docs/status/interactive-audio-milestone-status.md",
         "docs/status/adsi-interop-2026-11-25.md": ROOT / "docs/status/adsi-interop-2026-11-25.md",
         "docs/status/graphical-render-performance-2026-11-25.md": ROOT / "docs/status/graphical-render-performance-2026-11-25.md",
