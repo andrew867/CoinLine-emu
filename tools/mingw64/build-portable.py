@@ -123,6 +123,18 @@ def include_mame(source, target):
             queue.append((libraries[name], target.parent / name))
 
 
+def build_media_worker(work, windows):
+    target = work / ("coinline-media-worker.exe" if windows else "coinline-media-worker")
+    source = ROOT / "tools/line-jack/native"
+    compiler = os.environ.get("CXX") or ("g++" if windows else "c++")
+    command = [compiler, "-std=c++20", "-O2", "-pthread", str(source / "media_worker.cpp"),
+               str(source / "rtp_playout.cpp"), "-o", str(target)]
+    if windows:
+        command.append("-lws2_32")
+    subprocess.run(command, check=True)
+    return target
+
+
 def stage_runtime(bundle, cache, work):
     runtime = bundle / "runtime"
     with ZipFile(fetch(PYTHON, cache, work)) as archive:
@@ -165,6 +177,9 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "fixtures/display/vfd-2line-idle.json": ROOT / "fixtures/display/vfd-2line-idle.json",
         "fixtures/display/vfd-11line-ad.json": ROOT / "fixtures/display/vfd-11line-ad.json",
         "fixtures/firmware/firmware-hashes.json": ROOT / "fixtures/firmware/firmware-hashes.json",
+        "fixtures/adsi/registered-frames.json": ROOT / "fixtures/adsi/registered-frames.json",
+        "specs/adsi-media-continuity.spec.md": ROOT / "specs/adsi-media-continuity.spec.md",
+        "test-plans/adsi-media-continuity-tests.md": ROOT / "test-plans/adsi-media-continuity-tests.md",
         "docs/Verification.md": ROOT / "docs/status/ncc-install-firmware-stx-handoff-2026-11-23.md",
         "docs/smartcard-emulation.md": ROOT / "docs/smartcard-emulation.md",
         "docs/status/smartcard-contact-2026-11-25.md": ROOT / "docs/status/smartcard-contact-2026-11-25.md",
@@ -258,13 +273,18 @@ def pack(args):
     bundle = work / "CoinLine Emulator"
     bundle.mkdir(parents=True)
     executable = args.mame_exe or build_mame(args.mame_root, work, windows)
+    media_worker = build_media_worker(work, windows)
     if windows:
         include_mame(executable, bundle / "bin/coinline-mame.exe")
+        include_mame(media_worker, bundle / "bin/coinline-media-worker.exe")
         stage_runtime(bundle, args.cache, work)
     else:
         target = bundle / "bin/coinline-mame"
         copy_file(executable, target)
         target.chmod(0o755)
+        helper = bundle / "bin/coinline-media-worker"
+        copy_file(media_worker, helper)
+        helper.chmod(0o755)
     stage_files(bundle, args.mame_root, args.rom_input, graphical_rom, windows, args.adsi_config)
 
     source_pin = args.mame_root / ".coinline-upstream-revision"

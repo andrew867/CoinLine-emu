@@ -38,5 +38,11 @@ jobs:
         run: pytest tests/fixtures -q
       - name: Install SIP loopback runtime
         run: pip install pyVoIP==1.6.8
+      - name: Build native media worker
+        run: |
+          cmake -S . -B build-media -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-media --target coinline-media-worker -j2
       - name: Run central-office and real SIP loopback tests
+        env:
+          COINLINE_MEDIA_WORKER_TEST: ${{ github.workspace }}/build-media/coinline-media-worker
         run: pytest tools/line-jack -q
