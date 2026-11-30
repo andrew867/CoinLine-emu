@@ -36,14 +36,18 @@ See [native paid-call settlement](../status/native-paid-call-settlement-2026-11-
 for the exact scope and preserved failed supplementary audio assertion.
 Card-first validation remains an open backend phase contract.
 
-The coordinator's next release priority is complete cold INSTALL and a
-separate warm service check from fresh state using the actual required
-operational inputs. Review the exact graphical profile and full product set
-with the backend owner, then use a separate isolated project. Preserve the
-qualified payment state and ledger. The existing retained set and selected
-downloads do not establish complete cold provisioning. If a concrete backend
-dependency delays this gate, progress DLA interruption recovery independently;
-it does not substitute for cold INSTALL. No further paid call is needed.
+The new isolated blank-state cold run now completed normal full 35-record
+delivery and exact saved body/CRC comparisons, native peripheral checks,
+installed-marker persistence, cabinet closure and receiver-service/idle.
+Primary `5fb2b13f...` explicitly preserves late coin-input status 65 failures and the
+prompt-responsive controller correction, with measured 97.74-percent speed.
+See the ledger and [cold INSTALL budget correction](../status/native-cold-install-connection-budget-2026-11-30.md).
+The next acceptance item is a separate warm service check using only this
+cold-created state, with actual receiver off/on and saved 35-record retention.
+Its prepared binding `eddd849f...` is unstarted and requires fresh safe-window
+acknowledgements. Preserve the qualified payment state and ledger. DLA
+interruption recovery remains independently required; it does not substitute
+for the warm check. No further paid call is needed.
 Ordinary Windows GUI/audio still requires the pending app-access permission.
 Do not use another interface to bypass it. Alternate INSTALL and regional
 requirements below remain open.

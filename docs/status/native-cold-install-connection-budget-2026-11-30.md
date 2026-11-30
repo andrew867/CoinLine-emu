@@ -1,4 +1,4 @@
-# Cold INSTALL connection-budget interruption
+# Cold INSTALL connection-budget correction
 
 A fresh-state graphical INSTALL passed the native CO line check and answer
 supervision with status 00. The terminal entered its new isolated identity
@@ -15,8 +15,7 @@ observed, and no table-content defect is established by this interruption.
 
 The exchange, failed batch and partial writable state were preserved. Some
 other saved bodies match native defaults; those matches do not establish
-delivery of the unacknowledged records. Full INSTALL and separate warm service
-remain open.
+delivery of the unacknowledged records.
 
 The relay already supports an explicit finite session budget. The corrected
 bench selects that budget separately from native and controller limits,
@@ -25,9 +24,31 @@ Four POSIX socket tests pass for active-transfer expiry, a complete transfer
 under a larger budget, reverse traffic after half-close and owned shutdown.
 An earlier bind-mounted test run had a timing failure and is retained; the
 passing POSIX run used byte-identical helper and test files without changing
-assertions. The corrected full native workflow remains to be executed.
+assertions.
 
-The primary local summary has SHA-256
+A subsequent blank-state run used explicit finite relay, native and controller
+bounds. The full host batch completed with all 35 distinct application
+acknowledgements, natural terminal clear and EOF. Every saved body, initialized
+flag, type and CRC matched the published set. Native CO and answer checks
+completed with status 00. The keypad workflow rendered key labels and advanced
+on-hook; the unchanged synthetic magnetic fixture displayed data, and the
+contact-card self-test reported Okay.
+
+The coin test exposed missed timed deposit inputs, recorded as status 65.
+Those failures remain preserved. A controller then admitted ordinary coin
+inputs from the actual fresh calibration and escrow prompts, preserving the
+original timeout. Coin/escrow completed with status 00. Cabinet closure and
+ordinary test-card removal reached the receiver-service graphic and rotating
+idle display. The saved installed markers match. The run exited normally,
+averaging 97.74 percent over 1,628 emulated seconds. Separate warm service and the
+remaining release gates are still open.
+
+The corrected cold primary has SHA-256
+`5fb2b13fa4d5bb20f89a470b45df38452773ddf48a899bad8dc66e2928bf2d75`.
+The saved 35-record audit has SHA-256
+`d22cdebf6a296006c70c1ce35a8757b7d1d0133c89ff3451e3a80fc110fc23bc`.
+
+The preserved interrupted-run primary has SHA-256
 `3de6de12a5a41e8cde7f424e141e0505fc2ce31117ceb22be7f9f99e0736ce0c`.
 The passing socket-regression report has SHA-256
 `016d40a7fda3d9fe1c3d4dd105364ed50392a3c87077b6c05a132c79936e201c`.

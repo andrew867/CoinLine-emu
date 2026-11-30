@@ -20,7 +20,7 @@ ADSI agents supply their own service changes and evidence.
 | Card-first native validation | Open backend phase contract | Actual formatted MT2 with the unchanged fixture and zero destination digits was declined before a later rate request. A separately declared dial-then-card mode may qualify PAY-01; it cannot close card-first usability or imply all input orders work |
 | PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off during installation; the later charged workflow is separately verified above |
 | External card-profile seam | Scoped native workflow verified | Versioned program/fixture SHA binding and external reader selection passed the actual Linux dial-then-card workflow. Final namespace/profile and package binding remain open; classification metadata is not a track profile |
-| Complete graphical cold INSTALL | Open, current Demo priority | Review actual required/optional records and authoritative published full-set readback, then provision blank writable state through normal NCC in a new isolated backend project. Preserve the payment ledger and all retained states; require full INSTALL and a separate warm service check |
+| Complete graphical cold INSTALL | Cold phase verified, separate warm pending | Blank-state normal full NCC delivered all 35 records; all 35 saved bodies/CRCs and installed markers match. Native CO/answer, keypad workflow, magnetic/contact and coin/escrow completed, followed by cabinet closure and service. Primary 5fb2b13f retains late status 65/controller failures and measured 97.74% speed; separate warm receiver cycle remains required |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
 | Final banking alias | Three native aliases verified | All three intended aliases reached authenticated SIP and real card prompts in one emulator PID. First call also read balance/history; all three cleared to idle. Independent wire confirms 14 frames and actual D1s; paid and adjacent controls remain separate |
@@ -117,7 +117,49 @@ ADSI agents supply their own service changes and evidence.
   remains retained as `dcf3615b6f0b7fa3f9c0eb662e46e274ad9a15c97cbeba5b42cf1863512c2348`.
   Passing tests used byte-identical private POSIX copies; no assertion or
   payload changed. The corrected full bench declares separate relay1800,
-  native1800 and controller1850-second bounds. It is not yet native-qualified.
+  native1800 and controller1850-second bounds. Native results follow below.
+- Corrected run `coinline-emu-cold-install-budget-v4` started at
+  21:52:12.078055665 UTC on another blank volume, with binding
+  `c1924bb90657db740d66facce792227f3272d18b1e691c629b5d476f1e3682c1`.
+  Both owners acknowledged quiet through 22:26 UTC. Native CO and answer
+  checks each completed with status 00; all three identity fields were entered
+  individually from reviewed prompts. The owner reviewed the actual NCC-start
+  prompt, SHA-256
+  `7902d65d94874ec7f4c9f78205b873b921f3a1756e47473187e845813e9d1348`,
+  then appended the physical Start at 22:01:13.556990 UTC. The new full batch
+  delivered all 35 records with 35 distinct MT14s, terminal clear and natural
+  EOF. Host receipt SHA-256 is
+  `2d2985e6f4ee0aa5ccc56d439bf204db7ba5c6b6e86e168f5c289105609b09be`.
+- The keypad workflow rendered native key labels and progressed on-hook to
+  the magnetic test. No individual guest-read trace for every key is claimed.
+  The unchanged synthetic magnetic fixture displayed data and Continue; the
+  contact test displayed Smart Card Test Okay. The initial coin stage and two
+  late manually driven inputs produced status 65. Source defines this status
+  as waiting-coin timeout; these failures and their actual inputs are retained.
+  A separate prompt-responsive controller admitted ordinary calibration and
+  escrow inputs from fresh, exact native PNGs without changing any deadline.
+  The native coin/escrow result was Completed 00. Its first version's final
+  owner-review notification raced an empty PNG write and is preserved; that
+  notification did not authorize input. The corrected version additionally
+  requires a valid PNG signature and the exact observed deposit prompt.
+- After completing INSTALL, closing and locking the cabinet, and ordinary
+  contact-card removal, the owner reviewed Please lift receiver and normal
+  rotating idle graphics. Saved EEPROM and RAM installed markers match the
+  target's installed value. All 35 saved bodies, flags, types and CRCs match,
+  audit SHA-256
+  `d22cdebf6a296006c70c1ce35a8757b7d1d0133c89ff3451e3a80fc110fc23bc`.
+  Cleanup at 22:20:00.979591 UTC exited zero; artifact preservation succeeded
+  and both supports were explicitly released. Actual average speed is 97.74
+  percent over 1,628 emulated seconds, with no 100-percent claim.
+- Primary `build-auth-runs/coinline-emu-cold-install-budget-v4/native-cold-install-primary-v1.json`
+  has SHA-256 `5fb2b13fa4d5bb20f89a470b45df38452773ddf48a899bad8dc66e2928bf2d75`.
+  It maps each frozen acceptance item and explicitly leaves separate warm
+  service open. Cold battery is
+  `a4dba0b0f664f4ec2e9eee75462260cbe524d83dbace15de191f69e8b810bb54`.
+  The separate warm container is prepared, unstarted, with only this cold
+  state mounted read-only and a fresh writable volume. Its binding is
+  `eddd849f448976839b62e2ccd5a2ca251cff013cff654bce84c7d87806590e9a`;
+  native 300/controller 350-second bounds require fresh support acknowledgements.
 
 ## Current payment qualification
 
