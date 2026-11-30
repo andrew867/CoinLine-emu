@@ -69,6 +69,9 @@ def summarize(mame, office, expected_frames):
     worker_clean = (len(metrics) == 1 and metrics[0].get("ingress_packets", 0) > 0
                     and all(metrics[0].get(name) == 0 for name in zero_fields)
                     and metrics[0].get("W_frames") == metrics[0].get("ingress_packets"))
+    remote_cleared = office.count("sip remote BYE acknowledged") == 1
+    final_hooks = re.findall(r"^result [^\r\n]*\boffhook=(\d+)\b", office, re.MULTILINE)
+    final_onhook = final_hooks == ["0"]
     connected = office.split("SIP answered outbound", 1)[-1] if "SIP answered outbound" in office else ""
     connected = connected.split("SIP remote hangup", 1)[0]
     digits = re.findall(r"^jack D([0-9A-D*#])$", connected, re.MULTILINE)
@@ -97,12 +100,15 @@ def summarize(mame, office, expected_frames):
         "active_signal_pcm_underruns": active_underruns,
         "worker_sessions": metrics,
         "worker_clean": worker_clean,
+        "remote_cleared": remote_cleared,
+        "final_onhook": final_onhook,
         "capability_responses": digits.count("A"),
         "acknowledgements": acknowledgements,
         "standalone_selections": selections,
         "emulation_speed_percent": float(speed[1]) if speed else None,
         "transport_and_native_frames_qualified": (
             len(expected_frames) == 5 and exact_frames and worker_clean
+            and remote_cleared and final_onhook
             and maximum_errors == 0 and active_underruns == 0 and speed is not None
             and digits.count("A") == 4 and acknowledgements == 5 and selections == ["1", "0", "0"]),
         "screen_review_required": True,

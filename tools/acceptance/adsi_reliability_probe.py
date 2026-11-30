@@ -25,6 +25,8 @@ def main():
                         help="local JSON with session_args and five expected_frame_sha256 values")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeat", type=int, default=10)
+    parser.add_argument("--stop-file", type=Path,
+                        help="stop at the next call boundary if this local file exists")
     args = parser.parse_args()
     if not 1 <= args.repeat <= 100:
         parser.error("--repeat must be between 1 and 100")
@@ -43,9 +45,14 @@ def main():
     args.output.mkdir(parents=True)
     report = {"schema": "coinline.adsi.reliability.v1", "requested_calls": args.repeat,
               "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(), "calls": [],
-              "all_transport_and_native_frames_qualified": False, "screen_review_required": True}
+              "all_transport_and_native_frames_qualified": False, "screen_review_required": True,
+              "stopped_at_call_boundary": False}
     first_identity = None
     for index in range(1, args.repeat + 1):
+        if args.stop_file and args.stop_file.exists():
+            report["stopped_at_call_boundary"] = True
+            print("Stop requested; preserving completed calls without launching another emulator", flush=True)
+            break
         base = args.output / f"call-{index:02}"
         command = [sys.executable, str(Path(__file__).with_name("graphic_session.py")),
                    *session_args, "--output", str(base)]

@@ -1,6 +1,6 @@
 # Project status
 
-**Acceptance snapshot: 28 November 2026.** This page separates machine behavior from component tests, host integration and physical equipment. A record acknowledgment is not proof of an application feature; a successful synthetic transport test is not a live payment or call.
+**Acceptance snapshot: 30 November 2026.** This page separates machine behavior from component tests, host integration and physical equipment. A record acknowledgment is not proof of an application feature; a successful synthetic transport test is not a live payment or call.
 
 ## Terminal families and installation
 
@@ -31,10 +31,12 @@ For the earlier and later test flows, firmware started with erased EEPROM and bl
 | Voiceware | Native ADPCM and stand-alone waveform-element playback; dial, attention and feedback tones, completion interrupt | Unmeasured control/envelope details |
 | Two-line / graphical displays | Native VFD rendering and brightness, bitmap transfer, hook-cycle advertising recovery | Additional display modules and host load conditions |
 | Regional rating | Earlier native matrix 15/15; later local and national prices, ordinary host quotes and local quarter payment verified after corrections | Later 711/811 service classifications, shortened-number prompt, metered call holding/extension and physical equipment |
-| Live ADSI | Independent wire-confirmed CAS/A, CONNECT, welcome, keypad News/Back, softkey Exit, release and normal idle | Longer frames in subsequent LAN tests were interrupted by native PCM underruns; repeat reliability and other application menus remain open |
+| Live ADSI | Independent wire-confirmed CAS/A, CONNECT, registered 211-byte welcome, News/Back/Exit and release; ten isolated native calls consumed 6,200 actual guest bytes with zero active-signal underruns | Extracted-package default launch and consecutive calls in one running instance, authenticated banking and other application menus remain open |
 | Local service routes | Exact direct SIP routing, host quotes for 27 free aliases, genuine graphical short-code calls to two services | Remaining individual native extension trials; ordinary graphical paid-call control still fails |
 
 [Host media and platform support](status/cross-platform-host-media-2026-11-27.md) details Windows WinMM and POSIX PortAudio capture, real SIP loopback tests and package validation. [ADSI navigation](status/connected-dtmf-adsi-welcome-2026-11-25.md), [direct extension routing](status/adsi-direct-lan-routing-2026-11-27.md), [native Voiceware playback](status/voiceware-waveform-2026-11-27.md), [audio reliability](status/host-audio-reliability-2026-11-26.md) and [advertising recovery](status/graphical-ad-hook-resume-2026-11-27.md) contain the more detailed evidence.
+
+[Native ADSI continuity](status/adsi-native-continuity-2026-11-30.md) records the ten-call native and independent wire evidence and its package boundary.
 
 ## Coin and card behavior
 

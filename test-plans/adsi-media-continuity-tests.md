@@ -17,6 +17,7 @@ run directories. Build and run Windows tests through MSYS2 MINGW64.
 | Repetition | Ten consecutive connected calls with the same executable, worker, service-frame identity and settings |
 | Windows scheduling | Worker reports Audio scheduling registration; media and control threads release registration at exit; CO and emulator use the same configured priority |
 | Package | Worker included and selected by default on all supported platforms; socket test is not skipped in CI; extracted-package acceptance passes |
+| Persistent package continuity | At least two complete calls in one launched emulator with ordinary window/audio settings and the same writable state; no baseline restore between calls |
 
 ## Commands
 
@@ -52,3 +53,9 @@ for each call, retains native reports and screenshot hashes, and stops on the
 first failed call or changed input identity. Its aggregate report deliberately
 requires a separate screen review. Local plans contain input and service paths
 and remain outside commits.
+
+For a coordinated host hold, pass a unique local `--stop-file` path to the
+repetition runner. Creating that file lets the current bounded call finish,
+then records `stopped_at_call_boundary=true` without launching another
+emulator. A stopped series is incomplete. Use a fresh uninterrupted sequence
+for the ten-call gate after resuming.

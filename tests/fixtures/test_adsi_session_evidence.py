@@ -17,6 +17,8 @@ def test_native_evidence_rejects_partial_frames_missing_metrics_and_ambiguous_di
     mame = serial + "ADSI audio 1.0 CAS=0 carrier=0 framing_errors=0\nAverage speed: 99.9%\n"
     office = "SIP answered outbound\n" + "".join(
         f"jack D{digit}\n" for digit in "AD1D1B1AD1B0AD1B0AD1B")
+    office += ("sip remote BYE acknowledged\nSIP remote hangup, CO loop current interrupted\n"
+               "result seized=0 answered=0 offhook=0\n")
     summary = ("media worker summary ingress_packets=100 W_frames=100 ingress_rejected=0 "
                "bad_timestamp=0 overflow=0 concealed=0 starvation=0 missed_deadlines=0\n")
     hashes = [hashlib.sha256(frame).hexdigest()] * 5
@@ -30,6 +32,9 @@ def test_native_evidence_rejects_partial_frames_missing_metrics_and_ambiguous_di
         (mame.replace("framing_errors=0", "framing_errors=1"), office + summary),
         (mame + "ADSI live PCM underrun 1.5\n", office + summary),
         (mame, office + summary.replace("concealed=0", "concealed=1")),
+        (mame, office.replace("sip remote BYE acknowledged\n", "") + summary),
+        (mame, office.replace("offhook=0", "offhook=1") + summary),
+        (mame, office.replace("result seized=0 answered=0 offhook=0\n", "") + summary),
         (mame, office.replace("jack DD\njack D1", "jack DD\njack DB\njack D1", 1) + summary),
         (mame.replace("ADSI serial RX 0.000000 84\n", "", 1), office + summary),
     ):

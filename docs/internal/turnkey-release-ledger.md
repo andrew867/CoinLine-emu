@@ -12,8 +12,8 @@ ADSI agents supply their own service changes and evidence.
 | --- | --- | --- |
 | P2 terminal-ready starting state | Verified input set | Source flash `11280055...`; controller assembled from current source is `f9a49a1e...`; copied state is `build-alpha-demo-runs/native-adsi-baseline/20261130T012745.794757Z/nvram` |
 | P2 current worker receives complete 211-byte welcome | Single-call verified | `owner-remote-latency480/20261130T095626.069117Z` and `owner-mmcss480/call-01/20261130T100735.788215Z` contain five exact native UART frames, genuine D1 responses and independent wire confirmation |
-| P2 genuine acknowledgements and News, Back, Exit | Transport verified, screen review open | Five D1 responses and standalone selections 1, 0, 0; idle returns. Some Back screenshot characters are partially drawn and still need diagnosis |
-| P2 repeated reliability | Open; paused for host reboot | `owner-reliability480` failed call 2; `owner-reliability-mmcss480` passed five and failed call 6. Post-update `owner-post-update-series-bus` has four validated passes and a fifth completed raw run, interrupted by the user hold before call 6 |
+| P2 genuine acknowledgements and News, Back, Exit | Single-dialogue verified | Five D1 responses and selections 1, 0, 0; native welcome, News, Back and idle reviewed. All 11,088 visible PNG dots match bus-observed display memory; the partial-text concern was a visual reading error |
+| P2 repeated reliability | Controlled native gate verified | `owner-quiet-series1307` completed ten uninterrupted isolated calls, exact guest reads, remote clear and on-hook; independent wire confirms all 50 frames/D1s. Same-instance package continuity remains open |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
@@ -142,3 +142,60 @@ images, and distribution archives remain in ignored local build directories.
   rejects challenges; current carrier mode expects registration and has a
   separate media path. A supported authenticated native-media path remains
   open. Preserve gateway admission and the separate application PIN gate.
+
+## Resumption at 13:04 UTC
+
+- Demo relayed the user's release of the host hold. Commit `f7dff15f` was
+  pushed to PR44; no native process was running before resumption.
+- The fifth preserved post-update call passed the native and guest-read
+  validators. `owner-post-update-series-bus/paused-series-summary.json`
+  records five completed and verified calls, with `all_ten_complete=false`.
+- The supposed partial-text difference was an agent visual reading error.
+  The earlier healthy and post-update News PNGs are byte-identical at SHA-256
+  `3754a3f2df68198b871a03fd3024a3589e50df437964b9db05d3f963631ecdb3`;
+  their Back PNGs are byte-identical at
+  `d5ba808d9e3f641cda9cd17f4865d317f36438e47c253a2b98fe439f0ffd3dbd`.
+  Independent comparison of each native PNG against the bus-observed visible
+  page found zero differences at all 11,088 visible dots for welcome, News
+  and Back in both runs. No rendering or hardware-semantics patch is needed
+  for that uncorroborated concern. Earlier screen concerns above are retained
+  as investigation history, not current defect evidence.
+- Requested a new coordinated quiet window at 13:07 through 13:22 UTC for an
+  uninterrupted ten-call series. Do not append five later calls to the
+  interrupted sequence and report it as ten consecutive passes.
+
+## Native repetition completed at 13:20 UTC
+
+- `owner-quiet-series1307/qualified-summary.json` SHA-256 is
+  `574f00214abff375e3d102d9169c0bce14d9bc9462b7443f3f3b7e135cc8ab27`.
+  Actual totals: 10 calls, 50 frames, 6,200 guest bytes, 50 D1s, 4,220 RTP
+  packets; zero active PCM underruns, framing errors or worker error counters.
+  Recorded speed range is 99.97 through 100.00 percent. Every call cleared
+  remotely and ended on-hook. All welcome, News and Back PNGs match the
+  reviewed reference hashes. Both final idle advertising variants were viewed.
+- Independent ADSI wire report is retained under the ADSI worktree's
+  `build/alpha-qualification/remote-ten-call-series-1307/`. Its actual packet
+  and tone counts match the native result. PCAP SHA-256 is
+  `4d8658fee3859ab30dc3530bf639a85a3972df120d309e5545a7ccf6ffd26362`.
+- `build-alpha-demo-inputs/p2-qualified-tuple.json`, SHA-256
+  `f348d3807b29e4f3a801565398ef4d5ebd4a1195c5df8afba294ffdc24e30954`,
+  contains complete executable, worker, controller, program, initial storage,
+  settings, actions and harness identities, plus package launch differences.
+  Source reference is `f7dff15f006ea02e922ed45ec22a8c5e9f1befc4`.
+- Explicit process inspection at 13:24:31 UTC found no local MAME, media worker
+  or bench process. Backend and ADSI quiet holds were released. Later Linux
+  package boots are owned by this emulator session.
+- Demo requires consecutive complete calls in one default-launched package
+  instance with normal window/audio settings and writable retained state,
+  without restoring the baseline between calls. This is still open and does
+  not require rerunning the passed isolated harness sequence.
+- CI run `46424706372` is green after retrying a Linux dependency-download
+  HTTP 503. The extracted Windows package uses MAME SHA-256
+  `006c8a516dfc03f04fcbd6ddff3d40e33b3ca3d2aa6a311eeca52f910a2e9cb2`
+  and worker `7ecdff1a34b0d5ac3d691d86540c41db59ba7bfb48a486e423fdaaf6917e633c`.
+  These differ from the local native tuple and require their own package gate.
+- Linux f7 artifact was extracted under `build-linux-smoke-f7/`. On Debian 13
+  WSL, outer/internal manifests, external config/input checks, an OEM bounded
+  boot and two graphical bounded launches returned zero. Log/storage review
+  and a clean documented Ubuntu runtime check remain in progress. These boots
+  are not Linux SIP/media qualification.
