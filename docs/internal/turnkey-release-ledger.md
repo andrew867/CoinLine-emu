@@ -19,8 +19,8 @@ ADSI agents supply their own service changes and evidence.
 | PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
-| Authenticated native banking | Admitted-alias two-call and restart gates verified | Source `904ad4ac` completed native login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call at 100.00 percent. Retained bank-stack/app and native warm restart passed a read-only call at 100.00 percent; final alias remains open |
-| Final banking alias | Native delivery verified, calls pending | Fixed host selected the original MT92-only batch; native MT14, persisted target SHA/CRC, unchanged other 19 records and normal idle passed. Intended alias and paid-control calls are next |
+| Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
+| Final banking alias | Three native aliases verified | All three intended aliases reached authenticated SIP and real card prompts in one emulator PID. First call also read balance/history; all three cleared to idle. Independent wire confirms 14 frames and actual D1s; paid and adjacent controls remain separate |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42/43 retain their scoped evidence changes; PR44 contains native media continuity, PR45 contains optional private admission and its native bank evidence |
@@ -515,3 +515,30 @@ does not close it. The separate Digest worktree consumes the same correction.
   for byte. The remaining text differences from the locally built qualified
   archive are CRLF/LF only, including separately checked XML artwork. This
   comparison does not close ordinary default-launcher or GUI/audio acceptance.
+
+## Assigned native bank aliases, qualified
+
+- All three assigned aliases completed actual outpulse, authenticated SIP and
+  real card prompts from the downloaded MT92 state, in the same MAME PID 22.
+  The first call also read balance/history. The emulator owner reviewed every
+  prompt and final idle screen; the four-digit alias completed naturally.
+- `run-final-aliases.py --name coinline-emu-native-final-aliases-1710` ran
+  through MSYS2 with tuple
+  `511cf0ca26f02ca90923095e26a4ccb3c90f64989d8466653f256533d5f8eda1`.
+  Actual launch was 17:10:36.244475 UTC and cleanup 17:14:28.329745 UTC,
+  controller/container exit zero. Both support holds were explicitly released.
+- Native speed was 99.99 percent over 229 emulated seconds. Fourteen complete
+  frames, 1,421 bytes and fourteen genuine D1 pairs passed with three clean
+  worker stops and zero active signal, framing or worker loss errors.
+  First call cleared remotely; the other two cleared on physical hangup.
+- Direct read-only SQL and actual operation-row audits before/after remained
+  unchanged. There was no transfer, payment, extra download or table patch.
+- Summary path is
+  `build-auth-runs/coinline-emu-native-final-aliases-1710/native-final-alias-summary.json`,
+  SHA-256 `b5afa139fd9454844305fde1a15c9b5e759f64b8358be7e135f635dd43232e89`.
+  ADSI independently corroborated three dialogs, 917 downlink packets and the
+  same frames/D1s, report SHA
+  `1600b87bb24b5c95b5c50507f766ff82e1bda0772d0d3d32059b00b6fcdf5b9f`.
+- Next prepared gate is ordinary paid and adjacent controls without payment,
+  using the actual post-alias state. Charged settlement and package/release
+  gates stay open. Native Linux headless evidence does not close GUI/audio.
