@@ -30,7 +30,50 @@ ADSI agents supply their own service changes and evidence.
 | Native release matrix | Open | Exact candidate commit, Windows/Linux/macOS packages and matching sources |
 | Public and private local ZIPs | Current candidates checked; final native gates open | Source 7ec593a3 public/local-ROM Windows ZIPs pass archive, full manifests and both profile input preflights. New Windows executable/worker identities still need native GUI/audio acceptance and final input/state binding |
 
-## Current payment investigation
+## Current cold INSTALL qualification
+
+- The first-stop handoff was corrected in `083e5f9a` after the scoped payment
+  milestone. Complete graphical cold INSTALL and separate warm service are
+  the next Demo priority; payment state and its ledger remain preserved.
+- The exact target catalogue has SHA-256
+  `f60d560bdfd47e00463e9c97120a847b8ddfc7de1f67e878c6076f6ea98bea01`.
+  It declares nine normal-service table types and one card-service type.
+  MT35 is optional with a 21-byte default; MT85/86 are optional at 8001 bytes
+  each; MT136 is required for normal service. Keep this distinct from the
+  generic product-family checklist.
+- Backend supplied a new isolated cold project with payments disabled, no
+  bank network, no queued partial schedules or code jobs. The published
+  35-record set preserves the current 33-record contents except for the new
+  MT21 identity fields and adds the exact optional MT85/86 references. The
+  owner independently checked every published body length and SHA-256.
+  Verified backend handoff SHA-256 is
+  `2f935387a8154dab3dcfc127262fc7a4d5e6179a65d26554ce18380fc63a4625`.
+- The first controller stopped before MAME because the fresh volume lacked
+  its `runs` parent. Its startup failure and empty volume are preserved.
+  Corrected controller binding
+  `4e8a33f1edfa6304a4177e2960a4c7f8e729f83adccc6aeff6c603c172357e70`
+  used another blank volume, no battery/EEPROM import and read-only mounted
+  program/voice/controller inputs. Source `7ec593a3` and image `2842b495...`
+  were unchanged.
+- Run `coinline-emu-cold-install-2102` actually started at
+  21:02:34.421841278 UTC and exited zero, with cleanup recorded at
+  21:06:09.621192 UTC. Both support holds were released. It is incomplete
+  before CO, identity entry and NCC, with no table-download failure inferred.
+  The initial bitmap glyph was misread as star; source confirms hash selects
+  INSTALL. One star and the later corrected hash are retained with their
+  actual input receipts. No live tracker/timer observation establishes when
+  or why the earlier menu exited.
+- Primary `build-auth-runs/coinline-emu-cold-install-2102/cold-install-entry-summary-v2.json`
+  has SHA-256 `c69d1545252a82d885081a9379c51dc21c1289f9840038c845b3e787bcd90f2a`.
+  Read-only saved-state audit `cold-entry-state-audit-v1.json` has SHA-256
+  `02ccd822b1f18e30971a6c0cdc0df54f73e92e4567e7eeab19a86aaa7a9bc2c4`.
+  Its tracker is the initial access handler, not INSTALL or CO. Final battery
+  is `59e53e31d6fd89585e517a5f8e9ef195c7d3ff74e088e5637ab6fbd0829e43c1`.
+  The next control observes actual menu/prompt/exit/timer ordering from fresh
+  state before another full INSTALL attempt. No deadline or configuration
+  change is implied.
+
+## Current payment qualification
 
 - The primary paid-call summary is
   `build-auth-runs/coinline-emu-native-payment-2020/native-paid-call-qualification-summary.json`,
