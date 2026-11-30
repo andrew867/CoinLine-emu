@@ -17,6 +17,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
 | PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
+| Card-first native validation | Open backend phase contract | Actual formatted MT2 with the unchanged fixture and zero destination digits was declined before a later rate request. A separately declared dial-then-card mode may qualify PAY-01; it cannot close card-first usability or imply all input orders work |
 | PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off; charged workflow remains open |
 | External card-profile seam | Implemented, native payment pending | Versioned program/fixture SHA binding and external reader selection pass launcher preflight and regressions. Backend instrument/provider and actual charged reader workflow remain required; classification metadata is not a track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
@@ -26,7 +27,32 @@ ADSI agents supply their own service changes and evidence.
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42/43 retain their scoped evidence changes; PR44 contains native media continuity, PR45 contains optional private admission and its native bank evidence |
 | Native release matrix | Open | Exact candidate commit, Windows/Linux/macOS packages and matching sources |
-| Public and private local ZIPs | Open | Archive and complete manifest checks, runtime imports, both package profile boots, matching executable and private-input hashes |
+| Public and private local ZIPs | Current candidates checked; final native gates open | Source 7ec593a3 public/local-ROM Windows ZIPs pass archive, full manifests and both profile input preflights. New Windows executable/worker identities still need native GUI/audio acceptance and final input/state binding |
+
+## Current payment investigation
+
+- Runtime `7ec593a3`, image `2842b495...`, remains the current executable
+  candidate. All platform package jobs in workflow `46490585857` passed after
+  the hosted macOS runner retry; publication was skipped.
+- `build-auth-runs/coinline-emu-native-payment-1945/native-post-card-failure-summary.json`,
+  SHA-256 `08e52887706798c077d152c2803b9ed5b9362c522a16a84ce61613121f83eeb4`,
+  records the failed dial-then-card run and explicit cleanup at
+  19:53:03.497612 UTC. Actual native message types were 36, 63, 63, with no
+  authorization, SIP answer or upload.
+- The all-record report in that run's `config-after.json` has SHA-256
+  `3858f0e665c889f2b2ea8942f778dec442cec61eb1ab4ec914b7051e0ef2940d`.
+  All 36 bodies and CRCs matched. Battery SHA-256 is
+  `2565d61601de6f3b5d226eada93438c9bb44e7781206fec98ae26e5abacfb646`.
+  Sequence 22 and calendar 19:53:00 are shutdown snapshots only.
+- `payment-timeout-source-review.json` in the same run has SHA-256
+  `41c4f596561320a7833cb61a3a2548a56e01f294d8378dfcd89e14265109e7f3`.
+  It reads the actual 30-second MT30 inactivity setting and identifies the
+  timer hypothesis without claiming guest expiry was observed. The cardless
+  predicate control is prepared separately; PAY readiness remains suspended.
+- The current public and local-ROM Windows archives remain in the direct
+  `build/dist/` directory with sidecars and `latest-candidates.json`. They are
+  unpublished candidates, with new executable/worker identities that have not
+  passed the ordinary Windows GUI and audio gate.
 
 ## Reproduction inputs and rejected runs
 
