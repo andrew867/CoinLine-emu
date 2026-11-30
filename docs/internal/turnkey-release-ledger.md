@@ -17,7 +17,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
-| Linux extracted package and external inputs | Open | Actual package startup, firmware/config discovery, writable saved state and restart |
+| Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42 and PR43 exist; P2 changes require verified milestone commits and their own PR |
@@ -199,3 +199,31 @@ images, and distribution archives remain in ignored local build directories.
   boot and two graphical bounded launches returned zero. Log/storage review
   and a clean documented Ubuntu runtime check remain in progress. These boots
   are not Linux SIP/media qualification.
+
+## Linux runtime and package continuation
+
+- Clean Ubuntu 24.04.5 x64 completed OEM startup and two retained graphical
+  starts with the f7 public binaries. All three runs returned zero and
+  reported 100.00 percent speed. Program flash remained equal to the starting
+  hash; read-only external program and voice inputs remained unchanged.
+- The original dependency instructions reproduced missing `libGL.so.1`.
+  Adding `libgl1` fixed the exact executable's startup. A Windows-checkout
+  repack then exposed CRLF in `setup-sip.sh`; the packager now emits LF, and a
+  new archive completed setup with all pinned imports and both enabled-route
+  profile preflights. The complete structured runtime inventory was checked.
+- `build-linux-runtime-candidate-lf-check/qualification-summary.json` has
+  SHA-256 `c34d1eba194b2596b40b5a76e3a4336292665dd26b4c3d84ee475d05452447de`.
+  It records exact archive, manifest, binaries, installed packages, retained
+  flash and boot-log identities. Failed attempts remain preserved separately.
+- The private Windows candidate under `build/dist/demo-candidate-f7dff15f/`
+  reuses both public binaries. Archive/internal manifests, imports and both
+  input preflights passed. Its ordinary window/audio launch at
+  `20261130T134230.754018Z` made no service call: Computer Use app access timed
+  out before any input. The bounded instance exited; explicit process review
+  found no remaining candidate child. This is not package continuity evidence.
+  App-access approval is pending. No quiet hold is active.
+- The MT22/MT134 prefix consumer audit was delivered directly to backend.
+  Packed BCD is confirmed for the scoped row layouts; frozen fixture prefixes
+  contain decimal-pair bytes instead. The original pack remains unchanged.
+  A separately versioned operational correction belongs to backend; actual
+  native card/payment execution is not established by source inspection.

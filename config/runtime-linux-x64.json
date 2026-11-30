@@ -1,0 +1,19 @@
+{
+  "schema": "coinline.runtime.linux.v1",
+  "distribution": "Ubuntu 24.04",
+  "architecture": "x86_64",
+  "apt_packages": [
+    "python3", "python3-venv", "ca-certificates", "libsdl2-2.0-0",
+    "libsdl2-ttf-2.0-0", "libgl1", "libfontconfig1", "libxi6",
+    "libxinerama1", "libportaudio2", "libasound2t64", "libx11-6",
+    "libstdc++6", "libgcc-s1", "libc6"
+  ],
+  "python_minimum": "3.11",
+  "sip_requirements_file": "requirements-sip.txt",
+  "sip_setup_command": ["sh", "setup-sip.sh"],
+  "headless_arguments": ["--headless", "--seconds", "18", "--local"],
+  "interactive_video_backends": ["auto", "soft", "opengl", "bgfx"],
+  "persistent_directory": "data",
+  "operator_inputs": ["registered program image", "voice ROM pair", "profile INI", "optional service INI"],
+  "qualification_boundary": "Runtime dependencies and package startup; native media and application acceptance require their own recorded workflow."
+}

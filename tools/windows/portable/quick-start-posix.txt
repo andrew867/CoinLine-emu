@@ -5,7 +5,7 @@ Extract the archive to a writable folder. Install Python 3.11 or newer and the
 runtime libraries for your platform.
 
   Ubuntu 24.04 x64:
-    sudo apt install python3 python3-venv libsdl2-2.0-0 libsdl2-ttf-2.0-0 libfontconfig1 libxi6 libxinerama1 libportaudio2
+    sudo apt install python3 python3-venv ca-certificates libsdl2-2.0-0 libsdl2-ttf-2.0-0 libgl1 libfontconfig1 libxi6 libxinerama1 libportaudio2
   macOS 15 or later, Apple Silicon: brew install python sdl3 portaudio
 
 Supply your authorized ROM images at these paths in the extracted folder.

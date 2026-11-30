@@ -212,10 +212,14 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
     if not windows:
         sources["requirements-sip.txt"] = PORTABLE / "requirements-sip.txt"
         sources["setup-sip.sh"] = PORTABLE / "setup-sip.sh"
+        if sys.platform == "linux":
+            sources["runtime-linux-x64.json"] = ROOT / "config/runtime-linux-x64.json"
     for destination, source in sources.items():
         copy_file(source, bundle / destination)
     if not windows:
-        (bundle / "setup-sip.sh").chmod(0o755)
+        setup = bundle / "setup-sip.sh"
+        setup.write_text(setup.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        setup.chmod(0o755)
     for profile, label in (("oem", "OEM"), ("graphical", "Graphical")):
         if windows:
             script = (f'@echo off\n"%~dp0runtime\\python.exe" "%~dp0app\\launch.py" {profile} %*\n'
@@ -273,7 +277,7 @@ def pack(args):
     bundle = work / "CoinLine Emulator"
     bundle.mkdir(parents=True)
     executable = args.mame_exe or build_mame(args.mame_root, work, windows)
-    media_worker = build_media_worker(work, windows)
+    media_worker = args.media_worker_exe or build_media_worker(work, windows)
     if windows:
         include_mame(executable, bundle / "bin/coinline-mame.exe")
         include_mame(media_worker, bundle / "bin/coinline-media-worker.exe")
@@ -321,6 +325,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build and package the OEM emulator")
     parser.add_argument("--mame-root", type=Path, default=ROOT / "third-party/mame", help="prepared MAME checkout")
     parser.add_argument("--mame-exe", type=Path, help="reuse a specific build instead of rebuilding")
+    parser.add_argument("--media-worker-exe", type=Path, help="reuse the exact native media worker from a verified public package")
     parser.add_argument("--rom-input", type=Path, help="bundle operator-supplied ROMs from the package directory layout")
     parser.add_argument("--graphical-rom", type=Path, help="optional verified graphical ROM to include in the local package")
     parser.add_argument("--adsi-config", type=Path, help="optional local service-only adsi-routes.ini for both profiles")
@@ -329,7 +334,7 @@ def main():
     args = parser.parse_args()
     if os.environ.get("MSYSTEM") != "MINGW64" and sys.platform not in ("linux", "darwin"):
         parser.error("On Windows, run from MSYS2 MINGW64.")
-    for field in ("mame_root", "mame_exe", "rom_input", "graphical_rom", "adsi_config", "cache", "output"):
+    for field in ("mame_root", "mame_exe", "media_worker_exe", "rom_input", "graphical_rom", "adsi_config", "cache", "output"):
         if getattr(args, field) is not None:
             setattr(args, field, getattr(args, field).resolve())
     try:

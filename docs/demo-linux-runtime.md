@@ -10,7 +10,7 @@ download recovery acceptance.
 The Linux archive targets Ubuntu 24.04 x64. Install these runtime packages:
 
 ```sh
-apt-get install python3 python3-venv libsdl2-2.0-0 libsdl2-ttf-2.0-0 \
+apt-get install python3 python3-venv ca-certificates libsdl2-2.0-0 libsdl2-ttf-2.0-0 libgl1 \
   libfontconfig1 libxi6 libxinerama1 libportaudio2
 ```
 
@@ -33,6 +33,17 @@ clocks. The default host speaker buffer is 240 ms. PortAudio captures the
 default microphone unless `[audio] capture_enabled = false`; no available
 microphone means silent handset input. Browser audio forwarding belongs to
 the Demo wrapper and requires its own actual call test.
+
+The Linux archive includes `runtime-linux-x64.json`, sourced from
+`config/runtime-linux-x64.json`. It records the supported distribution,
+architecture, complete direct runtime package list, SIP setup interface,
+launch modes and persistent directory for the Demo release intake.
+
+[Recorded package checks](status/linux-package-runtime-2026-11-30.md) cover
+Ubuntu startup, retained storage, external inputs and pinned SIP setup.
+Headless container runs can log missing desktop-runtime or ALSA sequencer
+diagnostics without failing startup. The wrapper must supply its own display
+and audio session for interactive acceptance.
 
 ## Input and state mounts
 
