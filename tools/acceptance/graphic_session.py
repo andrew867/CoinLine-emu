@@ -14,7 +14,8 @@ import sys
 
 from run import ROOT, central_office, normalize_manager_settings, port, validate_data_routes
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, program_tag, select_hardware
-from launch import require_sip_runtime
+from launch import preserve_local_voice_credentials, require_sip_runtime
+from card_profile import load_card_profile
 
 
 def file_sha256(path):
@@ -40,8 +41,9 @@ def main():
                         help="validated MAME program_flash state overlaid on --battery for a warm-boot qualification")
     parser.add_argument("--rompath", type=Path, default=ROOT / "build/package-inputs/local/roms")
     parser.add_argument("--controller", type=Path, default=ROOT / "firmware/tp_pcd3349a_behavioural.rom")
-    parser.add_argument("--mag-card", type=Path, default=ROOT / "fixtures/cards/magcard-valid.json")
-    parser.add_argument("--smart-card", type=Path, default=ROOT / "fixtures/cards/smartcard-sync-test.json")
+    parser.add_argument("--mag-card", type=Path)
+    parser.add_argument("--smart-card", type=Path)
+    parser.add_argument("--card-profile", type=Path, help="versioned external fixture manifest bound to this program")
     parser.add_argument("--output", type=Path, default=ROOT / "build/firmware-acceptance/graphic-firmware")
     parser.add_argument("--seconds", type=int, default=1800)
     parser.add_argument("--open", action="store_true", help="start with the cabinet unlocked and open")
@@ -95,6 +97,10 @@ def main():
                         help="automatic native screenshot interval; zero disables it for timing tests")
     parser.add_argument("--snapshot-native", action="store_true", help="capture the native VFD rather than the complete artwork")
     args = parser.parse_args()
+    if args.card_profile and (args.mag_card or args.smart_card):
+        parser.error("Use --card-profile or individual card overrides, not both")
+    args.mag_card = args.mag_card or ROOT / "fixtures/cards/magcard-valid.json"
+    args.smart_card = args.smart_card or ROOT / "fixtures/cards/smartcard-sync-test.json"
     if args.external_co_port is not None and not 1 <= args.external_co_port <= 65535:
         parser.error("--external-co-port must be a valid TCP port")
     if args.external_co_port and args.adsi_offline_pcm:
@@ -153,6 +159,14 @@ def main():
     if len(image) != 1048576:
         raise ValueError("Graphical session requires a mapped 1 MiB flash image")
     digest = hashlib.sha256(image).hexdigest()
+    card_environment, card_identity = {}, None
+    if args.card_profile:
+        try:
+            card_environment, card_identity = load_card_profile(args.card_profile, digest)
+        except ValueError as error:
+            parser.error(str(error))
+        args.mag_card = Path(card_environment.get("COINLINE_MAG_CARD", args.mag_card))
+        args.smart_card = Path(card_environment.get("COINLINE_SMART_CARD", args.smart_card))
     if args.program_flash_state:
         persisted_flash = args.program_flash_state.read_bytes()
         if len(persisted_flash) != 64 + len(image):
@@ -198,6 +212,8 @@ def main():
         "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}
     if args.media_worker:
         input_identity["media_worker_sha256"] = file_sha256(args.media_worker)
+    if card_identity:
+        input_identity["external_card_profile"] = card_identity
     for name in ("settings", "actions"):
         if path := getattr(args, name):
             input_identity[name + "_sha256"] = file_sha256(path)
@@ -237,6 +253,7 @@ def main():
                COINLINE_NCC_PORT=str(settings.get("ncc_port", 4000)), COINLINE_DIAGNOSTICS="0",
                COINLINE_GRAPHIC_COMMANDS=str(commands), COINLINE_GRAPHIC_EVENTS=str(out / "events.tsv"),
                COINLINE_GRAPHIC_OPEN="1" if args.open else "0", COINLINE_GRAPHIC_SNAPSHOT_INTERVAL=str(args.snapshot_interval))
+    env.update(card_environment)
     if args.display == "11line":
         env["COINLINE_GRAPHIC_VFD_SNAPSHOT"] = str(out / "pages.json")
     else:
@@ -335,6 +352,8 @@ def main():
                    COINLINE_TP_8048_KEYPAD_TRACE=str(out / "keypad.jsonl"),
                    COINLINE_TP_8048_RUNTIME_TRACE=str(out / "telephony-clock.jsonl"),
                    COINLINE_TP_RUNTIME_HEALTH_TRACE=str(out / "telephony-health.jsonl"))
+    if args.adsi:
+        preserve_local_voice_credentials(env, settings.get("adsi_route"))
     view = "Graphical" if args.display == "11line" else "Standard"
     cmd = [str(args.mame.resolve()), "cl_millennium", "-noreadconfig", "-skip_gameinfo", "-nodebug",
            "-nolog", "-video", args.video if args.artwork else "none", "-sound", "wasapi" if args.audio_metrics else "auto" if args.sound else "none",

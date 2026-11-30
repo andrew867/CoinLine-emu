@@ -16,6 +16,72 @@ SPEC.loader.exec_module(FORWARD)
 
 
 class LoopbackForwardTests(unittest.IsolatedAsyncioTestCase):
+    async def check_connection_budget(self, timeout, expect_timeout):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / "connections.jsonl"
+            chunks = [f"frame-{index:04d}".encode() for index in range(16)]
+            peer_done = asyncio.Event()
+
+            async def peer(reader, writer):
+                try:
+                    for chunk in chunks:
+                        writer.write(chunk)
+                        await writer.drain()
+                        await asyncio.sleep(.02)
+                except ConnectionError:
+                    pass
+                finally:
+                    writer.close()
+                    try:
+                        await writer.wait_closed()
+                    except ConnectionError:
+                        pass
+                    peer_done.set()
+
+            upstream = await asyncio.start_server(peer, "127.0.0.1", 0)
+            relay = await asyncio.start_server(lambda reader, writer: FORWARD.forward_client(
+                reader, writer, "127.0.0.1", upstream.sockets[0].getsockname()[1],
+                report, session_timeout=timeout), "127.0.0.1", 0)
+            writer = None
+            try:
+                reader, writer = await asyncio.open_connection(
+                    "127.0.0.1", relay.sockets[0].getsockname()[1])
+                received = await asyncio.wait_for(reader.read(), 3)
+                writer.close()
+                await writer.wait_closed()
+                for _ in range(100):
+                    if report.exists():
+                        break
+                    await asyncio.sleep(.01)
+                record = json.loads(report.read_text())
+                direction = record["directions"]["host-to-terminal"]
+                self.assertEqual(direction["bytes"], len(received))
+                self.assertEqual(direction["sha256"], hashlib.sha256(received).hexdigest())
+                if expect_timeout:
+                    self.assertGreater(len(received), 0)
+                    self.assertLess(len(received), len(b"".join(chunks)))
+                    self.assertTrue(record["error"].startswith("TimeoutError:"))
+                    self.assertFalse(direction["observed_eof"])
+                else:
+                    self.assertEqual(received, b"".join(chunks))
+                    self.assertNotIn("error", record)
+                    self.assertTrue(direction["observed_eof"])
+            finally:
+                if writer is not None:
+                    writer.close()
+                    await writer.wait_closed()
+                relay.close()
+                upstream.close()
+                await relay.wait_closed()
+                await upstream.wait_closed()
+                await asyncio.wait_for(peer_done.wait(), 3)
+
+    async def test_connection_budget_expires_even_while_bytes_are_flowing(self):
+        await self.check_connection_budget(.06, expect_timeout=True)
+
+    async def test_explicit_larger_connection_budget_preserves_complete_transfer(self):
+        await self.check_connection_budget(2, expect_timeout=False)
+
     async def test_all_bytes_and_reverse_data_after_client_half_close(self):
         with tempfile.TemporaryDirectory() as temporary:
             report = Path(temporary) / "connections.jsonl"

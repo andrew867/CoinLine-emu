@@ -16,8 +16,11 @@ ADSI agents supply their own service changes and evidence.
 | P2 repeated reliability | Controlled native gate verified | `owner-quiet-series1307` completed ten uninterrupted isolated calls, exact guest reads, remote clear and on-hook; independent wire confirms all 50 frames/D1s. Same-instance package continuity remains open |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
-| PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
-| External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
+| PAY-01 charged native settlement | Scoped single-call workflow verified | Source 7ec593a3 produced actual MT53 sequence24, 12 seconds, 3 minor units. Deliberate upload-response loss retained the record; a genuine reconnect retransmitted the identical body, received MT5 and drained the queue. Provider response replay retained one purchase/capture. Final namespace/profile and package gates remain open |
+| Card-first native validation | Open backend phase contract | Actual formatted MT2 with the unchanged fixture and zero destination digits was declined before a later rate request. A separately declared dial-then-card mode may qualify PAY-01; it cannot close card-first usability or imply all input orders work |
+| PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off during installation; the later charged workflow is separately verified above |
+| External card-profile seam | Scoped native workflow verified | Versioned program/fixture SHA binding and external reader selection passed the actual Linux dial-then-card workflow. Final namespace/profile and package binding remain open; classification metadata is not a track profile |
+| Complete graphical cold INSTALL | Scoped cold and separate warm verified | Blank-state normal full NCC delivered all 35 records; all saved bodies/CRCs and installed markers match. Native peripheral workflow and cabinet closure reached service. Separate warm launch used only that cold state, completed receiver off/on and retained all 35 records. Aggregate d1a78085 preserves late status 65/controller failures, declared keypad scope, and measured 97.74%/98.19% speeds; broader package and release gates remain open |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
 | Final banking alias | Three native aliases verified | All three intended aliases reached authenticated SIP and real card prompts in one emulator PID. First call also read balance/history; all three cleared to idle. Independent wire confirms 14 frames and actual D1s; paid and adjacent controls remain separate |
@@ -25,7 +28,240 @@ ADSI agents supply their own service changes and evidence.
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42/43 retain their scoped evidence changes; PR44 contains native media continuity, PR45 contains optional private admission and its native bank evidence |
 | Native release matrix | Open | Exact candidate commit, Windows/Linux/macOS packages and matching sources |
-| Public and private local ZIPs | Open | Archive and complete manifest checks, runtime imports, both package profile boots, matching executable and private-input hashes |
+| Public and private local ZIPs | Current candidates checked; final native gates open | Source 7ec593a3 public/local-ROM Windows ZIPs pass archive, full manifests and both profile input preflights. New Windows executable/worker identities still need native GUI/audio acceptance and final input/state binding |
+
+## Current cold INSTALL qualification
+
+- The first-stop handoff was corrected in `083e5f9a` after the scoped payment
+  milestone. Complete graphical cold INSTALL and separate warm service are
+  the next Demo priority; payment state and its ledger remain preserved.
+- The exact target catalogue has SHA-256
+  `f60d560bdfd47e00463e9c97120a847b8ddfc7de1f67e878c6076f6ea98bea01`.
+  It declares nine normal-service table types and one card-service type.
+  MT35 is optional with a 21-byte default; MT85/86 are optional at 8001 bytes
+  each; MT136 is required for normal service. Keep this distinct from the
+  generic product-family checklist.
+- Backend supplied a new isolated cold project with payments disabled, no
+  bank network, no queued partial schedules or code jobs. The published
+  35-record set preserves the current 33-record contents except for the new
+  MT21 identity fields and adds the exact optional MT85/86 references. The
+  owner independently checked every published body length and SHA-256.
+  Verified backend handoff SHA-256 is
+  `2f935387a8154dab3dcfc127262fc7a4d5e6179a65d26554ce18380fc63a4625`.
+- The first controller stopped before MAME because the fresh volume lacked
+  its `runs` parent. Its startup failure and empty volume are preserved.
+  Corrected controller binding
+  `4e8a33f1edfa6304a4177e2960a4c7f8e729f83adccc6aeff6c603c172357e70`
+  used another blank volume, no battery/EEPROM import and read-only mounted
+  program/voice/controller inputs. Source `7ec593a3` and image `2842b495...`
+  were unchanged.
+- Run `coinline-emu-cold-install-2102` actually started at
+  21:02:34.421841278 UTC and exited zero, with cleanup recorded at
+  21:06:09.621192 UTC. Both support holds were released. It is incomplete
+  before CO, identity entry and NCC, with no table-download failure inferred.
+  The initial bitmap glyph was misread as star; source confirms hash selects
+  INSTALL. One star and the later corrected hash are retained with their
+  actual input receipts. No live tracker/timer observation establishes when
+  or why the earlier menu exited.
+- Primary `build-auth-runs/coinline-emu-cold-install-2102/cold-install-entry-summary-v2.json`
+  has SHA-256 `c69d1545252a82d885081a9379c51dc21c1289f9840038c845b3e787bcd90f2a`.
+  Read-only saved-state audit `cold-entry-state-audit-v1.json` has SHA-256
+  `02ccd822b1f18e30971a6c0cdc0df54f73e92e4567e7eeab19a86aaa7a9bc2c4`.
+  Its tracker is the initial access handler, not INSTALL or CO. Final battery
+  is `59e53e31d6fd89585e517a5f8e9ef195c7d3ff74e088e5637ab6fbd0829e43c1`.
+  The next control observes actual menu/prompt/exit/timer ordering from fresh
+  state before another full INSTALL attempt. No deadline or configuration
+  change is implied.
+- Fresh-state control `coinline-emu-cold-entry-2113` subsequently started at
+  21:16:11.900829836 UTC and ended normally, with cleanup at
+  21:17:40.287667 UTC. Its single hash input at frame2922 reached the native
+  menu handler at frame2927. The tracker was still in the INSTALL-entry
+  menu, then changed to INSTALL/CO at frame3075 and rendered the genuine
+  C.O. line-check prompt. No menu exit or timer expiry before that input was
+  observed. This does not support an early-timeout explanation for the prior
+  attempt; its earlier star input remains a separate uncontrolled difference.
+  Read-only taps stayed below their sample cap. The owner personally viewed
+  the before/after screens. No identity, card or call input occurred.
+  Primary `cold-entry-predicate-summary-v1.json` in that run has SHA-256
+  `f9d69f0cebff51cde6e5c92ceacc34e57040960eb7c34f9d12ccc9bb20297c76`.
+  Both holds were explicitly released. The next full blank-state run retains
+  the confirmed hash action and the read-only predicates; no timeout change
+  or state substitution is needed. This entry control does not close INSTALL.
+- Full fresh-state run `coinline-emu-cold-install-2124` started at
+  21:24:21.462725302 UTC and passed native CO and answer detection with
+  status00. Its identity fields were entered separately from reviewed prompts.
+  Physical NCC Start was appended at 21:29:24.827029 UTC. The actual host
+  session selected all35 published records under reason0x86, with no partial
+  schedule or code job. Sixteen distinct MT14s matched sixteen completed items.
+- The namespace relay hit its default 300-second total connection limit,
+  recording start21:29:28.451599 and TimeoutError end21:34:28.441674 UTC,
+  31,223 host bytes and1,064 terminal bytes, with neither EOF observed.
+  Host failure followed at21:34:28.456813 UTC, missing the MT131 fragment
+  link ACK. No native MT131 application rejection was observed. The terminal
+  displayed Failed24; cleanup at21:36:58.937379 UTC exited zero and both
+  support holds were released. Payloads and protocol deadlines were unchanged.
+- Primary `build-auth-runs/coinline-emu-cold-install-2124/cold-install-relay-failure-summary-v1.json`
+  has SHA-256 `3de6de12a5a41e8cde7f424e141e0505fc2ce31117ceb22be7f9f99e0736ce0c`.
+  Actual `forward.jsonl` SHA-256 is
+  `7797f0e607376870ad06fa0efe708369bc15e621d0a99de10d91e61ad73e0272`.
+  Backend host receiptv2 SHA-256 is
+  `d119d55367390d8ead78bc02b242534aef13ec8f277c65b5543ef54ac6730d67`.
+  Partial record audit `451299ecee2eafb4338b941c1efe058e827bce066e6a2b23b17a70df075a84ed`
+  finds29 matching expected bodies/CRCs, including native defaults; only the
+  sixteen application-ACKed types are claimed delivered.
+- The relay's existing explicit session-budget option is the required harness
+  correction. Four socket cases pass on POSIX with no skips, report
+  `build-auth-runs/forward-session-budget-regression-v2/report.json`, SHA-256
+  `016d40a7fda3d9fe1c3d4dd105364ed50392a3c87077b6c05a132c79936e201c`.
+  The original bind-mounted POSIX run failed its larger-budget timing case and
+  remains retained as `dcf3615b6f0b7fa3f9c0eb662e46e274ad9a15c97cbeba5b42cf1863512c2348`.
+  Passing tests used byte-identical private POSIX copies; no assertion or
+  payload changed. The corrected full bench declares separate relay1800,
+  native1800 and controller1850-second bounds. Native results follow below.
+- Corrected run `coinline-emu-cold-install-budget-v4` started at
+  21:52:12.078055665 UTC on another blank volume, with binding
+  `c1924bb90657db740d66facce792227f3272d18b1e691c629b5d476f1e3682c1`.
+  Both owners acknowledged quiet through 22:26 UTC. Native CO and answer
+  checks each completed with status 00; all three identity fields were entered
+  individually from reviewed prompts. The owner reviewed the actual NCC-start
+  prompt, SHA-256
+  `7902d65d94874ec7f4c9f78205b873b921f3a1756e47473187e845813e9d1348`,
+  then appended the physical Start at 22:01:13.556990 UTC. The new full batch
+  delivered all 35 records with 35 distinct MT14s, terminal clear and natural
+  EOF. Host receipt SHA-256 is
+  `2d2985e6f4ee0aa5ccc56d439bf204db7ba5c6b6e86e168f5c289105609b09be`.
+- The keypad workflow rendered native key labels and progressed on-hook to
+  the magnetic test. No individual guest-read trace for every key is claimed.
+  The unchanged synthetic magnetic fixture displayed data and Continue; the
+  contact test displayed Smart Card Test Okay. The initial coin stage and two
+  late manually driven inputs produced status 65. Source defines this status
+  as waiting-coin timeout; these failures and their actual inputs are retained.
+  A separate prompt-responsive controller admitted ordinary calibration and
+  escrow inputs from fresh, exact native PNGs without changing any deadline.
+  The native coin/escrow result was Completed 00. Its first version's final
+  owner-review notification raced an empty PNG write and is preserved; that
+  notification did not authorize input. The corrected version additionally
+  requires a valid PNG signature and the exact observed deposit prompt.
+- After completing INSTALL, closing and locking the cabinet, and ordinary
+  contact-card removal, the owner reviewed Please lift receiver and normal
+  rotating idle graphics. Saved EEPROM and RAM installed markers match the
+  target's installed value. All 35 saved bodies, flags, types and CRCs match,
+  audit SHA-256
+  `d22cdebf6a296006c70c1ce35a8757b7d1d0133c89ff3451e3a80fc110fc23bc`.
+  Cleanup at 22:20:00.979591 UTC exited zero; artifact preservation succeeded
+  and both supports were explicitly released. Actual average speed is 97.74
+  percent over 1,628 emulated seconds, with no 100-percent claim.
+- Primary `build-auth-runs/coinline-emu-cold-install-budget-v4/native-cold-install-primary-v1.json`
+  has SHA-256 `5fb2b13fa4d5bb20f89a470b45df38452773ddf48a899bad8dc66e2928bf2d75`.
+  It maps each frozen acceptance item and explicitly leaves separate warm
+  service open. Cold battery is
+  `a4dba0b0f664f4ec2e9eee75462260cbe524d83dbace15de191f69e8b810bb54`.
+  The separate warm container used only this cold state mounted read-only
+  and a fresh writable volume. Its binding is
+  `eddd849f448976839b62e2ccd5a2ca251cff013cff654bce84c7d87806590e9a`;
+  native 300/controller 350-second bounds had fresh support acknowledgements.
+- Separate warm run `coinline-emu-cold-warm-v1` started at
+  22:30:13.299878073 UTC and completed cleanup at 22:32:22.097573 UTC,
+  exit zero with artifacts copied. Actual input hashes match the cold
+  battery, EEPROM and program-flash files, and the original cold state
+  remains unchanged. Its only physical inputs were receiver off and on.
+  The owner reviewed Please lift receiver, the off-hook deposit/card/dial
+  prompt, and return to Please lift receiver with normal idle graphics.
+  No NCC connection, dial, card, coin or financial action occurred.
+- Warm audit `d9035061397f9dfca674a7a88b706ddf03aff7e0c6758dfd271fa6ecd8d34d03`
+  confirms all 35 saved bodies/CRCs and installed markers. Actual speed was
+  98.19 percent over 123 emulated seconds. Warm primary is
+  `build-auth-runs/coinline-emu-cold-warm-v1/native-cold-warm-primary-v1.json`,
+  SHA-256 `dcaeb96589c7bd63a9dd4811442f5a7787e95de2496da1189a362cf74dbbc80f`.
+  Aggregate `cold-install-complete-acceptance-v1.json` beside it has SHA-256
+  `d1a78085612b495ed5870b2023e406bc845b291aae3e2c9d624d943c7f5c998d`.
+  It closes the frozen cold/warm items with the declared keypad and fixture
+  scopes, and explicitly keeps full release incomplete. No new tag or
+  package publication followed. Both support holds were explicitly released.
+
+## Current payment qualification
+
+- The primary paid-call summary is
+  `build-auth-runs/coinline-emu-native-payment-2020/native-paid-call-qualification-summary.json`,
+  SHA-256 `c2f326f9fb3b9d043253c2faf47ce9c04a7d2fb6b91587b43ad4103d56e84b05`.
+  It records one actual answered call, positive native reporting, both actual
+  response-loss events, same-record reconnect and exactly one bank capture.
+  The run ended normally at 20:29:39.128297 UTC; both support holds were released.
+- Actual MT53 body SHA-256 is
+  `537cef28b710d035ad81e32b6037f178afa656ac9b818b61fb6e35ffe398d67d`,
+  identical across the first and retry sessions. The same run's
+  `native-mt5-retry-wire-evidence-v2.json`, SHA-256
+  `dfb6db268f66e5cfe47c3f4bc2b4ea6b21119ac9692a6f898c0c641775d62ebc`,
+  verifies MT5 sequence24, native ACK3, clear and ordinary MT36/20 receipt.
+  Its explicit hash-based recovery method accounts for the mirrored-register
+  trace boundary; no expected packet bytes or guest state were substituted.
+- The persisted queue report `native-cdr-queue-after-retry.json` has SHA-256
+  `a4513f395287510eb4e70a2efd11f92a3e9481d01801e42da36a5b106ee4a1ae`.
+  Saved, unsent and outstanding-ACK counts are zero. `config-after.json` has
+  SHA-256 `3483ad890bcdabd9e0b5632af1b459ffbdd54e8f41862be06970143785dfc2de`,
+  with all36 records matching. The new battery is
+  `691cda1ac09a219c4a32fad83a7a912716b7adb37ce1e1801dade48b19ccd970`;
+  counter24/calendar20:29:37 are shutdown snapshots only.
+- Completion evidence is the later `live-retry-in-progress-1.png`, SHA-256
+  `534b3334586f7b3877d688d2d3fdeb23e0f0d43ce43046fe655855446b05f548`.
+  The raw run's `final-idle.png` has SHA-256
+  `8415ffadd17a66c45b606a5bdb8188882a19597dc15de104bb22a2ebe75d5d25`.
+  The earlier `upload-retry-result.png` shows only Please wait. An initial
+  numeric1 was ignored at a hash-confirmation prompt; the actual first upload
+  hash input was 20:26:33.234901 UTC and the retry hash was 20:28:40.215130 UTC.
+- The backend financial report `native-financial-correlation-20261130T203137873029Z.json`
+  has SHA-256 `57f685c7ee9a00e72668f107bb19d2164d52669ac02f85c4d337824bf37585d9`.
+  Both actual fault receipts are bound by `native-fault-fire-witness-v1.json`,
+  SHA-256 `0982822f82d19eb3d417a9a18b1378d0bd90658bd1ef08f7e9a8aa4a135c1bcb`.
+  Media report `native-pay-2020/closed-report-r2.json` has SHA-256
+  `c8baa7a28b7d4f84b4122a55aa58dbc74ae05ac8ce8c3cb856c6b2b5817b2150`.
+  Its failed extra app-uplink assertion remains explicit; the scoped gate uses
+  actual SIP/PCMU progression, digit5 and caller clear, without a speech claim.
+
+- Runtime `7ec593a3`, image `2842b495...`, remains the current executable
+  candidate. All platform package jobs in workflow `46490585857` passed after
+  the hosted macOS runner retry; publication was skipped.
+- The matching macOS arm64 archive was subsequently downloaded and checked:
+  16,124,853 bytes, SHA-256
+  `8137a77e124d036624af765cd871077a375057644c691923b3cf170d4f1a0a07`.
+  All64 manifest entries and packaged launcher/profile modules match. Both
+  native binaries identify as arm64 Mach-O. Integrity report
+  `build-auth-runs/ci-7ec-macos-integrity/report.json` has SHA-256
+  `b828883797bd4ca359cd2b8bb81de3fc6bd8a94282e6ec4b778c9fc0ac31b7c2`.
+  No native macOS process, GUI or audio was exercised.
+- `build-auth-runs/coinline-emu-native-payment-1945/native-post-card-failure-summary.json`,
+  SHA-256 `08e52887706798c077d152c2803b9ed5b9362c522a16a84ce61613121f83eeb4`,
+  records the failed dial-then-card run and explicit cleanup at
+  19:53:03.497612 UTC. Actual native message types were 36, 63, 63, with no
+  authorization, SIP answer or upload.
+- The all-record report in that run's `config-after.json` has SHA-256
+  `3858f0e665c889f2b2ea8942f778dec442cec61eb1ab4ec914b7051e0ef2940d`.
+  All 36 bodies and CRCs matched. Battery SHA-256 is
+  `2565d61601de6f3b5d226eada93438c9bb44e7781206fec98ae26e5abacfb646`.
+  Sequence 22 and calendar 19:53:00 are shutdown snapshots only.
+- `payment-timeout-source-review.json` in the same run has SHA-256
+  `41c4f596561320a7833cb61a3a2548a56e01f294d8378dfcd89e14265109e7f3`.
+  It reads the actual 30-second MT30 inactivity setting and identifies the
+  timer hypothesis without claiming guest expiry was observed. The cardless
+  predicate control is prepared separately; PAY readiness remains suspended.
+- The current public and local-ROM Windows archives remain in the direct
+  `build/dist/` directory with sidecars and `latest-candidates.json`. They are
+  unpublished candidates, with new executable/worker identities that have not
+  passed the ordinary Windows GUI and audio gate.
+- The cardless timer control ended normally at 20:08:35.803511 UTC.
+  `build-auth-runs/coinline-emu-payment-timeout-control-2006/native-payment-timeout-control-summary.json`
+  has SHA-256 `442f92155ca3f1aefd858d7222141652977fc56fcc8a87663eedc5f3200c1134`.
+  Read-only observations show rate storage at frame 4627, inactivity ready at
+  frame 4647 and active at frame 6449, with user-interface timer-four expiry
+  set. Native calendar advanced from 20:07:28 to 20:07:58. No card was presented.
+  This proves the control path, without retroactively establishing the exact
+  earlier failure predicate.
+- That control's `config-after.json` has SHA-256
+  `4e181da21bed48d057b7070110c0bd207fedf45a4dcd266ae0117ba28a0a68cc`;
+  all 36 records and CRCs match. The new battery identity is
+  `0fd5077fd3ab5d4f3a9c09e06f358c449ae7c39541aeff348ace480c608c9ec1`.
+  Counter 23 and calendar 20:08:32 are shutdown snapshots only. Preserve this
+  advanced state for the next separately frozen qualification.
 
 ## Reproduction inputs and rejected runs
 
@@ -572,3 +808,91 @@ does not close it. The separate Digest worktree consumes the same correction.
   The ordinary payment boundary passed; the initial expected control matrix
   did not. PAY-01 charged settlement is the next shared native gate and needs
   the backend's concrete versioned instrument/profile/provider contract.
+
+## Existing card fixture and rated-CDR preparation
+
+- The unchanged synthetic magnetic fixture is privately exported under
+  `build-auth-inputs/paid-card-fixture-v1/`. Exact fixture SHA is
+  `a001ce037146adbcdd84c8948e92c513149f1cef947423e57c22bec0a0fc8e69`;
+  handoff SHA is
+  `372423e25ea2b42472653e8cc7fa7a80553becf22719b720e4d0876cd2cf304d`.
+  This preserves existing reader encoding and makes no new payment claim.
+- Matching native consumer and retained MT26 inspection found the rated
+  credit-card CDR option disabled: offset 8 is 0x0f, option mask 0x40.
+  The option gates native rate/authorization coordination and current-period
+  charge accumulation on established magnetic-call termination. MT53 copies
+  the actual accumulator. Waiting longer without this supported option is
+  not a general remedy for an MT2-only zero-charge result.
+  Source/config audit SHA is
+  `c805def453e19840efce5226350050a9acf4c5f8295cfc1bfa413992c8715188`,
+  `build-auth-runs/native-card-rating-source-audit-v1.json`.
+  Backend owns the separate product-authored MT26 candidate and normal NCC;
+  no terminal state or CDR amount is patched.
+- External profile v1 binds explicit unchanged fixture files to the selected
+  mapped program SHA and feeds the existing magnetic/contact device inputs.
+  Package and native acceptance launchers share the loader. Classification
+  metadata cannot replace the manifest and no payload encoder was added.
+- Targeted regressions passed 28 tests. Full fixture suite passed 106 with
+  the existing POSIX-only SIGTERM case skipped on Windows; its separate
+  Ubuntu real-socket result remains preserved. Actual Ubuntu package launcher
+  preflight accepted the matching external profile and rejected a wrong
+  program binding, exits 0/1. Preflight report SHA is
+  `72c0c01a07e74b74a8a441cb70488802566b07df9921f2f9047d97e13be94bf4`,
+  `build-auth-runs/external-card-profile-preflight-v1/report.json`.
+- Current private manifest SHA is
+  `5f84ca8afe4289777340e6efe7142ba187e76df86700353149135277f913f493`.
+  Native reader/auth/rate/answer/positive-MT53/capture and reconnect remain
+  open until the checked isolated backend/instrument candidate is ready.
+
+## External-profile Linux candidate
+
+- PR46 source `f8ab714ad4849a9f83bcbb91ca25e2326d84e728` produced an
+  unpublished public-input-free Linux archive with the normal packager:
+  `coinline-emu/build/dist/alpha-candidates/f8ab714a/local/linux/CoinLine-Emulator-OEM-Linux-x64-20261130T174422.743490Z.tar.gz`.
+  Length is 18,750,536 bytes; SHA-256 is
+  `7eab6d9bdd503a3f3f726710e13ed2efbf5b0a9a28cc8de0a203b6cacdb79798`.
+  All 65 internal manifest entries passed. Emulator, native media worker and
+  controller match their previously qualified byte identities exactly.
+- Qualification image is
+  `ee4b1ae365572e14e36821082565b2ad2f12a7f1ada4c348b909fbc7e308313d`.
+  Source archive SHA is
+  `d5d3aa6f51e77fb6c6854fab3a2f644da48adc528386a20d5568958300a42e2d`.
+  Runtime remains on the prior pinned Ubuntu/SIP environment, with the new
+  package/source overlaid and no private inputs included.
+- Actual image file checks and package launcher preflights accepted the
+  matching external profile and rejected the wrong program, exits 0/1.
+  Report `build-auth-runs/profile-runtime-image-f8/report.json` has SHA
+  `50b8ca56b3866cb5ca2b479a9d959e2aeb18571b57a80f98a557edbc3527a8ba`.
+  Package integrity and preflight remain separate from native payment and
+  ordinary display/audio acceptance.
+- Preserve the existing qualified coin-only control. PAY-01 needs a
+  separately identified card-capable reserved row plus the existing rated-CDR
+  option, normal NCC delivery, and checked isolated merchant readiness.
+  No paid call or new assignment is inferred from the authored drafts.
+
+## Selected payment configuration, native result
+
+- Run `coinline-emu-payment-ncc-1840` launched at 18:40:10.869960 UTC and
+  completed owned cleanup at 18:43:36.880477 UTC. Both service owners were
+  explicitly released. Source `f8ab714a` and backend `14a2cef2` stayed pinned.
+- The original two-record batch completed with MT14[26,92], terminal clear
+  and peer EOF. The emulator owner reviewed Completed: 02 and the final idle
+  screen. All 36 saved bodies/CRCs passed, with only the declared MT26/MT92
+  changes and unchanged program/EEPROM. Average speed was 100.00 percent over
+  203 emulated seconds; exit was zero.
+- Summary `build-auth-runs/coinline-emu-payment-ncc-1840/native-payment-config-summary.json`
+  has SHA-256 `19de3713da8e58414799d6a64a100aa534f6735373f85efb1e0798fd1720ac31`.
+  See `docs/status/native-payment-config-2026-11-30.md` for installed identities
+  and the separate host/configuration receipts. The earlier `1833` attempt
+  reached Start but no Start input was sent before its bound; it remains
+  incomplete with all 36 records unchanged.
+- Poststate battery SHA is
+  `75ae28fe7f0762e95db6f91c71efc738718db5878c4f6f759aee1ea4703c6c66`.
+  Saved counter is 18 and binary calendar is [126,11,30,18,43,35]. These are
+  shutdown observations, not a future authorization ID or proof of a future
+  call clock. Natural rating MT36/MT20 and actual CDR start must establish
+  same-run freshness during PAY-01. No clock offset or record patch is allowed.
+- Authorization was on and capture off. No swipe or voice call occurred.
+  The next phase requires the backend's separate checked payment receipt and
+  explicit arming contracts bound to the actual authorization, followed by one
+  charged call, real positive MT53 retry and independent single-capture proof.

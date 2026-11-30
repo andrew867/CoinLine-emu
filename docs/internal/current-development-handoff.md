@@ -21,9 +21,38 @@ native warm read-only call. Genuine selected-MT92 NCC delivery and all three
 final bank aliases subsequently passed from the downloaded state; the first
 read balance/history and all three cleared in one running emulator process.
 See `native-final-bank-aliases-2026-11-30.md` under `docs/status/` and the
-ledger for exact tuples. Paid/adjacent controls remain the next native gate.
-This ordering does not close or remove the DLA recovery, alternate
-INSTALL, charged settlement or regional requirements below.
+ledger for exact tuples. The ordinary paid boundary subsequently passed;
+the adjacent-control matrix remains partial as documented. The payment
+configuration then passed ordinary selected MT26/MT92 delivery, application
+acknowledgement and all 36 saved record/CRC comparisons, with only those two
+records changed. Capture was off during that installation phase. The later
+source `7ec593a3` run qualified one answered dial-then-card call, a positive
+native MT53 for 3 minor units, identical saved-record retransmission after
+deliberate upload-response loss, MT5 acknowledgement, an empty saved queue,
+and exactly one bank capture despite a lost posted response. The primary
+summary is `build-auth-runs/coinline-emu-native-payment-2020/native-paid-call-qualification-summary.json`,
+SHA-256 `c2f326f9fb3b9d043253c2faf47ce9c04a7d2fb6b91587b43ad4103d56e84b05`.
+See [native paid-call settlement](../status/native-paid-call-settlement-2026-11-30.md)
+for the exact scope and preserved failed supplementary audio assertion.
+Card-first validation remains an open backend phase contract.
+
+The new isolated blank-state cold run now completed normal full 35-record
+delivery and exact saved body/CRC comparisons, native peripheral checks,
+installed-marker persistence, cabinet closure and receiver-service/idle.
+Primary `5fb2b13f...` explicitly preserves late coin-input status 65 failures and the
+prompt-responsive controller correction, with measured 97.74-percent speed.
+See the ledger and [cold INSTALL budget correction](../status/native-cold-install-connection-budget-2026-11-30.md).
+The separate warm service check also passed, using only that cold-created
+state in another writable volume. Actual receiver off/on reached the native
+deposit/card/dial prompt and returned to receiver service; all 35 saved
+records/CRCs remained valid. Warm primary is `dcaeb965...`, aggregate cold/warm
+acceptance is `d1a78085...`, and actual warm speed was 98.19 percent over 123
+emulated seconds. Both holds were released. Preserve both resulting states,
+the qualified payment state and its ledger. DLA interruption recovery is the
+next independent native priority. No further paid call is needed.
+Ordinary Windows GUI/audio still requires the pending app-access permission.
+Do not use another interface to bypass it. Alternate INSTALL and regional
+requirements below remain open.
 
 ## Published baseline
 
@@ -42,7 +71,31 @@ The release contains Windows x64, Linux x64, macOS arm64, and matching source
 archives with SHA-256 sidecars. Public packages do not contain local firmware,
 Voiceware ROMs, configured ADSI routes, credentials, or saved terminal state.
 
-## Latest private local-ROM package
+## Current unpublished package candidates
+
+`build/dist/latest-candidates.json` in the main emulator checkout indexes
+the source `7ec593a3053f48e872f079bc2dfd1e2f97fdb8d7` candidates. The current
+Windows archives are:
+
+| Archive | SHA-256 |
+| --- | --- |
+| `CoinLine-Emulator-OEM-Windows-x64-20261130T190343.614776Z.zip` | `baf394cea0720df02339e971d0dcde2af1debeb39ff1f654e054f3198e78124a` |
+| `CoinLine-Emulator-Dual-Windows-x64-20261130T193800.596833Z-local-roms.zip` | `490d7ab8e11fa5cc1a5f0085434abc99fccd51a6d92886a4a4dd5c974012304b` |
+
+Archive integrity, complete manifests and input preflights passed. The paid
+workflow executed the matching Linux candidate, image `2842b495...`, rather
+than these Windows executables. The Windows ordinary launcher/window/audio
+gate remains open. The private archive has authorized program and voice
+inputs but no service credentials or final qualified initial state. All
+platform package jobs passed. The macOS arm64 candidate also passed its
+sidecar checksum and all64 manifest entries, with both executables identified
+as arm64 Mach-O. Report `build-auth-runs/ci-7ec-macos-integrity/report.json`
+has SHA-256 `b828883797bd4ca359cd2b8bb81de3fc6bd8a94282e6ec4b778c9fc0ac31b7c2`.
+This is archive/architecture evidence, not native macOS execution or audio.
+These candidates are unpublished and do not replace `v0.1.0`. Approved
+immutable acquisition of the complete Demo input set also remains open.
+
+## Historical private package for the published baseline
 
 The private dual-profile package is:
 
@@ -86,8 +139,8 @@ been interrupted after packet 2 and then completed through the retained
 reason-2 retry. The fixture-only interruption result is useful component
 evidence, but it cannot close the production gate.
 
-The next task is therefore not another full happy-path transfer. It is the
-controlled production interruption and retained recovery defined by:
+The next DLA task is the controlled production interruption and retained
+recovery defined by:
 
 - [Normative recovery specification](../../specs/firmware-download-interruption-recovery.spec.md)
 - [Implementation plan](../next-development/firmware-interruption-recovery-plan.md)
@@ -97,10 +150,11 @@ controlled production interruption and retained recovery defined by:
 
 | Priority | Requirement | Current state | Completion evidence |
 | --- | --- | --- | --- |
+| Current Demo priority | Complete graphical cold INSTALL and fresh-state package | Open, complete required set under review | Normal full provisioning from blank writable state, required record ACKs and persistence, INSTALL checks, cabinet closure and separate warm service on the exact package |
 | P0 | Production DLA packet interruption and retained reason-2 recovery | Open | Two correlated production code-server sessions, unchanged active flash after interruption, reason 2 without a second MT94, completed apply, restart, version, and service evidence |
 | P1 | MTR 2.0 `NCA1X03` required-table INSTALL | Blocked during required table updates | Cold INSTALL and separate warm service with exact failing table identified and fixed |
 | P2 | Long-frame ADSI stability | Controlled ten-call native gate passed; ordinary package continuity remains open | Consecutive complete calls in one default-launched package instance with normal window/audio and retained writable state |
-| P3 | Graphical paid-call control | Free short-code routes pass; ordinary paid-call control fails | Genuine rated call, payment control, connected media, clearing, and accounting |
+| P3 | Graphical paid-call control | Ordinary no-payment control and scoped dial-then-card settlement/retry passed; card-first and final mapping remain open | Preserve exact paid tuple; qualify card-first contract, final namespace/profile mapping and final package binding separately |
 | P4 | Remaining regional service cases | 711, 811, shortened-number prompt, and metered hold or extension remain open | Native call evidence and matching host records per case |
 
 Physical interface qualification, additional hardware variants, and historical
