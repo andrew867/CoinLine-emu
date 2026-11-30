@@ -100,7 +100,7 @@ controlled production interruption and retained recovery defined by:
 | P0 | Production DLA packet interruption and retained reason-2 recovery | Open | Two correlated production code-server sessions, unchanged active flash after interruption, reason 2 without a second MT94, completed apply, restart, version, and service evidence |
 | P1 | MTR 2.0 `NCA1X03` required-table INSTALL | Blocked during required table updates | Cold INSTALL and separate warm service with exact failing table identified and fixed |
 | P2 | Long-frame ADSI stability | Controlled ten-call native gate passed; ordinary package continuity remains open | Consecutive complete calls in one default-launched package instance with normal window/audio and retained writable state |
-| P3 | Graphical paid-call control | Free short-code routes pass; ordinary paid-call control fails | Genuine rated call, payment control, connected media, clearing, and accounting |
+| P3 | Graphical paid-call control | Ordinary native deposit/no prepayment voice outpulse passed; charged settlement remains open | Separate card-capable route, genuine rate and authorization, connected media, positive native MT53 and exactly-once capture/reconnect |
 | P4 | Remaining regional service cases | 711, 811, shortened-number prompt, and metered hold or extension remain open | Native call evidence and matching host records per case |
 
 Physical interface qualification, additional hardware variants, and historical

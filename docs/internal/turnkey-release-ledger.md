@@ -607,3 +607,29 @@ does not close it. The separate Digest worktree consumes the same correction.
   `5f84ca8afe4289777340e6efe7142ba187e76df86700353149135277f913f493`.
   Native reader/auth/rate/answer/positive-MT53/capture and reconnect remain
   open until the checked isolated backend/instrument candidate is ready.
+
+## External-profile Linux candidate
+
+- PR46 source `f8ab714ad4849a9f83bcbb91ca25e2326d84e728` produced an
+  unpublished public-input-free Linux archive with the normal packager:
+  `coinline-emu/build/dist/alpha-candidates/f8ab714a/local/linux/CoinLine-Emulator-OEM-Linux-x64-20261130T174422.743490Z.tar.gz`.
+  Length is 18,750,536 bytes; SHA-256 is
+  `7eab6d9bdd503a3f3f726710e13ed2efbf5b0a9a28cc8de0a203b6cacdb79798`.
+  All 65 internal manifest entries passed. Emulator, native media worker and
+  controller match their previously qualified byte identities exactly.
+- Qualification image is
+  `ee4b1ae365572e14e36821082565b2ad2f12a7f1ada4c348b909fbc7e308313d`.
+  Source archive SHA is
+  `d5d3aa6f51e77fb6c6854fab3a2f644da48adc528386a20d5568958300a42e2d`.
+  Runtime remains on the prior pinned Ubuntu/SIP environment, with the new
+  package/source overlaid and no private inputs included.
+- Actual image file checks and package launcher preflights accepted the
+  matching external profile and rejected the wrong program, exits 0/1.
+  Report `build-auth-runs/profile-runtime-image-f8/report.json` has SHA
+  `50b8ca56b3866cb5ca2b479a9d959e2aeb18571b57a80f98a557edbc3527a8ba`.
+  Package integrity and preflight remain separate from native payment and
+  ordinary display/audio acceptance.
+- Preserve the existing qualified coin-only control. PAY-01 needs a
+  separately identified card-capable reserved row plus the existing rated-CDR
+  option, normal NCC delivery, and checked isolated merchant readiness.
+  No paid call or new assignment is inferred from the authored drafts.
