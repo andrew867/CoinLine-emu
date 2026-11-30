@@ -15,8 +15,11 @@ PR44 is a draft implementation with ten uninterrupted isolated native calls,
 exact guest consumption, reviewed screens and independent wire confirmation.
 Ubuntu package startup, external inputs and pinned SIP setup passed. The
 ordinary Windows package's same-instance calls remain pending app-access
-approval; authenticated native banking remains open. This ordering does not close or remove
-the DLA recovery, alternate INSTALL or regional requirements below.
+approval. PR45 qualified admitted-alias native banking with one real synthetic
+posting, a same-process second call, retained bank-stack/app restart and a
+native warm read-only call. Final bank aliases still require genuine NCC
+delivery. This ordering does not close or remove the DLA recovery, alternate
+INSTALL, charged settlement or regional requirements below.
 
 ## Published baseline
 

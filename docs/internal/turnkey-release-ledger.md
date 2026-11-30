@@ -18,7 +18,7 @@ ADSI agents supply their own service changes and evidence.
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
-| Authenticated native banking | Admitted-alias two-call gate verified | Source `904ad4ac` completed native login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call at 100.00 percent. Summary `ef59ad28...`; restart and final alias remain open |
+| Authenticated native banking | Admitted-alias two-call and restart gates verified | Source `904ad4ac` completed native login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call at 100.00 percent. Retained bank-stack/app and native warm restart passed a read-only call at 100.00 percent; final alias remains open |
 | Final banking alias | Backend dependency | Retained tables denied intended bank alias. An existing admitted alias was used only for a labelled diagnostic; genuine final NCC assignment/delivery remains required |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
@@ -355,3 +355,37 @@ does not close it. The separate Digest worktree consumes the same correction.
   had omitted array elements and the dedicated DMA section. Original records
   remain unchanged. Backend has the separate versioned export and must finish
   required-profile completeness; no cold INSTALL is inferred from this export.
+
+## Retained bank and native restart
+
+- ADSI restarted the bank DB, Redis, API/TLS and its application with their
+  volumes retained. Gateway and ADSI DB were unchanged. Actual before/after
+  ledger and request rows matched; CA-verified TLS and application readiness
+  passed. Its report SHA-256 is
+  `8b009b54fa3653be145b347c4a97c300b38c99449d4df1add318e03f91e7c33d`.
+- Root executed `run-bank-restart-readonly.py --name coinline-emu-bank-restart-1604`
+  through MSYS2 with source904ad4ac and the same qualified Linux image.
+  Preparation tuple SHA-256 is
+  `5abe071539a77241026d850200731ae9d6499e9ed7062f81c4e121c323850a2d`.
+  The input was the actual prior post-transfer state, including battery
+  `82c1ef3fabea7c2347a04063bc94a34050528573c5e7e2e04f64fc73ea794136`,
+  rather than the earlier initial state. No Send action was present.
+- Native launch16:04:07.408725UTC and container cleanup16:06:03.856950UTC
+  were recorded. Container/controller exited zero. Direct after-SQL and
+  actual operation audit matched the posted ledger. All quiet holds were
+  explicitly released. No emulator remained running.
+- Root reviewed native member menu, balance17.50, activity1/3 with the new
+  transfer and final service-ready idle graphic. The run completed10 valid
+  frames/1123 bytes with10 genuine D1s, zero framing or active-signal errors,
+  a clean worker stop, remote BYE and on-hook at100.00 percent over115
+  emulated seconds. Summary is
+  `build-auth-runs/coinline-emu-bank-restart-1604/native-bank-restart-summary.json`,
+  SHA-256 `8e3712f1116d72929d1a2000b2f2bcd15e58e0fa2828f77708486d6865db9eab`.
+  No physical-terminal or dedicated RDR-trace claim is made.
+- The exact compiled native descriptors resolved the missing visual-table
+  geometry: MT85 and MT86 are8001 bytes each in this program. Both immutable
+  baseline records were initialized and matched stored CRCs. Separate export
+  `retained-visual-records-v3/handoff.json` has SHA-256
+  `18587212e4705cc297d852216ba516cff61a9d2fceff11d5cfa8b3e61f25e662`.
+  Backend has both files; no original bytes, table assignments or terminal
+  state were changed by extraction. Cold INSTALL remains a separate gate.

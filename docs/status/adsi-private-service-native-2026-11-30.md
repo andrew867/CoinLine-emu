@@ -72,8 +72,19 @@ posting and final idle snapshots were reviewed. No dedicated guest RDR trace
 was enabled in this run. Summary SHA-256:
 `ef59ad28a3cc54b3a50e6ba3b941fc9f05d24ee6f662dc592b36a389fc8a665d`.
 
-This qualifies the admitted-alias native two-call workflow on that exact
-candidate. Retained restart, genuine final route assignment and NCC delivery,
-charged native settlement, ordinary Windows package GUI/audio and final Demo
-acceptance remain open. The earlier failures remain preserved separately;
-service deadlines were unchanged.
+The bank DB, Redis, API/TLS and ADSI application were then restarted with
+their volumes retained. Gateway and ADSI DB were unchanged. A fresh native
+warm start used the actual post-transfer emulator state. Its read-only
+login/balance/history call displayed the retained balance and new activity,
+completed 10 valid frames containing 1,123 bytes with 10 genuine D1s and no
+framing, active-signal or worker errors, then cleared and returned on-hook.
+Final speed was 100.00 percent over 115 emulated seconds. Actual before/after
+ledger and request rows were unchanged; no new transfer was submitted.
+Restart summary SHA-256:
+`8e3712f1116d72929d1a2000b2f2bcd15e58e0fa2828f77708486d6865db9eab`.
+
+This qualifies the admitted-alias native two-call and scoped retained-restart
+workflows on that exact candidate. Genuine final route assignment and NCC
+delivery, charged native settlement, ordinary Windows package GUI/audio and
+final Demo acceptance remain open. Earlier failures remain preserved
+separately; service deadlines were unchanged.
