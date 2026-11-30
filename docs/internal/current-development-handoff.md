@@ -21,7 +21,14 @@ native warm read-only call. Genuine selected-MT92 NCC delivery and all three
 final bank aliases subsequently passed from the downloaded state; the first
 read balance/history and all three cleared in one running emulator process.
 See `native-final-bank-aliases-2026-11-30.md` under `docs/status/` and the
-ledger for exact tuples. Paid/adjacent controls remain the next native gate.
+ledger for exact tuples. The ordinary paid boundary subsequently passed;
+the adjacent-control matrix remains partial as documented. The payment
+configuration then passed ordinary selected MT26/MT92 delivery, application
+acknowledgement and all 36 saved record/CRC comparisons, with only those two
+records changed. Capture stayed off. Positive native MT53, actual retry and
+single-capture settlement are the next shared gate; the stopped calendar and
+counter must not be used as a future call identity. See
+`native-payment-config-2026-11-30.md` under `docs/status/`.
 This ordering does not close or remove the DLA recovery, alternate
 INSTALL, charged settlement or regional requirements below.
 

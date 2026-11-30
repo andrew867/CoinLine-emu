@@ -17,6 +17,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
 | PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
+| PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off; charged workflow remains open |
 | External card-profile seam | Implemented, native payment pending | Versioned program/fixture SHA binding and external reader selection pass launcher preflight and regressions. Backend instrument/provider and actual charged reader workflow remain required; classification metadata is not a track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
@@ -633,3 +634,30 @@ does not close it. The separate Digest worktree consumes the same correction.
   separately identified card-capable reserved row plus the existing rated-CDR
   option, normal NCC delivery, and checked isolated merchant readiness.
   No paid call or new assignment is inferred from the authored drafts.
+
+## Selected payment configuration, native result
+
+- Run `coinline-emu-payment-ncc-1840` launched at 18:40:10.869960 UTC and
+  completed owned cleanup at 18:43:36.880477 UTC. Both service owners were
+  explicitly released. Source `f8ab714a` and backend `14a2cef2` stayed pinned.
+- The original two-record batch completed with MT14[26,92], terminal clear
+  and peer EOF. The emulator owner reviewed Completed: 02 and the final idle
+  screen. All 36 saved bodies/CRCs passed, with only the declared MT26/MT92
+  changes and unchanged program/EEPROM. Average speed was 100.00 percent over
+  203 emulated seconds; exit was zero.
+- Summary `build-auth-runs/coinline-emu-payment-ncc-1840/native-payment-config-summary.json`
+  has SHA-256 `19de3713da8e58414799d6a64a100aa534f6735373f85efb1e0798fd1720ac31`.
+  See `docs/status/native-payment-config-2026-11-30.md` for installed identities
+  and the separate host/configuration receipts. The earlier `1833` attempt
+  reached Start but no Start input was sent before its bound; it remains
+  incomplete with all 36 records unchanged.
+- Poststate battery SHA is
+  `75ae28fe7f0762e95db6f91c71efc738718db5878c4f6f759aee1ea4703c6c66`.
+  Saved counter is 18 and binary calendar is [126,11,30,18,43,35]. These are
+  shutdown observations, not a future authorization ID or proof of a future
+  call clock. Natural rating MT36/MT20 and actual CDR start must establish
+  same-run freshness during PAY-01. No clock offset or record patch is allowed.
+- Authorization was on and capture off. No swipe or voice call occurred.
+  The next phase requires the backend's separate checked payment receipt and
+  explicit arming contracts bound to the actual authorization, followed by one
+  charged call, real positive MT53 retry and independent single-capture proof.
