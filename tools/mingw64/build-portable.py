@@ -155,6 +155,7 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "adsi-routes.example.ini": PORTABLE / "adsi-routes.example.ini",
         "app/launch.py": PORTABLE / "launch.py",
         "app/hardware.py": PORTABLE / "hardware.py",
+        "app/card_profile.py": PORTABLE / "card_profile.py",
         "app/central_office.py": ROOT / "tools/line-jack/central_office.py",
         "app/sip_media.py": ROOT / "tools/line-jack/sip_media.py",
         "app/lab_purse.py": ROOT / "tools/lab_purse.py",

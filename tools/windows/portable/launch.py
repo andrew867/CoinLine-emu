@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, select_hardware
+from card_profile import load_card_profile
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -200,6 +201,35 @@ def extra_card_environment(cards, mag_card, smart_card):
             selected.add(path)
             result[f"{variable}_{slot}"] = str(path)
     return result
+
+
+def selected_card_fixtures(args, cards, hardware_env):
+    profile_path = getattr(args, "card_profile", None) or cards.get("external_profile", "").strip()
+    selected, identity = {}, None
+    if profile_path:
+        if args.mag_card or args.smart_card:
+            raise ValueError("Use external card profile or individual card overrides, not both.")
+        if "COINLINE_FIRMWARE_FLASH0" in hardware_env:
+            image = (Path(hardware_env["COINLINE_FIRMWARE_FLASH0"]).read_bytes()
+                     + Path(hardware_env["COINLINE_FIRMWARE_FLASH1"]).read_bytes())
+        else:
+            image = Path(hardware_env["COINLINE_FIRMWARE"]).read_bytes().ljust(1048576, b"\xff")
+        selected, identity = load_card_profile(ROOT / profile_path, hashlib.sha256(image).hexdigest())
+        cards = {key: value for key, value in cards.items()
+                 if not any(key.startswith(prefix) for prefix, variable in
+                            (("mag_fixture", "COINLINE_MAG_CARD"), ("smart_fixture", "COINLINE_SMART_CARD"))
+                            if variable in selected)}
+    mag = Path(selected.get("COINLINE_MAG_CARD") or
+               ROOT / (args.mag_card or cards.get("mag_fixture", "").strip() or "fixtures/cards/magcard-valid.json"))
+    smart = Path(selected.get("COINLINE_SMART_CARD") or customer_fixture_path(args, cards, hardware_env))
+    if not mag.is_file() or not smart.is_file():
+        raise ValueError("The selected local card fixture file is missing.")
+    extra = extra_card_environment(cards, mag, smart)
+    for variable in ("COINLINE_MAG_CARD", "COINLINE_SMART_CARD"):
+        if variable in selected:
+            extra = {key: value for key, value in extra.items() if not key.startswith(variable + "_")}
+    extra.update(selected)
+    return mag, smart, extra, identity
 
 
 def module_fixture_environment(args, cards, motherboard):
@@ -419,11 +449,7 @@ def run(args, config, hardware):
     if not use_sip and (not digits or any(digit not in "0123456789*#" for digit in digits)):
         raise ValueError("Set valid outbound_digits for the local CO under [line] in coinline.ini.")
     cards = config["cards"]
-    mag_card = ROOT / (args.mag_card or cards.get("mag_fixture", "").strip() or "fixtures/cards/magcard-valid.json")
-    smart_card = customer_fixture_path(args, cards, hardware_env)
-    if not mag_card.is_file() or not smart_card.is_file():
-        raise ValueError("The selected local card fixture file is missing.")
-    extra_cards = extra_card_environment(cards, mag_card, smart_card)
+    mag_card, smart_card, extra_cards, card_identity = selected_card_fixtures(args, cards, hardware_env)
     module_env = module_fixture_environment(args, cards, hardware_env["COINLINE_MOTHERBOARD"])
     data_jack_env = data_jack_environment(args, config["hardware"], hardware_env["COINLINE_MOTHERBOARD"])
     local_voice = adsi_route_settings(args, config)
@@ -438,6 +464,8 @@ def run(args, config, hardware):
     run_dir = state / "logs" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     for path in (run_dir, state / "nvram", state / "cfg"):
         path.mkdir(parents=True, exist_ok=True)
+    if card_identity:
+        (run_dir / "card-profile.json").write_text(json.dumps(card_identity, indent=2), encoding="utf-8")
     board = coin_profile_board(hardware_env["COINLINE_BOARD"], calibration,
                                run_dir / "coin-validator-board.json")
 
@@ -539,6 +567,7 @@ def main():
     parser.add_argument("--rompath", type=Path, help="directory containing cl_millennium/ Voiceware images")
     parser.add_argument("--mag-card", type=Path, help="local synthetic magnetic-stripe fixture")
     parser.add_argument("--smart-card", type=Path, help="local synthetic contact-card fixture")
+    parser.add_argument("--card-profile", type=Path, help="versioned external fixture manifest bound to the selected program")
     for slot in range(3):
         parser.add_argument(f"--sam-slot{slot}", type=Path, help=f"generic read-only contact fixture for internal position {slot}")
     parser.add_argument("--adsi", action="store_true", help="enable the exact local InfoLine voice route")

@@ -17,7 +17,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
 | PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
-| External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
+| External card-profile seam | Implemented, native payment pending | Versioned program/fixture SHA binding and external reader selection pass launcher preflight and regressions. Backend instrument/provider and actual charged reader workflow remain required; classification metadata is not a track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Two-call, restart and final-alias slices verified | Source `904ad4ac` completed login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call. Retained bank-stack/app and native warm restart passed read-only acceptance; final aliases subsequently passed from the NCC-installed state |
 | Final banking alias | Three native aliases verified | All three intended aliases reached authenticated SIP and real card prompts in one emulator PID. First call also read balance/history; all three cleared to idle. Independent wire confirms 14 frames and actual D1s; paid and adjacent controls remain separate |
@@ -572,3 +572,38 @@ does not close it. The separate Digest worktree consumes the same correction.
   The ordinary payment boundary passed; the initial expected control matrix
   did not. PAY-01 charged settlement is the next shared native gate and needs
   the backend's concrete versioned instrument/profile/provider contract.
+
+## Existing card fixture and rated-CDR preparation
+
+- The unchanged synthetic magnetic fixture is privately exported under
+  `build-auth-inputs/paid-card-fixture-v1/`. Exact fixture SHA is
+  `a001ce037146adbcdd84c8948e92c513149f1cef947423e57c22bec0a0fc8e69`;
+  handoff SHA is
+  `372423e25ea2b42472653e8cc7fa7a80553becf22719b720e4d0876cd2cf304d`.
+  This preserves existing reader encoding and makes no new payment claim.
+- Matching native consumer and retained MT26 inspection found the rated
+  credit-card CDR option disabled: offset 8 is 0x0f, option mask 0x40.
+  The option gates native rate/authorization coordination and current-period
+  charge accumulation on established magnetic-call termination. MT53 copies
+  the actual accumulator. Waiting longer without this supported option is
+  not a general remedy for an MT2-only zero-charge result.
+  Source/config audit SHA is
+  `c805def453e19840efce5226350050a9acf4c5f8295cfc1bfa413992c8715188`,
+  `build-auth-runs/native-card-rating-source-audit-v1.json`.
+  Backend owns the separate product-authored MT26 candidate and normal NCC;
+  no terminal state or CDR amount is patched.
+- External profile v1 binds explicit unchanged fixture files to the selected
+  mapped program SHA and feeds the existing magnetic/contact device inputs.
+  Package and native acceptance launchers share the loader. Classification
+  metadata cannot replace the manifest and no payload encoder was added.
+- Targeted regressions passed 28 tests. Full fixture suite passed 106 with
+  the existing POSIX-only SIGTERM case skipped on Windows; its separate
+  Ubuntu real-socket result remains preserved. Actual Ubuntu package launcher
+  preflight accepted the matching external profile and rejected a wrong
+  program binding, exits 0/1. Preflight report SHA is
+  `72c0c01a07e74b74a8a441cb70488802566b07df9921f2f9047d97e13be94bf4`,
+  `build-auth-runs/external-card-profile-preflight-v1/report.json`.
+- Current private manifest SHA is
+  `5f84ca8afe4289777340e6efe7142ba187e76df86700353149135277f913f493`.
+  Native reader/auth/rate/answer/positive-MT53/capture and reconnect remain
+  open until the checked isolated backend/instrument candidate is ready.
