@@ -32,9 +32,20 @@ The installed user-inactivity setting is 3,000 ticks of 10 milliseconds,
 or 30 seconds. Source inspection identifies the ordinary inactivity path as
 one possible cause of the observed screen. Host quote generation and command
 append timestamps cannot establish when the guest armed or expired its timer.
-A bounded cardless control will observe the native timer and hang-up state
-through natural expiry. It preserves the configured deadline and performs no
-card presentation or financial operation.
+A bounded cardless control subsequently observed the positive rate being
+stored, the inactivity state becoming ready at native calendar time 20:07:28,
+and the hang-up state becoming active at 20:07:58. The user-interface task had
+timer-four expiry set at that transition. The emulator owner reviewed both the
+payment screen and resulting restart screen, then the normal idle screen.
+The control preserved the configured deadline and performed no card
+presentation or financial operation. It ended normally at 20:08:35.803511 UTC,
+with all 36 installed records still matching.
+
+This establishes the ordinary timeout path in the diagnostic control. The
+earlier card attempt did not record these predicates, so its exact cause
+remains a retrospective hypothesis. The next controller must admit card input
+from a new quote and actual native payment UI without a manual review pause,
+while retaining the configured deadline and recording the admission evidence.
 
 Positive native MT53 reporting, genuine upload reconnect and receipt handling,
 uncertain provider response recovery, and exactly one matching bank capture

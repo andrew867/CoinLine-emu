@@ -53,6 +53,20 @@ ADSI agents supply their own service changes and evidence.
   `build/dist/` directory with sidecars and `latest-candidates.json`. They are
   unpublished candidates, with new executable/worker identities that have not
   passed the ordinary Windows GUI and audio gate.
+- The cardless timer control ended normally at 20:08:35.803511 UTC.
+  `build-auth-runs/coinline-emu-payment-timeout-control-2006/native-payment-timeout-control-summary.json`
+  has SHA-256 `442f92155ca3f1aefd858d7222141652977fc56fcc8a87663eedc5f3200c1134`.
+  Read-only observations show rate storage at frame 4627, inactivity ready at
+  frame 4647 and active at frame 6449, with user-interface timer-four expiry
+  set. Native calendar advanced from 20:07:28 to 20:07:58. No card was presented.
+  This proves the control path, without retroactively establishing the exact
+  earlier failure predicate.
+- That control's `config-after.json` has SHA-256
+  `4e181da21bed48d057b7070110c0bd207fedf45a4dcd266ae0117ba28a0a68cc`;
+  all 36 records and CRCs match. The new battery identity is
+  `0fd5077fd3ab5d4f3a9c09e06f358c449ae7c39541aeff348ace480c608c9ec1`.
+  Counter 23 and calendar 20:08:32 are shutdown snapshots only. Preserve this
+  advanced state for the next separately frozen qualification.
 
 ## Reproduction inputs and rejected runs
 
