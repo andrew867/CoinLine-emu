@@ -182,6 +182,7 @@ local function cabinet(open)
 end
 
 local function execute(line)
+    line = line:gsub("\r$", "")
     local action, arg = line:match("^(%S+)%s*(.*)$")
     if not action or action:sub(1, 1) == ";" then return end
     if action == "keyseq" then
