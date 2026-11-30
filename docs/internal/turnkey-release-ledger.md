@@ -161,6 +161,14 @@ ADSI agents supply their own service changes and evidence.
 - Runtime `7ec593a3`, image `2842b495...`, remains the current executable
   candidate. All platform package jobs in workflow `46490585857` passed after
   the hosted macOS runner retry; publication was skipped.
+- The matching macOS arm64 archive was subsequently downloaded and checked:
+  16,124,853 bytes, SHA-256
+  `8137a77e124d036624af765cd871077a375057644c691923b3cf170d4f1a0a07`.
+  All64 manifest entries and packaged launcher/profile modules match. Both
+  native binaries identify as arm64 Mach-O. Integrity report
+  `build-auth-runs/ci-7ec-macos-integrity/report.json` has SHA-256
+  `b828883797bd4ca359cd2b8bb81de3fc6bd8a94282e6ec4b778c9fc0ac31b7c2`.
+  No native macOS process, GUI or audio was exercised.
 - `build-auth-runs/coinline-emu-native-payment-1945/native-post-card-failure-summary.json`,
   SHA-256 `08e52887706798c077d152c2803b9ed5b9362c522a16a84ce61613121f83eeb4`,
   records the failed dial-then-card run and explicit cleanup at

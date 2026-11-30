@@ -81,7 +81,11 @@ workflow executed the matching Linux candidate, image `2842b495...`, rather
 than these Windows executables. The Windows ordinary launcher/window/audio
 gate remains open. The private archive has authorized program and voice
 inputs but no service credentials or final qualified initial state. All
-platform package jobs passed; macOS artifact inspection remains pending.
+platform package jobs passed. The macOS arm64 candidate also passed its
+sidecar checksum and all64 manifest entries, with both executables identified
+as arm64 Mach-O. Report `build-auth-runs/ci-7ec-macos-integrity/report.json`
+has SHA-256 `b828883797bd4ca359cd2b8bb81de3fc6bd8a94282e6ec4b778c9fc0ac31b7c2`.
+This is archive/architecture evidence, not native macOS execution or audio.
 These candidates are unpublished and do not replace `v0.1.0`. Approved
 immutable acquisition of the complete Demo input set also remains open.
 
