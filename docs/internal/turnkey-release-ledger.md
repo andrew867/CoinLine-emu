@@ -15,7 +15,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 genuine acknowledgements and News, Back, Exit | Single-dialogue verified | Five D1 responses and selections 1, 0, 0; native welcome, News, Back and idle reviewed. All 11,088 visible PNG dots match bus-observed display memory; the partial-text concern was a visual reading error |
 | P2 repeated reliability | Controlled native gate verified | `owner-quiet-series1307` completed ten uninterrupted isolated calls, exact guest reads, remote clear and on-hook; independent wire confirms all 50 frames/D1s. Same-instance package continuity remains open |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
-| P3 paid-call boundary | Native control pending | Backend supplied an unchanged exact coin-payment rule and actual host quote; native payment prompt/no voice outpulse remains to be tested after selected MT92 delivery |
+| P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
 | PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
@@ -542,3 +542,33 @@ does not close it. The separate Digest worktree consumes the same correction.
 - Next prepared gate is ordinary paid and adjacent controls without payment,
   using the actual post-alias state. Charged settlement and package/release
   gates stay open. Native Linux headless evidence does not close GUI/audio.
+
+## Native paid and adjacent controls, partial matrix
+
+- `run-paid-controls.py --name coinline-emu-native-paid-controls-1726` ran
+  through MSYS2 from the actual post-alias state, runtime `904ad4ac`, tool
+  `992178c7`, fixed backend `01ad8b27`, prepared tuple
+  `8517b37bfe1519169b517d33968aa43a07f4bc8a71579414f951270ed5f245f5`.
+  Actual launch was 17:26:48.624075 UTC, cleanup 17:29:59.266208 UTC,
+  controller/container zero. Both owners explicitly received quiet release.
+- Native speed was 100.00 percent over 187 emulated seconds. The ordinary
+  paid input first requested a card or rating, then displayed a USD0.03
+  deposit. Actual NCC request omitted the entered leading national digit;
+  backend independently confirmed Allowed/0.03 for those transmitted digits.
+  Its earlier 0.05 static API quote used different, leading-digit input.
+- Physical line outpulses by the four calls were NCC-loopback, empty, empty,
+  NCC-loopback. No target voice digits, SIP dialog or payment input occurred.
+  All 20 installed reference bodies and CRCs remained unchanged, including
+  the downloaded MT92 target. All four hangups returned to idle graphics.
+- First adjacent control displayed No access. Short adjacent displayed an
+  incomplete-number/correction prompt and later requested hangup. It is not
+  an explicit denial pass. Long adjacent reached rating then Can't Rate Call;
+  actual host normalized lookup was DeniedUnknownPrefix. It is not a paid pass.
+  Backend is reconciling its existing national-prefix restoration selection,
+  currently false. No rule, tariff or terminal state was changed for equality.
+- Reviewed summary is
+  `build-auth-runs/coinline-emu-native-paid-controls-1726/native-paid-controls-summary.json`,
+  SHA-256 `7e6943d3c7382fbf5edc3d454f10bd2598ac8a42b292486e13dff513726dce6f`.
+  The ordinary payment boundary passed; the initial expected control matrix
+  did not. PAY-01 charged settlement is the next shared native gate and needs
+  the backend's concrete versioned instrument/profile/provider contract.
