@@ -117,6 +117,18 @@ equipment monitor and documented relay output combinations, not analogue
 connection or a modem handshake. The line-jack probe checks initial native
 loopback control signaling independently of the CO service.
 
+## Forwarding a separate lab namespace
+
+`loopback_tcp_forward.py` is qualification tooling for a supported POSIX
+namespace. Its `--session-timeout` limits the entire connection, including
+periods with active data; the default is 300 seconds. Set an explicit finite
+budget that covers the planned full transfer and fits inside the declared
+owner-run bound. A large INSTALL can exceed the default while making valid
+progress. The helper's limit does not change terminal or server reply timers.
+Keep timeout receipts, partial byte counts and hashes when a connection ends.
+Stop the emulator before terminating the owned forwarder so the normal close
+and the helper's final receipt are preserved.
+
 ## Batch execution
 
 From `coinline-emu`, use Python 3.11 or newer in MSYS2 MINGW64 on Windows. On Linux or macOS, use the native Python and MAME build.

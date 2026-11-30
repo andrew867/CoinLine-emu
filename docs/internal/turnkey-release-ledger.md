@@ -87,6 +87,37 @@ ADSI agents supply their own service changes and evidence.
   Both holds were explicitly released. The next full blank-state run retains
   the confirmed hash action and the read-only predicates; no timeout change
   or state substitution is needed. This entry control does not close INSTALL.
+- Full fresh-state run `coinline-emu-cold-install-2124` started at
+  21:24:21.462725302 UTC and passed native CO and answer detection with
+  status00. Its identity fields were entered separately from reviewed prompts.
+  Physical NCC Start was appended at 21:29:24.827029 UTC. The actual host
+  session selected all35 published records under reason0x86, with no partial
+  schedule or code job. Sixteen distinct MT14s matched sixteen completed items.
+- The namespace relay hit its default 300-second total connection limit,
+  recording start21:29:28.451599 and TimeoutError end21:34:28.441674 UTC,
+  31,223 host bytes and1,064 terminal bytes, with neither EOF observed.
+  Host failure followed at21:34:28.456813 UTC, missing the MT131 fragment
+  link ACK. No native MT131 application rejection was observed. The terminal
+  displayed Failed24; cleanup at21:36:58.937379 UTC exited zero and both
+  support holds were released. Payloads and protocol deadlines were unchanged.
+- Primary `build-auth-runs/coinline-emu-cold-install-2124/cold-install-relay-failure-summary-v1.json`
+  has SHA-256 `3de6de12a5a41e8cde7f424e141e0505fc2ce31117ceb22be7f9f99e0736ce0c`.
+  Actual `forward.jsonl` SHA-256 is
+  `7797f0e607376870ad06fa0efe708369bc15e621d0a99de10d91e61ad73e0272`.
+  Backend host receiptv2 SHA-256 is
+  `d119d55367390d8ead78bc02b242534aef13ec8f277c65b5543ef54ac6730d67`.
+  Partial record audit `451299ecee2eafb4338b941c1efe058e827bce066e6a2b23b17a70df075a84ed`
+  finds29 matching expected bodies/CRCs, including native defaults; only the
+  sixteen application-ACKed types are claimed delivered.
+- The relay's existing explicit session-budget option is the required harness
+  correction. Four socket cases pass on POSIX with no skips, report
+  `build-auth-runs/forward-session-budget-regression-v2/report.json`, SHA-256
+  `016d40a7fda3d9fe1c3d4dd105364ed50392a3c87077b6c05a132c79936e201c`.
+  The original bind-mounted POSIX run failed its larger-budget timing case and
+  remains retained as `dcf3615b6f0b7fa3f9c0eb662e46e274ad9a15c97cbeba5b42cf1863512c2348`.
+  Passing tests used byte-identical private POSIX copies; no assertion or
+  payload changed. The corrected full bench declares separate relay1800,
+  native1800 and controller1850-second bounds. It is not yet native-qualified.
 
 ## Current payment qualification
 
