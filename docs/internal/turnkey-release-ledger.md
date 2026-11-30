@@ -18,6 +18,8 @@ ADSI agents supply their own service changes and evidence.
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
+| Authenticated native banking | Partial functional observations | PR45 supports private Digest with the native worker; native card prompt, login, balance/history and Cancel observed. Full member run was 95.33 percent and continuation cleared before confirmation. No new posting; normal-speed confirmation, same-instance/restart remain open |
+| Final banking alias | Backend dependency | Retained tables denied intended bank alias. An existing admitted alias was used only for a labelled diagnostic; genuine final NCC assignment/delivery remains required |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42 and PR43 exist; P2 changes require verified milestone commits and their own PR |
@@ -237,3 +239,34 @@ fixes the failure. Two sequential real SIP calls on one jack now start their
 own actual native worker, deliver PCM, clear and stop each helper with exit
 zero. The ordinary package GUI gate remains pending; this component result
 does not close it. The separate Digest worktree consumes the same correction.
+
+## Private admission and native bank continuation
+
+- PR45 is based on PR44, in the separate `coinline-emu-private-auth` worktree.
+  Source `a4d0c210` includes optional username/secret-environment references,
+  bounded Digest retry, exact existing media restrictions, the current-owner
+  fix and CRLF physical-input parsing. The merged 38 line-jack tests and 15
+  portable-profile tests passed with the actual worker.
+- The admitted-alias native prompt at `bank-permitted-prompt/20261130T144501.827457Z`
+  consumed 149 guest bytes, issued two D1s and ended on-hook at 100.00 percent.
+  Its summary SHA-256 is `489e652ede32558a27a14fade603cb622eb2cc8a77cccf11b6fdd5657c05cf6e`.
+- Member run `bank-native-session/20261130T144936.026587Z` observed native login,
+  balance/history and Cancel. Independent SQL showed no posting before or
+  after the failed confirmation continuation. The actual posting snapshot
+  says `Please hang up`. Final speed is 95.33 percent, not 100.00 percent;
+  the initial internal handoff's carried-forward figure was corrected to
+  every owner. The summary SHA-256 is
+  `26127461aa0bbda039fbccc8a3053cdf1be2581ab770a4b452f256b854ab9066`.
+- At 14:56:47 UTC the owned container was verified exited with code zero;
+  helper exit zero and final on-hook were recorded. All host-heavy holds
+  were explicitly released. No second native call or restart was performed.
+- Root directly verified the ADSI owner's existing read-only SQL witness
+  command at database 14:59:27 UTC. Next cancellation checks can run inside
+  the bench instead of waiting for a chat round trip. This does not extend
+  the application's existing deadlines or authorize a blind transfer retry.
+- Remaining investigation: correlate actual source teardown with native
+  input timestamps, then qualify normal-speed operation. The harness polls
+  its command file at EOF on the Windows bind mount; compare with native
+  Linux storage before assigning filesystem overhead as a cause. This is a
+  hypothesis, not an established defect. Backend heavy jobs are now released;
+  request a new bounded quiet window before further native timing runs.
