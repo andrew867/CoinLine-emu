@@ -71,14 +71,24 @@ class OutboundRoutingTest(unittest.TestCase):
                 worker.stop()
 
         command = launch.call_args.args[0]
-        self.assertEqual(command[:3], [str(executable), "--peer", "127.0.0.1"])
-        self.assertIn("--shared-sockets", command)
-        self.assertIn("--trace", command)
+        expected = [str(executable), "--peer", "127.0.0.1", "--port", "19000", "--trace"]
+        setup = []
+        if office.os.name == "nt":
+            expected.append("--shared-sockets")
+            setup = ["R7274702d7368617265\n", "S6a61636b2d7368617265\n"]
+            rtp.share.assert_called_once_with(1234)
+            raw.share.assert_called_once_with(1234)
+            self.assertNotIn("pass_fds", launch.call_args.kwargs)
+        else:
+            expected[1:1] = ["--rtp-socket", "12", "--jack-socket", "34"]
+            self.assertEqual(launch.call_args.kwargs["pass_fds"], (12, 34))
+            rtp.share.assert_not_called()
+            raw.share.assert_not_called()
+            self.assertEqual(rtp.set_inheritable.call_args_list, [unittest.mock.call(True), unittest.mock.call(False)])
+            self.assertEqual(raw.set_inheritable.call_args_list, [unittest.mock.call(True), unittest.mock.call(False)])
+        self.assertEqual(command, expected)
         self.assertNotIn("creationflags", launch.call_args.kwargs)
-        self.assertEqual(process.stdin.lines, ["R7274702d7368617265\n", "S6a61636b2d7368617265\n",
-                                               "J42310a\n", "M01000200\n", "DA\n", "Q\n"])
-        rtp.share.assert_called_once_with(1234)
-        raw.share.assert_called_once_with(1234)
+        self.assertEqual(process.stdin.lines, setup + ["J42310a\n", "M01000200\n", "DA\n", "Q\n"])
         jack.sendall(b"C1\n")
         raw.sendall.assert_called_once_with(b"C1\n")
 
