@@ -122,7 +122,10 @@ INVITE Digest challenges. These are distinct paths with distinct current
 media qualification.
 
 The standard external banking service requires authenticated SIP admission
-and a separate application card/PIN gate. Its authenticated native media path
-remains an open integration requirement. Neither a successful REGISTER nor a
-standalone SIP test qualifies native terminal navigation or banking. Preserve
-the gateway admission policy when selecting and testing that path.
+and a separate application card/PIN gate. The [native banking status](status/adsi-private-service-native-2026-11-30.md)
+records the admitted-alias two-call and retained-restart qualification.
+[Selected MT92 delivery](status/native-selected-route-download-2026-11-30.md)
+is qualified separately; intended-alias calls and final package acceptance
+remain open. Neither a successful REGISTER nor a standalone SIP test
+qualifies native terminal navigation or banking. Preserve the gateway
+admission policy when selecting and testing that path.

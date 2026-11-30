@@ -20,7 +20,7 @@ ADSI agents supply their own service changes and evidence.
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
 | Authenticated native banking | Admitted-alias two-call and restart gates verified | Source `904ad4ac` completed native login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call at 100.00 percent. Retained bank-stack/app and native warm restart passed a read-only call at 100.00 percent; final alias remains open |
-| Final banking alias | Backend fix in progress | Native maintenance MT44 reached the matching terminal, but the host skipped the queued selected schedule and began a full batch. Backend owns the isolated API/TCP regression and fix before another native run |
+| Final banking alias | Native delivery verified, calls pending | Fixed host selected the original MT92-only batch; native MT14, persisted target SHA/CRC, unchanged other 19 records and normal idle passed. Intended alias and paid-control calls are next |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
 | Focused commits and PRs | In progress | PR42/43 retain their scoped evidence changes; PR44 contains native media continuity, PR45 contains optional private admission and its native bank evidence |
@@ -445,3 +445,73 @@ does not close it. The separate Digest worktree consumes the same correction.
   active. Continue only after checked isolated host readiness, a new exact
   image/batch tuple, and a newly acknowledged quiet window. Final acceptance
   still needs actual dispatch/MT14, persisted CRC/hash and route/payment results.
+
+## Fixed selected MT92 delivery, qualified
+
+- Backend source `01ad8b27d152e77c21104e3d6d01f5b522cdffaa`, image
+  `3d6d0f40114fc5cb113c22eaaa2f4f98c8bba88ae479380e18ff2cff9799c57b`,
+  passed its real PostgreSQL/API/TCP regression and verified restore before
+  API-only replacement. Original selected and failed batches stayed preserved.
+  The emulator owner independently inspected the running image and network
+  alias before freezing tuple
+  `77b143dbebae19f3733f60bd1034ba86d2d12c08ac6ce312f0b51bf2381b8ba0`.
+- `run-native-ncc-v3.py --name coinline-emu-native-ncc-fixed-1649` executed
+  through MSYS2. Runtime image/source `904ad4ac` and the public forwarding
+  tool's source `992178c7` are explicitly distinct. Both owners acknowledged
+  the fresh quiet window. Physical maintenance entry reached the reviewed
+  Start prompt on the first sequence; Start was appended once at
+  16:50:59.222981 UTC. There was no callback-reason workaround or table patch.
+- Host observed normal MT44 reason 129/0x81, then only MT14[92], completion of
+  the original selected batch and terminal clear/peer EOF. Its bounded receipt
+  `output/seed-contract-release-handoff/native-route-qual/fixed-selected-dialogue.json`
+  has SHA-256 `3bcdbd75fea522f10820835ae46e69c5cfce0f4e63c07a2b5ecff01597adc22f`.
+- Native saved MT92 matches target
+  `9fccd6a278661c701ca225e161b552a360c81083d01e0d319ce8fd7e6bf8e949`
+  with its independently recomputed stored CRC. The other 19 reference bodies
+  and CRCs remained unchanged. Program flash and EEPROM hashes also match
+  the input state. Updated battery is
+  `af196e0525983005d8d3c16dcd66a42d299d119631d289501bed5b40d0b1b233`.
+- The actual success display was `Completed:02`. The native success consumer
+  reports the configured terminal type in this position; stored type is 02.
+  Its failure display is a separate branch. Cabinet close returned the actual
+  VFD to `Please lift receiver` with its service-ready idle graphic.
+- One protocol-bearing forward connection carried 268 bytes to the host and
+  3315 to the terminal, ending with natural EOF in both directions. A later
+  connection after cabinet close carried zero bytes in either direction and
+  also reached EOF. Backend corroborated its unbound/null terminal and zero
+  frames; it was not a second download or a qualified reporting dialogue.
+- Native run reported 100.00 percent over 187 emulated seconds. Container and
+  controller exited zero at 16:53:13.802715 UTC, and all quiet holds were
+  explicitly released. No emulator is active.
+- Emulator-owner receipt:
+  `build-auth-runs/coinline-emu-native-ncc-fixed-1649/native-selected-mt92-summary.json`,
+  SHA-256 `3314af1852e1614bf4512ecec4804a8cc4c46494eb17747cdf841b425193a923`.
+  Preserve its `native-output/native/20261130T165003.896266Z/nvram` as the
+  actual downloaded input for the next alias and paid-control bench. No extra
+  download is needed. Cold INSTALL, charged settlement, DLA recovery, ordinary
+  package GUI/audio and final release remain open.
+
+## Forwarding tool and candidate artifacts
+
+- The tested POSIX loopback helper and its real-socket regressions are committed
+  in `992178c7`, under `tools/acceptance/loopback_tcp_forward.py`. The first
+  owned-shutdown control reproduced a deadlock. Canceling relays before waiting
+  for server closure fixed it within the unchanged three-second test bound.
+  Ubuntu passed both real-socket cases; Windows passed the portable duplex
+  case with the POSIX termination case explicitly skipped. Failed, invalid
+  MSYS-path and passed controls remain separate. This is qualification-only
+  repository tooling, not a packaged runtime entrypoint or native proof alone.
+- All jobs in Actions run 46458493740 passed at source
+  `04d847dec5eb1723f8c83308d8ad24d7b5650069`. Downloaded Windows/Linux/macOS
+  candidates and matching MAME source are under
+  `coinline-emu/build/dist/alpha-candidates/04d847de/ci` in the workspace.
+  Archive checksums and internal file manifests passed. Windows verified 180
+  entries, Linux 63 and macOS 62. These are unpublished candidates.
+- Candidate integrity reports under `build-auth-runs/` are
+  `ci-candidate-04-integrity.json` SHA8216eb7fe7151ee2f48a432708af05b366af99a5cac4f9f8d7516b6fc11f7ae6
+  and `ci-windows-04-integrity.json`
+  SHAb28a8e97e2c810e8232eca40b536a361eeb350aec4be181318c8a74038cd44bc.
+  Linux executable/worker/controller match the qualified native binaries byte
+  for byte. The remaining text differences from the locally built qualified
+  archive are CRLF/LF only, including separately checked XML artwork. This
+  comparison does not close ordinary default-launcher or GUI/audio acceptance.

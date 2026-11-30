@@ -28,7 +28,23 @@ Do not invent or blindly regenerate an operation identity on a timeout.
 Repeat in the same running terminal with retained state. Only after clearing
 the call may the service owner restart the relevant services for persistence
 checks. Record observed screens, genuine acknowledgements, release/on-hook
-and a successful later call. These requirements remain open until executed.
+and a successful later call.
+
+The cancellation witness must execute directly within the harness, followed
+by a live-call check before confirmation input. Do not wait for a chat reply
+while the application's existing menu timeout runs. A snapshot filename is
+only a phase marker; inspect the actual displayed content and correlate it
+with the independent ledger. If a call clears before confirmation, preserve
+the failure and reconcile the ledger before any later transfer attempt.
+
+Source `904ad4ac` passed the scoped admitted-alias two-call workflow and a
+read-only native warm call after retained bank-stack/application restart.
+The [dated native status](../docs/status/adsi-private-service-native-2026-11-30.md)
+records exact report hashes, native frame/acknowledgement counts, performance,
+screen review and the earlier failed continuation. These results establish
+that scoped route on the recorded candidate. The final assigned bank aliases
+must still arrive over genuine NCC, and ordinary package GUI/audio, charged
+settlement and the final released tuple retain their separate acceptance.
 
 The Demo browser/container acceptance is owned by Demo and remains separate
 from this product's native package qualification. Neither isolated fixtures
