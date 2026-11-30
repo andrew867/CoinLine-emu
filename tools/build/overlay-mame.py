@@ -9,6 +9,12 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def sync_file(source, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.is_file() or source.read_bytes() != target.read_bytes():
+        shutil.copyfile(source, target)
+
+
 def overlay(mame):
     if not (mame / "COPYING").is_file():
         raise ValueError("Use the MAME checkout identified by config/mame-pinned.ref.")
@@ -22,14 +28,12 @@ def overlay(mame):
     for source in sorted((ROOT / "src/mame/coinline").iterdir()):
         if source.suffix in (".cpp", ".h"):
             target = mame / source.relative_to(ROOT)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+            sync_file(source, target)
     for name in ("scripts/target/mame/coinline.lua", "src/mame/coinline.cpp", "src/mame/coinline.lst",
                  "src/devices/sound/upd7759_waveform.h"):
         target = mame / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / "mame-overlays" / name, target)
-    shutil.copyfile(ROOT / "src/mame/layout/millennium.lay", mame / "src/mame/layout/millennium.lay")
+        sync_file(ROOT / "mame-overlays" / name, target)
+    sync_file(ROOT / "src/mame/layout/millennium.lay", mame / "src/mame/layout/millennium.lay")
 
 
 if __name__ == "__main__":
