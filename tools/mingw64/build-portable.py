@@ -130,7 +130,7 @@ def build_media_worker(work, windows):
     command = [compiler, "-std=c++20", "-O2", "-pthread", str(source / "media_worker.cpp"),
                str(source / "rtp_playout.cpp"), "-o", str(target)]
     if windows:
-        command.append("-lws2_32")
+        command.extend(["-lws2_32", "-lavrt"])
     subprocess.run(command, check=True)
     return target
 

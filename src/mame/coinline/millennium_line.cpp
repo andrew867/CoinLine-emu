@@ -218,9 +218,9 @@ bool millennium_line_jack::take_incoming_pcm(std::int16_t &sample)
 {
 	std::lock_guard<std::mutex> lock(m_pcm_mu);
 	if (m_pcm_realtime && !m_pcm_primed) {
-		// Four 20 ms frames cover the measured transport gap plus a native
-		// execution slice without changing the analogue sample clock.
-		if (m_pcm_from_co.size() < 640U) return false;
+		// Three complete frames bound receive startup latency while keeping
+		// packet arrival separate from the native analogue sample clock.
+		if (m_pcm_from_co.size() < 480U) return false;
 		m_pcm_primed = true;
 		m_pcm_starved = 0;
 		m_pcm_max_arrival_gap_ms = 0;
@@ -234,7 +234,7 @@ bool millennium_line_jack::take_incoming_pcm(std::int16_t &sample)
 	}
 	if (m_pcm_from_co.empty()) {
 		// Packet delivery and the analogue clock can cross at a frame edge.
-		// Do not turn one late sample into another four-frame hold. A complete
+		// Do not turn one late sample into another full priming hold. A complete
 		// missing frame is a real stream interruption and must re-prime.
 		if (m_pcm_trace && m_pcm_realtime && m_pcm_primed && !m_pcm_starved) {
 			auto const now = host_millis();

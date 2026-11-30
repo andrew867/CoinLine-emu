@@ -189,10 +189,14 @@ def main():
         "display": args.display, "hardware": preset, "coin_validator": args.coin_validator,
         "controller_sha256": file_sha256(args.controller),
         "emulator_sha256": file_sha256(args.mame),
+        "host_priority": args.host_priority,
         "mag_card_sha256": hashlib.sha256(args.mag_card.read_bytes()).hexdigest(),
         "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}
     if args.media_worker:
         input_identity["media_worker_sha256"] = file_sha256(args.media_worker)
+    for name in ("settings", "actions"):
+        if path := getattr(args, name):
+            input_identity[name + "_sha256"] = file_sha256(path)
     if args.battery:
         input_identity["starting_state_sha256"] = {
             name: file_sha256(args.battery / "cl_millennium" / name)
@@ -346,9 +350,9 @@ def main():
         cmd.extend(["-autoframeskip", "-frameskip", str(max_skip)])
         if os.name == "nt":
             cmd.extend(["-resolution", "360x850"])
-    office = nullcontext() if args.external_co_port or (args.adsi_offline_pcm and not args.offline_co) else central_office(out, env, Path(sys.executable))
+    flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if os.name == "nt" and args.host_priority == "above-normal" else 0
+    office = nullcontext() if args.external_co_port or (args.adsi_offline_pcm and not args.offline_co) else central_office(out, env, Path(sys.executable), creationflags=flags)
     with (out / "mame.log").open("wb") as log, office:
-        flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if os.name == "nt" and args.host_priority == "above-normal" else 0
         result = subprocess.run(cmd, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
     print(f"Emulator exited with {result.returncode}", flush=True)
     return result.returncode

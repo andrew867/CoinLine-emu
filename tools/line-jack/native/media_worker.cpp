@@ -23,6 +23,7 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <avrt.h>
 using socket_handle = SOCKET;
 constexpr socket_handle invalid_socket_handle = INVALID_SOCKET;
 #else
@@ -42,6 +43,38 @@ using namespace coinline::line_jack;
 using clock_type = std::chrono::steady_clock;
 constexpr auto media_period = std::chrono::milliseconds(20);
 constexpr double pi = 3.14159265358979323846;
+
+class audio_scheduling_scope {
+public:
+	audio_scheduling_scope()
+	{
+#ifdef _WIN32
+		DWORD task_index = 0;
+		m_task = AvSetMmThreadCharacteristicsW(L"Audio", &task_index);
+#endif
+	}
+	~audio_scheduling_scope()
+	{
+#ifdef _WIN32
+		if (m_task)
+			AvRevertMmThreadCharacteristics(m_task);
+#endif
+	}
+	bool active() const noexcept
+	{
+#ifdef _WIN32
+		return m_task != nullptr;
+#else
+		return false;
+#endif
+	}
+	audio_scheduling_scope(audio_scheduling_scope const &) = delete;
+	audio_scheduling_scope &operator=(audio_scheduling_scope const &) = delete;
+private:
+#ifdef _WIN32
+	HANDLE m_task = nullptr;
+#endif
+};
 
 struct metrics {
 	std::uint64_t ingress_packets = 0;
@@ -264,11 +297,16 @@ public:
 
 	int run()
 	{
+		audio_scheduling_scope scheduling;
+#ifdef _WIN32
+		std::cout << "media worker Windows Audio scheduling=" << int(scheduling.active()) << '\n' << std::flush;
+#endif
 		if (!set_nonblocking(m_rtp)) {
 			std::cerr << "media worker could not set RTP socket nonblocking\n";
 			return 2;
 		}
 		m_input = std::thread([this] {
+			audio_scheduling_scope input_scheduling;
 			std::string line;
 			while (std::getline(std::cin, line)) {
 				m_commands.push(line);
@@ -407,6 +445,9 @@ private:
 
 	void queue_dtmf(char digit)
 	{
+		if (m_trace)
+			std::cout << "media worker DTMF command host_ms=" << host_millis()
+				<< " digit=" << digit << '\n' << std::flush;
 		std::string const keys[] = {"123A", "456B", "789C", "*0#D"};
 		int const lows[] = {697, 770, 852, 941};
 		int const highs[] = {1209, 1336, 1477, 1633};
@@ -476,6 +517,7 @@ private:
 		write_u32(packet.data() + 4, m_out_timestamp);
 		write_u32(packet.data() + 8, m_out_ssrc);
 		m_out_timestamp += pcm_frame_samples;
+		auto const tones_before = m_tones.size();
 		for (std::size_t index = 0; index < pcm_frame_samples; ++index) {
 			std::int16_t sample = 0;
 			if (!m_microphone.empty()) {
@@ -495,6 +537,10 @@ private:
 		sendto(m_rtp, packet.data(), packet.size(), 0,
 			reinterpret_cast<sockaddr const *>(&m_peer), sizeof(m_peer));
 #endif
+		if (m_trace && tones_before && tones_before % 960 == 0)
+			std::cout << "media worker DTMF RTP start host_ms=" << host_millis()
+				<< " seq=" << static_cast<std::uint16_t>(m_out_sequence - 1)
+				<< " timestamp=" << (m_out_timestamp - pcm_frame_samples) << '\n' << std::flush;
 	}
 
 	void send_jack_frame(pcm_frame const &samples, bool concealed)

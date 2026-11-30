@@ -11,9 +11,9 @@ ADSI agents supply their own service changes and evidence.
 | Requirement | State | Evidence or next action |
 | --- | --- | --- |
 | P2 terminal-ready starting state | Verified input set | Source flash `11280055...`; controller assembled from current source is `f9a49a1e...`; copied state is `build-alpha-demo-runs/native-adsi-baseline/20261130T012745.794757Z/nvram` |
-| P2 current worker receives complete 211-byte welcome | Open | Complete the current talkspurt-correction native call and compare actual received bytes with the registered fixture |
-| P2 genuine acknowledgements and News, Back, Exit | Open | Five D1 responses, three distinct selections, expected screens, release and idle |
-| P2 repeated reliability | Open | Ten connected calls after the single-call gate, with waveform continuity and explicit transport counters |
+| P2 current worker receives complete 211-byte welcome | Single-call verified | `owner-remote-latency480/20261130T095626.069117Z` and `owner-mmcss480/call-01/20261130T100735.788215Z` contain five exact native UART frames, genuine D1 responses and independent wire confirmation |
+| P2 genuine acknowledgements and News, Back, Exit | Transport verified, screen review open | Five D1 responses and standalone selections 1, 0, 0; idle returns. Some Back screenshot characters are partially drawn and still need diagnosis |
+| P2 repeated reliability | Failed first series; new series running | `owner-reliability480` passed call 1 and failed call 2; current `owner-reliability-mmcss480` uses Audio scheduling and matching CO/emulator priority |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
@@ -60,3 +60,32 @@ ADSI agents supply their own service changes and evidence.
 
 Raw captures, complete saved state, runtime environments, generated controller
 images, and distribution archives remain in ignored local build directories.
+
+## Current diagnostic and release inputs
+
+- Native three-packet candidate executable SHA-256:
+  `fc73482acf77ef8b23b7279a8d2c97ba4a3b0a86a48df1ad3b0ed143235ce489`.
+  The earlier extracted smoke package contains the four-packet executable,
+  so it cannot be promoted as the selected three-packet release package.
+- `owner-reliability480/call-02` received only CONNECT. It recorded an active
+  CAS underrun and one missed worker deadline. The remote kernel capture
+  showed clean 20 ms source pacing; its D packets arrived after BYE. The
+  first series is failed, regardless of its first successful call.
+- The native worker now registers both media and control threads with Windows
+  Audio scheduling. `owner-mmcss480` completed all five native frames with
+  zero active underruns, framing errors, rejected packets, concealment,
+  overflow, starvation or missed deadlines. Average emulation speed was
+  recorded in its native report. One diagnostic pass does not close P2.
+- The acceptance harness previously changed only the emulator's priority.
+  It now applies the same setting to the CO, matching the portable launcher.
+  Each new run records settings and physical-input action hashes as well as
+  executable, worker, controller, firmware and initial storage hashes.
+- P2 implementation PR44 remains draft. Package checksum fix `fd2fbe0e`
+  emits LF-only manifests, and overlay fix `535e9132` preserves unchanged
+  source timestamps for incremental MAME builds.
+- Linux PR artifact `coinline-linux-x64`, workflow run `46393563207`, is
+  downloaded under `build-linux-smoke-6f9e`. It is supporting package evidence
+  for commit `6f9e7674`, not a final three-packet candidate release.
+- Backend seed PR226 is reported ready at `4339ed946c13d8121aff000ca356fab59b2f8c47`.
+  Genuine payment selection and a complete versioned physical card profile
+  remain backend dependencies. Demo owns scheduling those interfaces.

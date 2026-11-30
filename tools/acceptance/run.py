@@ -164,10 +164,11 @@ def port():
 
 
 @contextmanager
-def central_office(run, env, python):
+def central_office(run, env, python, creationflags=0):
     with (run / "co.log").open("wb") as log:
         process = subprocess.Popen([str(python), "-u", str(ROOT / "tools/line-jack/central_office.py")],
-                                   stdout=log, stderr=subprocess.STDOUT, cwd=run, env=env)
+                                   stdout=log, stderr=subprocess.STDOUT, cwd=run, env=env,
+                                   creationflags=creationflags)
         try:
             yield
         finally:

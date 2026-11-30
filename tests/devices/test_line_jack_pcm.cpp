@@ -123,13 +123,13 @@ int main()
 		return fail("jack attach replayed stale controls or failed line presence");
 
 	std::int16_t sample = 0;
-	std::array<std::int16_t, 4> const initial{0x1234, -1234, 0x2345, 0x3456};
+	std::array<std::int16_t, 3> const initial{0x1234, -1234, 0x2345};
 	for (std::size_t packet = 0; packet < initial.size(); ++packet) {
 		std::string const command = (packet ? std::string() : "B1\n") + pcm_line('W', initial[packet]);
 		if (!send_all(peer, command)) return fail("initial PCM send failed");
 		poll(jack);
 		if (packet + 1 < initial.size() && jack.take_incoming_pcm(sample))
-			return fail("real-time PCM started before four packets");
+			return fail("real-time PCM started before three packets");
 	}
 	for (int i = 0; i < static_cast<int>((initial.size() - 1U) * 160U); ++i)
 		if (!jack.take_incoming_pcm(sample) || sample != initial[static_cast<unsigned>(i) / 160U])
@@ -141,12 +141,12 @@ int main()
 			return fail("one late packet interrupted buffered playout");
 	for (int i = 0; i < 160; ++i)
 		if (jack.take_incoming_pcm(sample)) return fail("starved playout invented a sample");
-	std::array<std::int16_t, 4> const reprime{0x789a, 0x7abc, 0x1357, 0x2468};
+	std::array<std::int16_t, 3> const reprime{0x789a, 0x7abc, 0x1357};
 	for (std::size_t packet = 0; packet < reprime.size(); ++packet) {
 		if (!send_all(peer, pcm_line('W', reprime[packet]))) return fail("re-prime PCM send failed");
 		poll(jack);
 		if (packet + 1 < reprime.size() && jack.take_incoming_pcm(sample))
-			return fail("full-frame starvation did not require four-packet re-prime");
+			return fail("full-frame starvation did not require three-packet re-prime");
 	}
 	for (int i = 0; i < static_cast<int>(reprime.size() * 160U); ++i)
 		if (!jack.take_incoming_pcm(sample) || sample != reprime[static_cast<unsigned>(i) / 160U])

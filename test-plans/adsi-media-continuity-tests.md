@@ -7,7 +7,7 @@ run directories. Build and run Windows tests through MSYS2 MINGW64.
 | Test | Required observation |
 | --- | --- |
 | Registered fixtures | Exact length, checksum and SHA for both welcome frames; deterministic PCM and sample counts |
-| Line-jack priming | Four real packets required initially; all samples preserved; transient starvation resumes without a second full hold; full-frame starvation re-primes |
+| Line-jack priming | Three real packets required initially; all samples preserved; transient starvation resumes without a second full hold; full-frame starvation re-primes |
 | RTP order | Reordering, duplicates, sequence wrap, timestamp discontinuity and finite queue bounds are exercised independently |
 | Talkspurt restart | Observed contiguous sequence with marked future timestamp succeeds after drain; unmarked jump and queued-audio discard fail |
 | Socket ownership | Real RTP and jack sockets carry every decoded sample unchanged; controls retain ordering; worker shutdown restores the signaling writer |
@@ -15,6 +15,7 @@ run directories. Build and run Windows tests through MSYS2 MINGW64.
 | Native readiness | Actual idle screen, correct controller identity, receiver lift and return; no telephony-board error |
 | Single connected call | Exact 211-byte welcome, native D1, News, Back, Exit, release, idle, bounded clean transport counters |
 | Repetition | Ten consecutive connected calls with the same executable, worker, service-frame identity and settings |
+| Windows scheduling | Worker reports Audio scheduling registration; media and control threads release registration at exit; CO and emulator use the same configured priority |
 | Package | Worker included and selected by default on all supported platforms; socket test is not skipped in CI; extracted-package acceptance passes |
 
 ## Commands
@@ -44,3 +45,10 @@ Inspect native serial bytes and checksum, carrier and UART ordering, actual
 screens, genuine transmitted tones, service outcomes and transport telemetry.
 Compare the resulting frame SHA with the manifest. Do not qualify a run that
 never reaches SIP, CAS/A, or the current worker.
+
+`tools/acceptance/adsi_reliability_probe.py` takes a local JSON plan containing
+`session_args` and five `expected_frame_sha256` values. It creates a fresh run
+for each call, retains native reports and screenshot hashes, and stops on the
+first failed call or changed input identity. Its aggregate report deliberately
+requires a separate screen review. Local plans contain input and service paths
+and remain outside commits.
