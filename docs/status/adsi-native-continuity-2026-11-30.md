@@ -51,6 +51,15 @@ and fresh output directory. The strict report also requires remote clear and
 final on-hook state. `--stop-file` stops before the next launch and saves an
 incomplete report; its preflight produced zero emulator launches.
 
+An additional real-socket regression reproduced a later-call failure before
+media startup: the shared RTP hook retained the first SIP call owner instead
+of the owner of the reserved socket. The reservation now carries its current
+call owner. Two sequential real SIP dialogs on the same jack each started
+their own native worker, delivered PCM and stopped that worker with exit zero.
+The test also installs the shared hook before a jack is supplied, which
+previously failed with a missing-jack error. This is component evidence for
+worker ownership; it does not substitute for consecutive native package calls.
+
 This closes the controlled native repetition gate for the tested graphical
 profile, with the same immutable installed state copied into each isolated
 call. The extracted package and consecutive calls in one launched emulator
