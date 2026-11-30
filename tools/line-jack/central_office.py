@@ -1075,7 +1075,7 @@ class DirectAnswerReversal:
 class SipSide:
 	# Reserved direct-call sockets are consumed by the shared RTP start hook.
 	_reserved_lock = threading.Lock()
-	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str]] = {}
+	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str, SipSide]] = {}
 
 	def __init__(self, pcm: PcmBridge, direct: LocalVoiceRoute | None = None,
 			jack: JackTransport | None = None) -> None:
@@ -1138,17 +1138,17 @@ class SipSide:
 			with SipSide._reserved_lock:
 				direct_media = SipSide._reserved_rtp.pop((stream.inIP, stream.inPort), None)
 			if direct_media is not None:
-				udp, pcm, expected_host = direct_media
+				udp, pcm, expected_host, owner = direct_media
 				udp.setblocking(False)
 				stream.sin = stream.sout = udp
 				worker_path = os.environ.get("COINLINE_MEDIA_WORKER", "").strip()
 				if worker_path:
-					if self.jack is None:
+					if owner.jack is None:
 						raise RuntimeError("native media worker requires line-jack transport")
-					if self._media_worker is not None:
-						self._media_worker.stop()
-					self._media_worker = NativeMediaWorker(
-						Path(worker_path), udp, self.jack, stream.outIP, stream.outPort,
+					if owner._media_worker is not None:
+						owner._media_worker.stop()
+					owner._media_worker = NativeMediaWorker(
+						Path(worker_path), udp, owner.jack, stream.outIP, stream.outPort,
 						os.environ.get("COINLINE_PCM_TRACE", "0") not in ("", "0"),
 					).start()
 				else:
@@ -1220,7 +1220,7 @@ class SipSide:
 				udp.bind((my_ip, 0))
 				key = (my_ip, udp.getsockname()[1])
 				with SipSide._reserved_lock:
-					SipSide._reserved_rtp[key] = (udp, self.pcm, host)
+					SipSide._reserved_rtp[key] = (udp, self.pcm, host, self)
 				self._reserved_keys.add(key)
 				self.phone.assignedPorts.append(key[1])
 				return key[1]

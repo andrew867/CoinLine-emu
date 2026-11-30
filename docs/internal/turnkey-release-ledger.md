@@ -227,3 +227,13 @@ images, and distribution archives remain in ignored local build directories.
   contain decimal-pair bytes instead. The original pack remains unchanged.
   A separately versioned operational correction belongs to backend; actual
   native card/payment execution is not established by source inspection.
+
+## Same-process worker ownership correction
+
+The new `test_native_direct_calls.py` reproduced the global RTP hook retaining
+the first SIP owner. A later direct call failed before starting media when
+that owner had no jack. Carrying the current owner in each socket reservation
+fixes the failure. Two sequential real SIP calls on one jack now start their
+own actual native worker, deliver PCM, clear and stop each helper with exit
+zero. The ordinary package GUI gate remains pending; this component result
+does not close it. The separate Digest worktree consumes the same correction.
