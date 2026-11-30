@@ -18,11 +18,11 @@ ADSI agents supply their own service changes and evidence.
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
 | Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
-| Authenticated native banking | Partial functional observations | PR45 supports private Digest with the native worker; native card prompt, login, balance/history and Cancel observed. Full member run was 95.33 percent and continuation cleared before confirmation. No new posting; normal-speed confirmation, same-instance/restart remain open |
+| Authenticated native banking | Admitted-alias two-call gate verified | Source `904ad4ac` completed native login/balance/history, Cancel with no posting, one confirmed transfer and same-PID second call at 100.00 percent. Summary `ef59ad28...`; restart and final alias remain open |
 | Final banking alias | Backend dependency | Retained tables denied intended bank alias. An existing admitted alias was used only for a labelled diagnostic; genuine final NCC assignment/delivery remains required |
 | DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
 | Alternate INSTALL and regional cases | Open | No new closure evidence |
-| Focused commits and PRs | In progress | PR42 and PR43 exist; P2 changes require verified milestone commits and their own PR |
+| Focused commits and PRs | In progress | PR42/43 retain their scoped evidence changes; PR44 contains native media continuity, PR45 contains optional private admission and its native bank evidence |
 | Native release matrix | Open | Exact candidate commit, Windows/Linux/macOS packages and matching sources |
 | Public and private local ZIPs | Open | Archive and complete manifest checks, runtime imports, both package profile boots, matching executable and private-input hashes |
 
@@ -271,6 +271,18 @@ does not close it. The separate Digest worktree consumes the same correction.
   hypothesis, not an established defect. Backend heavy jobs are now released;
   request a new bounded quiet window before further native timing runs.
 
+- The paired 60-second idle controls completed at 99.97 percent on a Windows
+  bind mount and 100.00 percent on native Linux storage. Both exited zero.
+  These short controls did not reproduce the prior full-dialogue slowdown;
+  they do not establish filesystem I/O as its cause. Artifacts remain under
+  `build-auth-runs/fs-controls-bind/` and `fs-controls-native-copied/`.
+- The next automated attempt, `coinline-emu-bank-gated-1538`, failed when its
+  host controller queried Docker before the container existed. No Confirm
+  phase was appended. The owned container was stopped, evidence retained,
+  and the gateway was verified to have zero active calls. The controller now
+  explicitly waits for container readiness before polling actual markers.
+  This attempt remains incomplete; the corrected workflow is not yet passed.
+
 ## Teardown correlation and private input candidate
 
 - ADSI's actual kernel wire report resolved the failed continuation as the
@@ -302,3 +314,44 @@ does not close it. The separate Digest worktree consumes the same correction.
   terminal state remains private. No upload or remote acquisition is approved.
   OEM installed state, final released runtime binding and final service gates
   remain explicit limitations. Demo received the exact local artifact handoff.
+
+## Native bank two-call qualification
+
+- Corrected controller `run-gated-bank-probe.py` was executed through MSYS2
+  with `--name coinline-emu-bank-gated-1550`. The readiness gate passed before
+  polling the actual native session. Source `904ad4ac`, preparation tuple
+  `28b3156e230a006dad3ab804c21908a22fc954921cd2ba6b80cdc56f45a74178`,
+  image `50643ad1` and the immutable input set are recorded in the summary.
+- Actual native launch was 15:50:10.896590 UTC and cleanup 15:55:45.120237 UTC.
+  Container and controller exited zero. Both service owners received explicit
+  quiet release. One emulator process, PID15 in its namespace, served both
+  calls without replacing writable state between them. Two workers started
+  and stopped zero, two remote BYEs were acknowledged and final hook was zero.
+- The real Cancel returned to the native main menu. Its immediate direct
+  read-only witness preserved 18.75/1.25 balances and one prior transfer. Only
+  then did the controller append one fresh Confirm sequence. The native
+  posted screen showed 1.25/ref3; actual ledger and request-UUID join proved
+  exactly one new transaction. Balances became 17.50/2.50 and count2.
+- Native second-call balance and history displayed 17.50 and activity1/3.
+  Direct after-second ledger and operation audit remained unchanged. Database
+  timestamps in the private receipts retain their explicit offsets; controller
+  event timestamps are completion observations in UTC, not database timestamps.
+- Final log reports 100.00 percent over 332 emulated seconds. 31 checksum-valid
+  serial frames contained 3814 bytes and matched 31 genuine D1 pairs, 21 in the
+  first call and 10 in the second. There were no incomplete frames, framing
+  errors, active-signal underruns, worker packet rejection, timestamp errors,
+  overflow, concealment, starvation or missed deadlines. No dedicated guest
+  RDR trace was enabled, so this run does not claim byte-for-byte RDR tracing.
+- Root reviewed the actual login/menu, initial balance/history, cancellation,
+  fresh confirmation, posted screen, updated balance, second balance/history
+  and final idle snapshots. Private raw screens and operation IDs stay local.
+  `build-auth-runs/coinline-emu-bank-gated-1550/native-bank-two-call-summary.json`
+  SHA-256 is `ef59ad28a3cc54b3a50e6ba3b941fc9f05d24ee6f662dc592b36a389fc8a665d`.
+- This closes the admitted-alias native two-call slice. Bank/app and native
+  restart, final alias via genuine NCC, charged MT53 settlement, Windows
+  ordinary package GUI/audio and the final Demo release tuple remain open.
+- Read-only array export recovered CRC-valid MT131/132/133 at 9224 bytes each
+  and MT136 at 203 bytes, plus other initialized rating slots. The first export
+  had omitted array elements and the dedicated DMA section. Original records
+  remain unchanged. Backend has the separate versioned export and must finish
+  required-profile completeness; no cold INSTALL is inferred from this export.

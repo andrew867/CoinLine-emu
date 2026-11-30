@@ -1,4 +1,4 @@
-# Private service admission and partial native banking
+# Private service admission and native banking
 
 The private direct route supports optional INVITE Digest admission using
 `username` and an inherited `password_env` reference. Default routes remain
@@ -52,8 +52,28 @@ The action reader now accepts Windows-authored CRLF files on POSIX. A direct
 invocation of the service owner's existing read-only witness CLI was verified
 for the next gated bench; service deadlines remain unchanged.
 
-Normal-speed confirmation, same-instance second call, retained restart,
-complete final route assignment and final package/Demo acceptance remain
-open. Performance remains under investigation; the next workflow must take
-its independent witness promptly within the existing menu deadline. The
-native prompt result does not close those requirements.
+A later run on source `904ad4ac` completed native login, balance/history,
+Cancel, one confirmed transfer and a second call in the same running emulator.
+The controller took the existing read-only witness directly after Cancel,
+checked that the call was still live, and appended one confirmation sequence.
+Cancel preserved the ledger. The native posted screen and independent
+request-ID/transaction join established exactly one new synthetic transfer.
+The second call displayed the updated balance and history; its ledger and
+operation audit remained unchanged.
+
+Both calls used the same emulator process and writable state. Two media
+workers stopped with exit zero, two remote clears completed and the terminal
+returned on-hook. Final speed was 100.00 percent over 332 emulated seconds.
+There were 31 checksum-valid serial frames containing 3,814 bytes and 31
+genuine D1 responses, with no incomplete frames, framing errors, active-signal
+underruns, worker rejection, timestamp errors, overflow, concealment,
+starvation or missed deadlines. Actual menu, balance, history, cancellation,
+posting and final idle snapshots were reviewed. No dedicated guest RDR trace
+was enabled in this run. Summary SHA-256:
+`ef59ad28a3cc54b3a50e6ba3b941fc9f05d24ee6f662dc592b36a389fc8a665d`.
+
+This qualifies the admitted-alias native two-call workflow on that exact
+candidate. Retained restart, genuine final route assignment and NCC delivery,
+charged native settlement, ordinary Windows package GUI/audio and final Demo
+acceptance remain open. The earlier failures remain preserved separately;
+service deadlines were unchanged.
