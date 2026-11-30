@@ -69,6 +69,7 @@ def main():
         parser.add_argument(f"--sam-slot{slot}", type=Path, help=f"read-only non-payment internal contact fixture for socket {slot}")
     parser.add_argument("--quiet", action="store_true", help="omit default boot and modem traces for release diagnostics testing")
     parser.add_argument("--pcm-trace", action="store_true", help="trace live PCM arrival timing and playout queue depth")
+    parser.add_argument("--adsi-bus-trace", action="store_true", help="retain bounded UART consumption and display-write diagnostics in memory until stop")
     parser.add_argument("--media-worker", type=Path, help="native direct-RTP media worker executable")
     parser.add_argument("--adsi", action="store_true", help="enable the local-only InfoLine SIP route")
     parser.add_argument("--adsi-offline-pcm", type=Path, help="deterministic signed 8 kHz line stimulus, triggered by actual configured local outpulse")
@@ -190,6 +191,9 @@ def main():
         "controller_sha256": file_sha256(args.controller),
         "emulator_sha256": file_sha256(args.mame),
         "host_priority": args.host_priority,
+        "harness_sha256": file_sha256(Path(__file__)),
+        "input_script_sha256": file_sha256(Path(__file__).with_suffix(".lua")),
+        "adsi_bus_trace": args.adsi_bus_trace,
         "mag_card_sha256": hashlib.sha256(args.mag_card.read_bytes()).hexdigest(),
         "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}
     if args.media_worker:
@@ -243,6 +247,8 @@ def main():
         env["COINLINE_MODEM_TRACE"] = "1"
     if args.pcm_trace:
         env["COINLINE_PCM_TRACE"] = "1"
+    if args.adsi_bus_trace:
+        env["COINLINE_GRAPHIC_ADSI_BUS_TRACE"] = str(out / "adsi-bus.tsv")
     if args.media_worker:
         env["COINLINE_MEDIA_WORKER"] = str(args.media_worker.resolve())
     if args.asci_trace:

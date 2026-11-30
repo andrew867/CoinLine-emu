@@ -3,10 +3,37 @@
 """Summarize native ADSI frames and transport evidence; screen review is separate."""
 
 import argparse
+import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
+
+
+def summarize_guest_reads(trace, mame):
+    """Close each pre-read with the next RDR shadow, including final state."""
+    rows = list(csv.DictReader(io.StringIO(trace), delimiter="\t"))
+    complete = trace.rstrip().endswith("overflow\t0")
+    reads = [row for row in rows if row.get("kind") == "rdr-pre"]
+    final = [row for row in rows if row.get("kind") == "final"]
+    injected = bytes(int(value, 16) for value in re.findall(
+        r"ADSI serial RX [0-9.]+ ([0-9A-Fa-f]{2})", mame))
+    consumed = b""
+    errors = 0
+    try:
+        if reads and len(final) == 1:
+            consumed = bytes(int(row["rdr1_before_internal_read"], 16) for row in reads[1:])
+            consumed += bytes([int(final[0]["rdr1_before_internal_read"], 16)])
+        errors = sum(bool(int(row["stat1"], 16) & 0x70) for row in reads)
+    except (KeyError, ValueError, TypeError):
+        complete = False
+    return {"complete": complete, "guest_reads": len(reads), "injected_bytes": len(injected),
+            "consumed_bytes": len(consumed), "error_status_reads": errors,
+            "injected_sha256": hashlib.sha256(injected).hexdigest(),
+            "consumed_sha256": hashlib.sha256(consumed).hexdigest(),
+            "guest_consumption_verified": (complete and bool(injected) and len(final) == 1
+                and len(reads) == len(injected) and consumed == injected and errors == 0)}
 
 
 def summarize(mame, office, expected_frames):

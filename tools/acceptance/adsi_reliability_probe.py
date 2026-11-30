@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 
-from adsi_session_evidence import summarize
+from adsi_session_evidence import summarize, summarize_guest_reads
 
 
 def write_new(path, document):
@@ -63,6 +63,11 @@ def main():
         same_inputs = identity == first_identity
         evidence = summarize((run / "mame.log").read_text(errors="replace"),
                              (run / "co.log").read_text(errors="replace"), expected)
+        if (run / "adsi-bus.tsv").is_file():
+            evidence["guest_consumption"] = summarize_guest_reads(
+                (run / "adsi-bus.tsv").read_text(), (run / "mame.log").read_text(errors="replace"))
+            evidence["transport_and_native_frames_qualified"] &= evidence[
+                "guest_consumption"]["guest_consumption_verified"]
         write_new(run / "native-evidence.json", evidence)
         screens = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                    for path in run.glob("*.png")}

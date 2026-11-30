@@ -13,7 +13,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 terminal-ready starting state | Verified input set | Source flash `11280055...`; controller assembled from current source is `f9a49a1e...`; copied state is `build-alpha-demo-runs/native-adsi-baseline/20261130T012745.794757Z/nvram` |
 | P2 current worker receives complete 211-byte welcome | Single-call verified | `owner-remote-latency480/20261130T095626.069117Z` and `owner-mmcss480/call-01/20261130T100735.788215Z` contain five exact native UART frames, genuine D1 responses and independent wire confirmation |
 | P2 genuine acknowledgements and News, Back, Exit | Transport verified, screen review open | Five D1 responses and standalone selections 1, 0, 0; idle returns. Some Back screenshot characters are partially drawn and still need diagnosis |
-| P2 repeated reliability | Failed first series; new series running | `owner-reliability480` passed call 1 and failed call 2; current `owner-reliability-mmcss480` uses Audio scheduling and matching CO/emulator priority |
+| P2 repeated reliability | Open; paused for host reboot | `owner-reliability480` failed call 2; `owner-reliability-mmcss480` passed five and failed call 6. Post-update `owner-post-update-series-bus` has four validated passes and a fifth completed raw run, interrupted by the user hold before call 6 |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
 | External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
@@ -89,3 +89,56 @@ images, and distribution archives remain in ignored local build directories.
 - Backend seed PR226 is reported ready at `4339ed946c13d8121aff000ca356fab59b2f8c47`.
   Genuine payment selection and a complete versioned physical card profile
   remain backend dependencies. Demo owns scheduling those interfaces.
+
+## Reboot continuity, 30 November 2026 at 13:02 UTC
+
+- Windows event logs record an update-requested restart at 10:23:59 UTC and
+  boot at 10:24:38 UTC. The earlier failed call 6 ended before that restart;
+  a causal attribution to the restart is not established.
+- Current committed branch head before this handoff was `4539536c`. All
+  Windows, Linux, macOS, host-media, fixture and CTest PR44 checks passed in
+  workflow run `46397941911`. No new release or tag was created.
+- `owner-bus-diagnostic/call-01/20261130T102148.312515Z` completed the native
+  five-frame dialogue at 99.98 percent. Its actual guest RDR reads consumed
+  all 620 injected bytes in order, combined SHA-256
+  `b73745ffd331b51e5c7212df6c0122081ae7457496d0837e55d78b8df8faf6f2`,
+  with no UART error status. Replaying observed display writes matched all
+  four final display pages.
+- The first post-update call at `owner-post-update-series-bus/call-01/20261130T125530.585634Z`
+  also verified 620 actual guest reads. Calls 1 through 4 have passing
+  `native-evidence.json` reports including guest-consumption checks. Call 5
+  at `20261130T130037.752905Z` finished normally at 99.99 percent, but its
+  aggregate validator did not run because the series launcher was stopped.
+  Validate its preserved raw evidence on resumption; do not count it as a
+  verified pass before doing so. No call 6 directory exists.
+- Intermediate display memory replayed from the first post-update call and
+  the earlier complete-looking diagnostic was identical for welcome, News
+  and Back. Some native PNGs still show partial characters. Compare actual
+  PNG pixels and render/snapshot timing before changing hardware semantics.
+  This remains an open screen gate.
+- The optional `--adsi-bus-trace` stores bounded UART-read and display-write
+  records in memory until stop. Each read records the previous RDR shadow;
+  the next read and final state close the actual consumption sequence.
+  Its validator rejects missing final state, capture overflow, wrong bytes,
+  missing reads and UART error flags. Five focused CLI/evidence tests passed.
+- At 13:01 UTC Demo relayed the user's host-problem/reboot hold. Only owned
+  series launcher PID 22152 and filtered capture PID 6236 were stopped.
+  The fifth bounded emulator call finished cleanly. At 13:01:59 UTC none of
+  its emulator, media-worker or bench Python processes remained. No debugger
+  was opened or attached; every native invocation used `-nodebug`.
+- Local filtered captures are in `owner-post-update-capture/`. Numeric capture
+  interface indexes changed after reboot. `host.pcapng` is the mistaken
+  empty-interface capture; `ethernet.pcapng` uses the verified adapter GUID
+  and starts partway through call 1. ADSI's remote kernel capture covers the
+  series from before its first call. Preserve that distinction.
+- Next after the user resumes: validate call 5, finish the display diagnosis,
+  then run a fresh uninterrupted ten-call series and extracted-package gate.
+  Coordinate a new quiet window. Actual Linux package/input/state startup
+  remains unrun; `docs/demo-linux-runtime.md` is a source interface contract,
+  not qualification evidence. Do not repeat builds that already passed
+  unless source changes require them.
+- The standard external-bank gateway supports authenticated INVITE but its
+  registration probe returned 501 after the challenge. Current direct ADSI
+  rejects challenges; current carrier mode expects registration and has a
+  separate media path. A supported authenticated native-media path remains
+  open. Preserve gateway admission and the separate application PIN gate.

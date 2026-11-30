@@ -29,6 +29,42 @@ local history = assert(io.open(assert(os.getenv("COINLINE_GRAPHIC_EVENTS")), "w"
 local frame, next_frame, processed = 0, 0, 0
 local snapshot_interval = tonumber(os.getenv("COINLINE_GRAPHIC_SNAPSHOT_INTERVAL")) or 180
 local pending = {}
+local adsi_bus_trace = os.getenv("COINLINE_GRAPHIC_ADSI_BUS_TRACE")
+if adsi_bus_trace then
+    local cpu = assert(machine.devices[":maincpu"])
+    local io_space = assert(cpu.spaces["io"])
+    local records, overflow = {}, false
+    local function retain(kind, address, value)
+        if #records >= 100000 then overflow = true; return end
+        records[#records + 1] = string.format("%d\t%s\t%04X\t%02X\t%02X\t%02X\t%04X\n",
+            frame, kind, address, value, cpu.state["STAT1"].value,
+            cpu.state["RDR1"].value, cpu.state["PC"].value)
+    end
+    local reads = io_space:install_read_tap(0x0009, 0x0009, "adsi-rdr-read", function(address, value)
+        -- The internal read follows this external bus cycle. RDR1 holds
+        -- the result of the previous completed guest read.
+        retain("rdr-pre", address, value)
+    end)
+    local writes = io_space:install_write_tap(0, 0xffff, "adsi-display-write", function(address, value)
+        local low = address & 0xff
+        if (address >= 0x1280 and address <= 0x17ff)
+                or (address >= 0x1a80 and address <= 0x1fff) or low == 0x80 or low == 0xf0 then
+            retain("display", address, value)
+        end
+        -- No return value: preserve the original bus write.
+    end)
+    coinline_adsi_bus_stop = emu.add_machine_stop_notifier(function()
+        reads:remove()
+        writes:remove()
+        local output = assert(io.open(adsi_bus_trace, "w"))
+        output:write("frame\tkind\tport\tbus_value\tstat1\trdr1_before_internal_read\tpc\n")
+        for _, record in ipairs(records) do output:write(record) end
+        output:write(string.format("%d\tfinal\t0000\t00\t%02X\t%02X\t%04X\n", frame,
+            cpu.state["STAT1"].value, cpu.state["RDR1"].value, cpu.state["PC"].value))
+        output:write("overflow\t", overflow and "1" or "0", "\n")
+        output:close()
+    end)
+end
 local watch_path = os.getenv("COINLINE_GRAPHIC_READ_WATCH")
 local watch_manual = os.getenv("COINLINE_GRAPHIC_READ_WATCH_MANUAL") == "1"
 local watch_enabled = not watch_manual or os.getenv("COINLINE_GRAPHIC_READ_WATCH_START") == "1"
