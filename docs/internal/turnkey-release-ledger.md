@@ -270,3 +270,35 @@ does not close it. The separate Digest worktree consumes the same correction.
   Linux storage before assigning filesystem overhead as a cause. This is a
   hypothesis, not an established defect. Backend heavy jobs are now released;
   request a new bounded quiet window before further native timing runs.
+
+## Teardown correlation and private input candidate
+
+- ADSI's actual kernel wire report resolved the failed continuation as the
+  existing 60-second main-menu inactivity timeout. Last count packet was
+  14:52:14.701996 UTC; next alert began 14:53:14.747955 UTC. GOODBYE/release and
+  BYE at 14:53:18.024683 preceded the Cancel SQL witness and fresh Confirm
+  phase. No application key arrived during that interval. This was neither
+  the 300-second whole-call bound nor a submitted-transfer failure.
+  Wire-report SHA-256 is
+  `8e8b93f9773e9ebb6e46d93b162800705faf1b5021557822974b423d2fd49326`.
+- The read-only witness driver is supplied by ADSI at its local
+  `build/alpha-qualification/witness-native-bank.py <unique-stage>`. Root
+  verified direct execution from MSYS2. The next runner must use that command
+  promptly after actual Cancel/main-menu completion and check the live call
+  before continuing. Never extend service deadlines or blindly retry a transfer.
+- Exact retained MT62/353 and MT92/3061 records were exported read-only, with
+  matching stored CRCs, under `build-auth-inputs/retained-route-tables-v1/`.
+  Backend has both hashes, the Later packed profile binding and all three
+  intended exact aliases. It owns versioned authoring; no storage, assignment
+  or native record was changed by this extraction.
+- Local private input asset `build/dist/demo-inputs-candidate-20261130.1/`
+  contains both registered programs, voice pair, controller and all three
+  exact graphical initial storage files. Archive length is 2,241,957 bytes;
+  SHA-256 `0dc6cf3930763c9e7045cf3ab7bb0cb958b106b2d7491148fe17bbbf4d656e8f`;
+  manifest SHA-256
+  `562a5c1c1f278f568ec0b440ba09eb09bbc474d75b7eb3b53d46ebc99fc6a6ad`.
+  Fresh extraction, complete lengths/hashes and seed/active-program binding
+  passed. Service credentials and member receipts are excluded; retained
+  terminal state remains private. No upload or remote acquisition is approved.
+  OEM installed state, final released runtime binding and final service gates
+  remain explicit limitations. Demo received the exact local artifact handoff.

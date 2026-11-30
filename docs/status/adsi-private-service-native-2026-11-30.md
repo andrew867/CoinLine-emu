@@ -38,6 +38,14 @@ Summary SHA-256:
 `26127461aa0bbda039fbccc8a3053cdf1be2581ab770a4b452f256b854ab9066`.
 These are functional observations, not normal-speed banking qualification.
 
+Independent kernel capture resolved the clear as the existing main-menu
+inactivity timeout. The last main-menu count packet was at 14:52:14.701996 UTC;
+the next server alert began at 14:53:14.747955 UTC, a 60.045959-second interval
+with no application key. GOODBYE, release and BYE followed before the Cancel
+SQL witness and later confirmation commands. The bank transfer was never
+submitted in that continuation. Wire-report SHA-256 is
+`8e8b93f9773e9ebb6e46d93b162800705faf1b5021557822974b423d2fd49326`.
+
 The emulator exited cleanly and all coordinated host holds were released.
 The failed continuation and earlier invalid CRLF attempt remain preserved.
 The action reader now accepts Windows-authored CRLF files on POSIX. A direct
@@ -46,5 +54,6 @@ for the next gated bench; service deadlines remain unchanged.
 
 Normal-speed confirmation, same-instance second call, retained restart,
 complete final route assignment and final package/Demo acceptance remain
-open. Performance and exact teardown cause are under investigation. The
+open. Performance remains under investigation; the next workflow must take
+its independent witness promptly within the existing menu deadline. The
 native prompt result does not close those requirements.
