@@ -302,7 +302,7 @@ def pack(args):
     entries = sorted(path for path in bundle.rglob("*") if path.is_file())
     manifest = bundle / "SHA256SUMS.txt"
     manifest.write_text("".join(f"{sha256(path)}  {path.relative_to(bundle).as_posix()}\n" for path in entries),
-                        encoding="ascii")
+                        encoding="ascii", newline="\n")
     archive_path = args.output / (name + (".zip" if windows else ".tar.gz"))
     if windows:
         with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=5) as archive:
@@ -313,7 +313,7 @@ def pack(args):
             for path in (*entries, manifest):
                 archive.add(path, arcname=path.relative_to(work).as_posix())
     archive_path.with_name(archive_path.name + ".sha256").write_text(
-        f"{sha256(archive_path)}  {archive_path.name}\n", encoding="ascii")
+        f"{sha256(archive_path)}  {archive_path.name}\n", encoding="ascii", newline="\n")
     print(archive_path)
 
 
