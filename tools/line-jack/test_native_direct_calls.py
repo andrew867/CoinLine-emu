@@ -33,6 +33,7 @@ class NativeDirectCallsTest(unittest.TestCase):
                     jack_server.settimeout(2)
                     jack = office.JackTransport(jack_client)
                     workers = []
+                    pending = b""
                     for _ in range(2):
                         side = office.SipSide(office.PcmBridge(), direct=route, jack=jack)
                         try:
@@ -48,12 +49,19 @@ class NativeDirectCallsTest(unittest.TestCase):
                             workers.append(worker)
                             peer.wait_request(b"ACK")
                             jack.sendall(b"B1\n")
-                            pending = b""
+                            current_control = current_pcm = False
                             until = time.monotonic() + 2
-                            while b"\nW" not in pending and time.monotonic() < until:
+                            while not current_pcm and time.monotonic() < until:
                                 pending += jack_server.recv(8192)
-                            self.assertIn(b"B1\n", pending)
-                            self.assertIn(b"\nW", pending)
+                                while b"\n" in pending:
+                                    line, pending = pending.split(b"\n", 1)
+                                    if line == b"B1":
+                                        current_control = True
+                                    elif line.startswith(b"W") and current_control:
+                                        self.assertEqual(len(line), 641)
+                                        current_pcm = True
+                            self.assertTrue(current_control)
+                            self.assertTrue(current_pcm, "new PCM must follow this call's B1")
                             side.hangup()
                             peer.wait_request(b"BYE")
                             self.assertEqual(worker.last_returncode, 0)
