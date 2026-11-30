@@ -160,6 +160,29 @@ def test_shared_adsi_routes_preserve_profile_sip_and_validate_exact_mapping(tmp_
         launcher.config_for_run("oem")
 
 
+def test_direct_service_authentication_uses_only_an_environment_reference(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "ROOT", tmp_path)
+    shared = tmp_path / launcher.ADSI_SHARED_CONFIG
+    shared.write_text("[adsi]\nenabled=true\nhost=10.1.2.3\nusername=lab\n"
+                      "password_env=COINLINE_TEST_SERVICE_PASSWORD\n[adsi.routes]\n6508=6508\n")
+    args = SimpleNamespace(adsi=False)
+    monkeypatch.delenv("COINLINE_TEST_SERVICE_PASSWORD", raising=False)
+    with pytest.raises(ValueError, match="empty or missing"):
+        launcher.adsi_route_settings(args, launcher.config_for_run("graphical"))
+    monkeypatch.setenv("COINLINE_TEST_SERVICE_PASSWORD", "private-test-value")
+    routes = launcher.adsi_route_settings(args, launcher.config_for_run("graphical"))
+    assert routes[0]["username"] == "lab"
+    assert routes[0]["password_env"] == "COINLINE_TEST_SERVICE_PASSWORD"
+    assert "private-test-value" not in json.dumps(routes)
+    config = launcher.config_for_run("graphical")
+    for key, invalid in (("username", "lab\r\nInjected"), ("password_env", "invalid-key"), ("username", "")):
+        original = config["adsi"][key]
+        config["adsi"][key] = invalid
+        with pytest.raises(ValueError, match="both a valid"):
+            launcher.adsi_route_settings(args, config)
+        config["adsi"][key] = original
+
+
 def test_host_playback_and_scheduling_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher, "ROOT", tmp_path)
     config = launcher.config_for_run("graphical")

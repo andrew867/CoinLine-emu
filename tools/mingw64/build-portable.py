@@ -180,6 +180,8 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "fixtures/adsi/registered-frames.json": ROOT / "fixtures/adsi/registered-frames.json",
         "specs/adsi-media-continuity.spec.md": ROOT / "specs/adsi-media-continuity.spec.md",
         "test-plans/adsi-media-continuity-tests.md": ROOT / "test-plans/adsi-media-continuity-tests.md",
+        "specs/adsi-private-service-auth.spec.md": ROOT / "specs/adsi-private-service-auth.spec.md",
+        "test-plans/adsi-private-service-auth-tests.md": ROOT / "test-plans/adsi-private-service-auth-tests.md",
         "docs/Verification.md": ROOT / "docs/status/ncc-install-firmware-stx-handoff-2026-11-23.md",
         "docs/smartcard-emulation.md": ROOT / "docs/smartcard-emulation.md",
         "docs/status/smartcard-contact-2026-11-25.md": ROOT / "docs/status/smartcard-contact-2026-11-25.md",

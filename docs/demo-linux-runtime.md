@@ -108,8 +108,14 @@ retained recovery against the backend separately.
 ## SIP and application admission
 
 The existing direct ADSI route selects exact numeric aliases and a private
-IPv4 service endpoint, with PCMU and in-band DTMF. It skips registration and
-rejects authentication challenges. The carrier profile supplies `[sip]`
+IPv4 service endpoint, with PCMU and in-band DTMF. It skips registration.
+By default it rejects authentication challenges. Optional `[adsi]` settings
+`username` and `password_env` enable INVITE Digest using an inherited secret
+environment variable. Both are required together; a missing or empty variable
+fails preflight. The service configuration contains the variable name only.
+See the [admission specification](../specs/adsi-private-service-auth.spec.md)
+and [test plan](../test-plans/adsi-private-service-auth-tests.md).
+The carrier profile supplies `[sip]`
 registrar, registrar_port, username, password, dtmf_mode, local_port,
 local_address, rtp_port and rtp_public_address. It supports registration and
 INVITE Digest challenges. These are distinct paths with distinct current

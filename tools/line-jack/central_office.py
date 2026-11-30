@@ -70,6 +70,7 @@ class LocalVoiceRoute:
 	port: int
 	from_user: str = "co"
 	host: str = HOST
+	password_env: str = ""
 
 	@classmethod
 	def parse(cls, raw: str) -> LocalVoiceRoute | None:
@@ -85,20 +86,27 @@ class LocalVoiceRoute:
 		target = value.get("target")
 		port = value.get("port")
 		host = local_voice_host(value.get("host", HOST))
+		user = value.get("username", "")
+		password_env = value.get("password_env", "")
+		if (not isinstance(user, str) or not isinstance(password_env, str)
+				or bool(user) != bool(password_env)
+				or (user and not re.fullmatch(r"[A-Za-z0-9_.!~*'()+-]{1,64}", user))
+				or (password_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", password_env))):
+			raise ValueError("Set both a valid local voice username and password_env reference")
 		if (not isinstance(digits, list) or not digits
 				or not all(isinstance(d, str) and re.fullmatch(r"[0-9]{1,15}", d) and d != NCC_LOOPBACK for d in digits)
 				or len(set(digits)) != len(digits)
 				or not isinstance(target, str) or not re.fullmatch(r"[0-9]{1,15}", target)
 				or type(port) is not int or not 1 <= port <= 65535):
 			raise ValueError("Invalid exact local voice route")
-		return cls(tuple(digits), target, port, host=host)
+		return cls(tuple(digits), target, port, from_user=user or "co", host=host, password_env=password_env)
 
 	def matches(self, digits: str) -> bool:
 		return digits in self.digits
 
 
 def local_voice_host(value: str) -> str:
-	"""Direct, no-auth service routes stay within loopback or RFC1918 IPv4."""
+	"""Direct service routes stay within loopback or RFC1918 IPv4."""
 	if not isinstance(value, str):
 		raise ValueError("Local voice host must be a private IPv4 address")
 	address = ipaddress.IPv4Address(value)
@@ -495,6 +503,14 @@ def patch_pyvoip_not_found() -> None:
 			print(f"sip 404 handler {type(exc).__name__}: {exc}", flush=True)
 
 	VoIPPhone._callback_RESP_NotFound = safe  # type: ignore[method-assign]
+
+
+def invite_challenge(message, proxy: bool) -> str:
+	# The SIP library parses WWW-Authenticate into a dictionary but leaves the
+	# proxy header as text. Read the wire header to retain the actual scheme.
+	name = b"Proxy-Authenticate" if proxy else b"WWW-Authenticate"
+	match = re.search(rb"(?im)^" + name + rb":[ \t]*([^\r\n]+)", message.raw)
+	return match[1].decode("utf-8") if match else ""
 
 
 def authorize_invite(invite: str, challenge: str, user: str, password: str, proxy: bool, branch: str) -> str:
@@ -1075,7 +1091,7 @@ class DirectAnswerReversal:
 class SipSide:
 	# Reserved direct-call sockets are consumed by the shared RTP start hook.
 	_reserved_lock = threading.Lock()
-	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str]] = {}
+	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str, SipSide]] = {}
 
 	def __init__(self, pcm: PcmBridge, direct: LocalVoiceRoute | None = None,
 			jack: JackTransport | None = None) -> None:
@@ -1138,17 +1154,17 @@ class SipSide:
 			with SipSide._reserved_lock:
 				direct_media = SipSide._reserved_rtp.pop((stream.inIP, stream.inPort), None)
 			if direct_media is not None:
-				udp, pcm, expected_host = direct_media
+				udp, pcm, expected_host, owner = direct_media
 				udp.setblocking(False)
 				stream.sin = stream.sout = udp
 				worker_path = os.environ.get("COINLINE_MEDIA_WORKER", "").strip()
 				if worker_path:
-					if self.jack is None:
+					if owner.jack is None:
 						raise RuntimeError("native media worker requires line-jack transport")
-					if self._media_worker is not None:
-						self._media_worker.stop()
-					self._media_worker = NativeMediaWorker(
-						Path(worker_path), udp, self.jack, stream.outIP, stream.outPort,
+					if owner._media_worker is not None:
+						owner._media_worker.stop()
+					owner._media_worker = NativeMediaWorker(
+						Path(worker_path), udp, owner.jack, stream.outIP, stream.outPort,
 						os.environ.get("COINLINE_PCM_TRACE", "0") not in ("", "0"),
 					).start()
 				else:
@@ -1173,6 +1189,10 @@ class SipSide:
 
 		if self.direct is not None:
 			host, user, password = self.direct.host, self.direct.from_user, ""
+			if self.direct.password_env:
+				password = os.environ.get(self.direct.password_env, "")
+				if not password:
+					raise ValueError("The configured local voice password environment variable is empty or missing")
 			port, local_port, media_ip, rtp_port = self.direct.port, 0, "", 0
 			my_ip = direct_bind_address(host, port)
 			media_low, media_high = 10000, 20000
@@ -1220,7 +1240,7 @@ class SipSide:
 				udp.bind((my_ip, 0))
 				key = (my_ip, udp.getsockname()[1])
 				with SipSide._reserved_lock:
-					SipSide._reserved_rtp[key] = (udp, self.pcm, host)
+					SipSide._reserved_rtp[key] = (udp, self.pcm, host, self)
 				self._reserved_keys.add(key)
 				self.phone.assignedPorts.append(key[1])
 				return key[1]
@@ -1230,6 +1250,7 @@ class SipSide:
 		gen_answer = client.gen_answer
 		registration_response = client.trying_timeout_check
 		pending_invites = {}
+		direct_auth_retries = {}
 		dialogs = {}
 		pending_byes = {}
 		pending_infos = {}
@@ -1474,17 +1495,32 @@ class SipSide:
 			status = int(message.status)
 			print(f"sip INVITE response {status}", flush=True)
 			call_id = message.headers.get("Call-ID")
+			if self.direct is not None and status in (401, 407):
+				client.out.sendto(client.gen_ack(message).encode(), (host, port))
+				invite = pending_invites.pop(call_id, None)
+				previous = direct_auth_retries.get(call_id)
+				if previous is not None and previous[0] == cseq.get("check"):
+					client.out.sendto(previous[1].encode(), (host, port))
+					return
+				if invite is None or not self.direct.password_env:
+					direct_auth_retries.pop(call_id, None)
+					print("local SIP INVITE authentication rejected", flush=True)
+					return
+				proxy = status == 407
+				challenge = invite_challenge(message, proxy)
+				try:
+					retry = authorize_invite(invite, challenge, user, password, proxy, client.gen_branch())
+					direct_auth_retries[call_id] = (cseq.get("check"), retry)
+					client.out.sendto(retry.encode(), (host, port))
+				except (ValueError, KeyError):
+					print("local SIP INVITE authentication failed", flush=True)
+				return
 			if status in (401, 407) and call_id in pending_invites:
 				invite = pending_invites.pop(call_id)
 				client.out.sendto(client.gen_ack(message).encode(), (host, port))
-				if self.direct is not None:
-					print("local SIP voice endpoint unexpectedly requested authentication", flush=True)
-					return
 				proxy = status == 407
-				challenge = message.headers.get("Proxy-Authenticate" if proxy else "WWW-Authenticate", "")
+				challenge = invite_challenge(message, proxy)
 				try:
-					if not challenge and not proxy:
-						challenge = "Digest " + ", ".join(f'{key}="{value}"' for key, value in message.authentication.items())
 					retry = authorize_invite(invite, challenge, user, password, proxy, client.gen_branch())
 					client.out.sendto(retry.encode(), (host, port))
 				except (ValueError, KeyError):
@@ -1493,6 +1529,7 @@ class SipSide:
 			if status < 200:
 				return
 			pending_invites.pop(call_id, None)
+			direct_auth_retries.pop(call_id, None)
 			if 200 <= status < 300:
 				if self.direct is not None:
 					contact_host, _ = sip_hop(sip_uri(message.headers["Contact"]))
