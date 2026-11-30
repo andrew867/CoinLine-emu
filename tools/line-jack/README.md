@@ -20,10 +20,29 @@ From the emulator to the office:
 
 - `H1` / `H0` — handset off-hook / on-hook
 - `E1` / `E0` — firmware ringer enable
-- `S` / `X` — loop seized / released
+- `S` / `X` — loop seized / released. During an answered off-hook voice call,
+  an `X` followed by `S` within 100 ms is one screen transition; without that
+  re-seize, the office releases the call. `H0` and remote release never wait.
 - `Q1` / `Q0` : modem relay connected / disconnected, independent of handset seizure. On a management dial, `Q0` restores the CO to its voice-ready state even when the handset continues holding the loop.
 - `D<digit>` : genuine controller or modem line-tone event, used as initial outpulse before answer and connected DTMF after answer
 - `M<hex>` — 8 kHz PCM from the handset microphone
+
+For direct PCMU routes, `COINLINE_MEDIA_WORKER` may name the packaged native
+media worker. The worker receives the bound RTP socket and the existing jack
+connection from the signaling process, then becomes the only jack writer for
+that call. Portable launchers select their bundled helper automatically. It
+orders RTP by sequence number and validates 160-sample timestamp steps within
+each burst. A marked future talkspurt can re-anchor after the prior queue has
+drained. Complete ordered `W` packets are forwarded promptly to the emulator's
+analogue clock; there is no second periodic receive playout delay. A proven
+sequence hole has a bounded reorder wait and explicit concealment accounting.
+Queue depth, packet rejection, concealment, starvation, and RTP, playout, and
+jack timing are reported when `COINLINE_PCM_TRACE=1`. The default process class
+is unchanged; this media path does not require a global priority adjustment.
+
+See the [native media specification](../../specs/adsi-media-continuity.spec.md)
+and [test plan](../../test-plans/adsi-media-continuity-tests.md) for connected
+acceptance and package gates.
 
 ## Local office
 
