@@ -72,6 +72,21 @@ ADSI agents supply their own service changes and evidence.
   The next control observes actual menu/prompt/exit/timer ordering from fresh
   state before another full INSTALL attempt. No deadline or configuration
   change is implied.
+- Fresh-state control `coinline-emu-cold-entry-2113` subsequently started at
+  21:16:11.900829836 UTC and ended normally, with cleanup at
+  21:17:40.287667 UTC. Its single hash input at frame2922 reached the native
+  menu handler at frame2927. The tracker was still in the INSTALL-entry
+  menu, then changed to INSTALL/CO at frame3075 and rendered the genuine
+  C.O. line-check prompt. No menu exit or timer expiry before that input was
+  observed. This does not support an early-timeout explanation for the prior
+  attempt; its earlier star input remains a separate uncontrolled difference.
+  Read-only taps stayed below their sample cap. The owner personally viewed
+  the before/after screens. No identity, card or call input occurred.
+  Primary `cold-entry-predicate-summary-v1.json` in that run has SHA-256
+  `f9d69f0cebff51cde6e5c92ceacc34e57040960eb7c34f9d12ccc9bb20297c76`.
+  Both holds were explicitly released. The next full blank-state run retains
+  the confirmed hash action and the read-only predicates; no timeout change
+  or state substitution is needed. This entry control does not close INSTALL.
 
 ## Current payment qualification
 
