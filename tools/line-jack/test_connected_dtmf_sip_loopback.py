@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise connected DTMF through a real SIP dialog and its loopback RTP socket."""
 
+import hashlib
 import math
 import queue
 import re
@@ -20,10 +21,19 @@ except ImportError:
 
 
 class LoopbackPeer:
-    def __init__(self, telephone_event=False, info=False, send_audio=False):
+    def __init__(self, telephone_event=False, info=False, send_audio=False,
+                 authentication=None, proxy=False, algorithm="MD5", duplicate_challenge=False, scheme="Digest"):
         self.telephone_event = telephone_event
         self.info = info
         self.send_audio = send_audio
+        self.authentication = authentication
+        self.proxy = proxy
+        self.algorithm = algorithm
+        self.scheme = scheme
+        self.duplicate_challenge = duplicate_challenge
+        self.seen = []
+        self.admitted = 0
+        self.receive_error = None
         self.remote_rtp = None
         self.audio_worker = None
         self.udp_resets = 0
@@ -42,6 +52,22 @@ class LoopbackPeer:
     def port(self):
         return self.sip.getsockname()[1]
 
+    def authenticated(self, headers, uri):
+        value = headers.get(b"proxy-authorization" if self.proxy else b"authorization", b"").decode()
+        fields = {key: val.strip('"') for key, val in
+                  re.findall(r'(\w+)=("[^"]*"|[^,\s]+)', value)}
+        if (not value.startswith("Digest ") or fields.get("username") != self.authentication[0]
+                or fields.get("realm") != "loopback" or fields.get("nonce") != "fixture-nonce"
+                or fields.get("uri") != uri or fields.get("algorithm") != self.algorithm
+                or fields.get("qop") != "auth" or fields.get("nc") != "00000001"
+                or not fields.get("cnonce")):
+            return False
+        digest = hashlib.md5 if self.algorithm == "MD5" else hashlib.sha256
+        first = digest(f"{self.authentication[0]}:loopback:{self.authentication[1]}".encode()).hexdigest()
+        second = digest(f"INVITE:{uri}".encode()).hexdigest()
+        expected = digest(f"{first}:fixture-nonce:00000001:{fields['cnonce']}:auth:{second}".encode()).hexdigest()
+        return fields.get("response") == expected
+
     def run(self):
         while not self.stop.is_set():
             try:
@@ -53,7 +79,8 @@ class LoopbackPeer:
                 # UDP reset. Keep the peer available for the next dialog.
                 self.udp_resets += 1
                 continue
-            except OSError:
+            except OSError as exc:
+                self.receive_error = repr(exc)
                 break
             head, _, body = packet.partition(b"\r\n\r\n")
             first, *lines = head.split(b"\r\n")
@@ -61,6 +88,7 @@ class LoopbackPeer:
             headers = {key.lower(): value.strip() for line in lines if b":" in line
                        for key, value in [line.split(b":", 1)]}
             self.requests.put((method, headers, body))
+            self.seen.append(method)
             if method == b"ACK":
                 if self.send_audio and self.remote_rtp is not None and self.audio_worker is None:
                     self.audio_worker = threading.Thread(target=self.transmit_audio, daemon=True)
@@ -71,7 +99,15 @@ class LoopbackPeer:
             if method not in (b"REGISTER", b"INVITE", b"INFO", b"BYE"):
                 continue
             result = b""
-            if method == b"INVITE":
+            challenge = None
+            status = b"SIP/2.0 200 OK"
+            if (method == b"INVITE" and self.authentication is not None
+                    and not self.authenticated(headers, first.split()[1].decode())):
+                status = b"SIP/2.0 407 Proxy Authentication Required" if self.proxy else b"SIP/2.0 401 Unauthorized"
+                challenge = ((b"Proxy-Authenticate" if self.proxy else b"WWW-Authenticate") +
+                             f': {self.scheme} realm="loopback", nonce="fixture-nonce", algorithm={self.algorithm}, qop="auth"'.encode())
+            elif method == b"INVITE":
+                self.admitted += 1
                 if port := re.search(rb"(?m)^m=audio (\d+) RTP/AVP ", body):
                     self.remote_rtp = ("127.0.0.1", int(port[1]))
                 result = (b"v=0\r\no=lab 1 1 IN IP4 127.0.0.1\r\ns=Loopback\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\n"
@@ -82,16 +118,21 @@ class LoopbackPeer:
             to = headers[b"to"]
             if b";tag=" not in to:
                 to += b";tag=loopback-peer"
-            fields = [b"SIP/2.0 200 OK", b"Via: " + headers[b"via"], b"From: " + headers[b"from"],
+            fields = [status, b"Via: " + headers[b"via"], b"From: " + headers[b"from"],
                       b"To: " + to, b"Call-ID: " + headers[b"call-id"], b"CSeq: " + headers[b"cseq"],
                       f"Contact: <sip:lab@127.0.0.1:{self.port}>".encode(), b"Expires: 300",
                       b"Allow: INVITE, ACK, BYE, INFO"]
             if self.info:
                 fields.append(b"Accept: application/sdp, application/dtmf-relay")
+            if challenge:
+                fields.append(challenge)
             if result:
                 fields.append(b"Content-Type: application/sdp")
             fields.append(b"Content-Length: " + str(len(result)).encode())
-            self.sip.sendto(b"\r\n".join(fields) + b"\r\n\r\n" + result, peer)
+            response = b"\r\n".join(fields) + b"\r\n\r\n" + result
+            self.sip.sendto(response, peer)
+            if challenge and self.duplicate_challenge and not any(b"authorization" in key for key in headers):
+                self.sip.sendto(response, peer)
 
     def transmit_audio(self):
         """Provide real far-end PCMU after answer in native firmware probes."""
@@ -132,6 +173,73 @@ class LoopbackPeer:
 
 @unittest.skipIf(pyVoIP is None, "optional SIP runtime is not installed")
 class ConnectedDtmfLoopbackTest(unittest.TestCase):
+    def test_direct_digest_challenges_and_duplicate_response(self):
+        for proxy, algorithm, duplicate in ((False, "MD5", False), (True, "SHA-256", True)):
+            with self.subTest(proxy=proxy, algorithm=algorithm, duplicate=duplicate):
+                peer = LoopbackPeer(authentication=("lab", "digest-fixture"), proxy=proxy,
+                                    algorithm=algorithm, duplicate_challenge=duplicate, send_audio=True)
+                route = office.LocalVoiceRoute.from_mapping({"digits": ["6508"], "target": "6508",
+                    "port": peer.port, "username": "lab", "password_env": "COINLINE_TEST_SERVICE_PASSWORD"})
+                side = office.SipSide(office.PcmBridge(), direct=route)
+                with patch.dict(office.os.environ, {"COINLINE_TEST_SERVICE_PASSWORD": "digest-fixture"}):
+                    try:
+                        side.start()
+                        side.dial(route.target)
+                        _, original, _ = peer.wait_request(b"INVITE")
+                        _, retry, body = peer.wait_request(b"INVITE")
+                        peer.wait_request(b"ACK")
+                        until = time.monotonic() + 2
+                        while not side.answered() and time.monotonic() < until:
+                            time.sleep(.01)
+                        self.assertTrue(side.answered())
+                        self.assertGreaterEqual(peer.admitted, 1)
+                        self.assertNotIn(b"REGISTER", peer.seen)
+                        self.assertEqual(int(retry[b"cseq"].split()[0]), int(original[b"cseq"].split()[0]) + 1)
+                        self.assertNotEqual(retry[b"via"], original[b"via"])
+                        self.assertRegex(body, rb"(?m)^m=audio \d+ RTP/AVP 0\r$")
+                        self.assertNotIn(b"telephone-event", body)
+                        self.assertEqual(side.send_dtmf("A"), "inband")
+                        until = time.monotonic() + 2
+                        while time.monotonic() < until:
+                            if any(abs(v) > 100 for v in side.pcm.take_to_phone_i16(160)):
+                                break
+                            time.sleep(.01)
+                        else:
+                            self.fail("Authenticated real RTP audio did not reach the CO")
+                        side.hangup()
+                        peer.wait_request(b"BYE")
+                    finally:
+                        side.stop()
+                        peer.close()
+
+    def test_direct_digest_missing_or_wrong_credentials_do_not_retry_forever(self):
+        for authenticated, password, algorithm, scheme, invites in (
+                (False, "wrong-fixture", "MD5", "Digest", 1),
+                (True, "wrong-fixture", "MD5", "Digest", 2),
+                (True, "digest-fixture", "SHA-512", "Digest", 1),
+                (True, "digest-fixture", "MD5", "Basic", 1)):
+            with self.subTest(credentials_configured=authenticated, algorithm=algorithm, scheme=scheme):
+                peer = LoopbackPeer(authentication=("lab", "digest-fixture"), algorithm=algorithm, scheme=scheme)
+                value = {"digits": ["6508"], "target": "6508", "port": peer.port}
+                if authenticated:
+                    value.update(username="lab", password_env="COINLINE_TEST_SERVICE_PASSWORD")
+                side = office.SipSide(office.PcmBridge(), direct=office.LocalVoiceRoute.from_mapping(value))
+                with patch.dict(office.os.environ, {"COINLINE_TEST_SERVICE_PASSWORD": password}):
+                    try:
+                        side.start()
+                        side.dial("6508")
+                        peer.wait_request(b"INVITE")
+                        if invites == 2:
+                            peer.wait_request(b"INVITE")
+                        time.sleep(.3)
+                        self.assertFalse(side.answered())
+                        self.assertEqual(peer.admitted, 0)
+                        self.assertEqual(peer.seen.count(b"INVITE"), invites)
+                        self.assertNotIn(b"REGISTER", peer.seen)
+                    finally:
+                        side.stop()
+                        peer.close()
+
     def test_direct_service_invite_no_registration_and_pcmu(self):
         peer = LoopbackPeer(send_audio=True)
         pcm = office.PcmBridge()

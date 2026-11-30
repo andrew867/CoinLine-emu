@@ -108,15 +108,24 @@ retained recovery against the backend separately.
 ## SIP and application admission
 
 The existing direct ADSI route selects exact numeric aliases and a private
-IPv4 service endpoint, with PCMU and in-band DTMF. It skips registration and
-rejects authentication challenges. The carrier profile supplies `[sip]`
+IPv4 service endpoint, with PCMU and in-band DTMF. It skips registration.
+By default it rejects authentication challenges. Optional `[adsi]` settings
+`username` and `password_env` enable INVITE Digest using an inherited secret
+environment variable. Both are required together; a missing or empty variable
+fails preflight. The service configuration contains the variable name only.
+See the [admission specification](../specs/adsi-private-service-auth.spec.md)
+and [test plan](../test-plans/adsi-private-service-auth-tests.md).
+The carrier profile supplies `[sip]`
 registrar, registrar_port, username, password, dtmf_mode, local_port,
 local_address, rtp_port and rtp_public_address. It supports registration and
 INVITE Digest challenges. These are distinct paths with distinct current
 media qualification.
 
 The standard external banking service requires authenticated SIP admission
-and a separate application card/PIN gate. Its authenticated native media path
-remains an open integration requirement. Neither a successful REGISTER nor a
-standalone SIP test qualifies native terminal navigation or banking. Preserve
-the gateway admission policy when selecting and testing that path.
+and a separate application card/PIN gate. The [native banking status](status/adsi-private-service-native-2026-11-30.md)
+records the admitted-alias two-call and retained-restart qualification.
+[Selected MT92 delivery](status/native-selected-route-download-2026-11-30.md)
+is qualified separately; intended-alias calls and final package acceptance
+remain open. Neither a successful REGISTER nor a standalone SIP test
+qualifies native terminal navigation or banking. Preserve the gateway
+admission policy when selecting and testing that path.

@@ -42,7 +42,9 @@ class NativeDirectCallsTest(unittest.TestCase):
                             until = time.monotonic() + 3
                             while side._media_worker is None and time.monotonic() < until:
                                 time.sleep(.01)
-                            self.assertIsNotNone(side._media_worker, "worker belongs to the current call")
+                            self.assertIsNotNone(side._media_worker,
+                                f"worker belongs to the current call; peer_alive={peer.worker.is_alive()} "
+                                f"peer_error={getattr(peer, 'receive_error', None)} seen={peer.seen if hasattr(peer, 'seen') else 'unrecorded'}")
                             worker = side._media_worker
                             workers.append(worker)
                             peer.wait_request(b"ACK")

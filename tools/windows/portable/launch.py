@@ -29,7 +29,7 @@ ASYNC_CONTACT_FIXTURE = "fixtures/cards/smartcard-async-contact-atr-lab.json"
 MAG_NEGATIVE_FIXTURE = "fixtures/cards/magcard-invalid-lrc.json"
 ADSI_SHARED_CONFIG = "adsi-routes.ini"
 ADSI_CONFIG_SECTIONS = ("adsi", "adsi.routes")
-ADSI_CONFIG_KEYS = {"enabled", "host", "port", "dial_digits", "target"}
+ADSI_CONFIG_KEYS = {"enabled", "host", "port", "dial_digits", "target", "username", "password_env"}
 MAME_MAX_FRAMESKIP = 10
 
 
@@ -72,6 +72,14 @@ def adsi_route_settings(args, config):
     port = settings.getint("port", fallback=5069)
     if not 1 <= port <= 65535:
         raise ValueError("Set a valid UDP port under [adsi].")
+    user = settings.get("username", "").strip()
+    password_env = settings.get("password_env", "").strip()
+    if (bool(user) != bool(password_env) or
+            (user and not re.fullmatch(r"[A-Za-z0-9_.!~*'()+-]{1,64}", user)) or
+            (password_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", password_env))):
+        raise ValueError("Set both a valid username and password_env reference under [adsi].")
+    if password_env and not os.environ.get(password_env):
+        raise ValueError("The configured ADSI password environment variable is empty or missing.")
     mapping = config["adsi.routes"] if "adsi.routes" in config else {}
     pairs = list(mapping.items()) if mapping else [(settings.get("target", "2374"),
                   settings.get("dial_digits", "2374,7095550174,17095550174"))]
@@ -86,7 +94,10 @@ def adsi_route_settings(args, config):
                 len(set(aliases)) != len(aliases) or seen.intersection(aliases)):
             raise ValueError("Set unique, exact numeric aliases and targets under [adsi.routes].")
         seen.update(aliases)
-        routes.append({"digits": aliases, "target": target, "host": str(host), "port": port})
+        route = {"digits": aliases, "target": target, "host": str(host), "port": port}
+        if user:
+            route.update(username=user, password_env=password_env)
+        routes.append(route)
     return routes
 
 

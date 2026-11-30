@@ -120,7 +120,7 @@ altering their SIP accounts or saved terminal data. Copy and edit
 is the SIP extension, and each comma-separated value is an exact dialed alias.
 The legacy single-target `dial_digits`/`target` settings still work. Aliases
 must be allowed by installed terminal tables (prefer exact no-payment rules).
-The office sends an unauthenticated UDP SIP INVITE to the configured loopback
+By default the office sends an unauthenticated UDP SIP INVITE to the configured loopback
 or private IPv4 service, offers PCMU at 8 kHz, and bridges actual RTP audio.
 It binds signaling and the reserved RTP socket to the interface used to reach
 that service. SIP responses, Contact and SDP media must agree with the
@@ -132,6 +132,14 @@ frames and uses a small native playout cushion instead of independently
 zero-padding an empty audio queue. A failed local
 route never falls through to the external SIP or PSTN destination. The numeric
 NCC modem destination remains separate and cannot be a voice alias.
+
+For a private service requiring INVITE Digest, set `username` and
+`password_env` under `[adsi]`; the latter is the name of an inherited secret
+environment variable. Both fields are required together, and a missing or
+empty secret fails preflight. No REGISTER is sent. Default routes continue
+to reject challenges. This service admission is separate from any member
+card/PIN entry. See the [authentication specification](../../specs/adsi-private-service-auth.spec.md)
+and [native test plan](../../test-plans/adsi-private-service-auth-tests.md).
 
 The graphical receiver examines the received PCM for the CAS tones and Bell
 202 serial data; neither the CO nor the launcher provides display text or
