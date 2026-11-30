@@ -16,7 +16,7 @@ ADSI agents supply their own service changes and evidence.
 | P2 repeated reliability | Controlled native gate verified | `owner-quiet-series1307` completed ten uninterrupted isolated calls, exact guest reads, remote clear and on-hook; independent wire confirms all 50 frames/D1s. Same-instance package continuity remains open |
 | P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
 | P3 paid-call boundary | Ordinary native boundary verified; matrix partial | Actual native rating returned USD0.03 and a deposit prompt, with only NCC loopback outpulse before hangup. One adjacent denial passed, short adjacent stayed incomplete, long adjacent was denied by the actual normalized host lookup; preserve static/native prefix distinction |
-| PAY-01 charged native settlement | Open | Requires a positive native MT53 and exactly one bank capture with retry/reconnect evidence; the payment-prompt boundary alone does not close it |
+| PAY-01 charged native settlement | Scoped single-call workflow verified | Source 7ec593a3 produced actual MT53 sequence24, 12 seconds, 3 minor units. Deliberate upload-response loss retained the record; a genuine reconnect retransmitted the identical body, received MT5 and drained the queue. Provider response replay retained one purchase/capture. Final namespace/profile and package gates remain open |
 | Card-first native validation | Open backend phase contract | Actual formatted MT2 with the unchanged fixture and zero destination digits was declined before a later rate request. A separately declared dial-then-card mode may qualify PAY-01; it cannot close card-first usability or imply all input orders work |
 | PAY-01 selected configuration | Native installation verified | Ordinary MT44/0x81 delivered exactly MT26 and MT92 with MT14 acknowledgements, natural clear and idle. All 36 saved bodies/CRCs checked; only those two changed. Capture stayed off; charged workflow remains open |
 | External card-profile seam | Implemented, native payment pending | Versioned program/fixture SHA binding and external reader selection pass launcher preflight and regressions. Backend instrument/provider and actual charged reader workflow remain required; classification metadata is not a track profile |
@@ -30,6 +30,43 @@ ADSI agents supply their own service changes and evidence.
 | Public and private local ZIPs | Current candidates checked; final native gates open | Source 7ec593a3 public/local-ROM Windows ZIPs pass archive, full manifests and both profile input preflights. New Windows executable/worker identities still need native GUI/audio acceptance and final input/state binding |
 
 ## Current payment investigation
+
+- The primary paid-call summary is
+  `build-auth-runs/coinline-emu-native-payment-2020/native-paid-call-qualification-summary.json`,
+  SHA-256 `c2f326f9fb3b9d043253c2faf47ce9c04a7d2fb6b91587b43ad4103d56e84b05`.
+  It records one actual answered call, positive native reporting, both actual
+  response-loss events, same-record reconnect and exactly one bank capture.
+  The run ended normally at 20:29:39.128297 UTC; both support holds were released.
+- Actual MT53 body SHA-256 is
+  `537cef28b710d035ad81e32b6037f178afa656ac9b818b61fb6e35ffe398d67d`,
+  identical across the first and retry sessions. The same run's
+  `native-mt5-retry-wire-evidence-v2.json`, SHA-256
+  `dfb6db268f66e5cfe47c3f4bc2b4ea6b21119ac9692a6f898c0c641775d62ebc`,
+  verifies MT5 sequence24, native ACK3, clear and ordinary MT36/20 receipt.
+  Its explicit hash-based recovery method accounts for the mirrored-register
+  trace boundary; no expected packet bytes or guest state were substituted.
+- The persisted queue report `native-cdr-queue-after-retry.json` has SHA-256
+  `a4513f395287510eb4e70a2efd11f92a3e9481d01801e42da36a5b106ee4a1ae`.
+  Saved, unsent and outstanding-ACK counts are zero. `config-after.json` has
+  SHA-256 `3483ad890bcdabd9e0b5632af1b459ffbdd54e8f41862be06970143785dfc2de`,
+  with all36 records matching. The new battery is
+  `691cda1ac09a219c4a32fad83a7a912716b7adb37ce1e1801dade48b19ccd970`;
+  counter24/calendar20:29:37 are shutdown snapshots only.
+- Completion evidence is the later `live-retry-in-progress-1.png`, SHA-256
+  `534b3334586f7b3877d688d2d3fdeb23e0f0d43ce43046fe655855446b05f548`.
+  The raw run's `final-idle.png` has SHA-256
+  `8415ffadd17a66c45b606a5bdb8188882a19597dc15de104bb22a2ebe75d5d25`.
+  The earlier `upload-retry-result.png` shows only Please wait. An initial
+  numeric1 was ignored at a hash-confirmation prompt; the actual first upload
+  hash input was 20:26:33.234901 UTC and the retry hash was 20:28:40.215130 UTC.
+- The backend financial report `native-financial-correlation-20261130T203137873029Z.json`
+  has SHA-256 `57f685c7ee9a00e72668f107bb19d2164d52669ac02f85c4d337824bf37585d9`.
+  Both actual fault receipts are bound by `native-fault-fire-witness-v1.json`,
+  SHA-256 `0982822f82d19eb3d417a9a18b1378d0bd90658bd1ef08f7e9a8aa4a135c1bcb`.
+  Media report `native-pay-2020/closed-report-r2.json` has SHA-256
+  `c8baa7a28b7d4f84b4122a55aa58dbc74ae05ac8ce8c3cb856c6b2b5817b2150`.
+  Its failed extra app-uplink assertion remains explicit; the scoped gate uses
+  actual SIP/PCMU progression, digit5 and caller clear, without a speech claim.
 
 - Runtime `7ec593a3`, image `2842b495...`, remains the current executable
   candidate. All platform package jobs in workflow `46490585857` passed after
