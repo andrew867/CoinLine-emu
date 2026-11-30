@@ -26,6 +26,7 @@ class LoopbackPeer:
         self.send_audio = send_audio
         self.remote_rtp = None
         self.audio_worker = None
+        self.udp_resets = 0
         self.sip = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sip.bind(("127.0.0.1", 0))
         self.sip.settimeout(0.1)
@@ -46,6 +47,11 @@ class LoopbackPeer:
             try:
                 packet, peer = self.sip.recvfrom(32768)
             except socket.timeout:
+                continue
+            except ConnectionResetError:
+                # A late response to a closed client can produce a Windows
+                # UDP reset. Keep the peer available for the next dialog.
+                self.udp_resets += 1
                 continue
             except OSError:
                 break
