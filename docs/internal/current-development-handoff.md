@@ -25,12 +25,28 @@ ledger for exact tuples. The ordinary paid boundary subsequently passed;
 the adjacent-control matrix remains partial as documented. The payment
 configuration then passed ordinary selected MT26/MT92 delivery, application
 acknowledgement and all 36 saved record/CRC comparisons, with only those two
-records changed. Capture stayed off. Positive native MT53, actual retry and
-single-capture settlement are the next shared gate; the stopped calendar and
-counter must not be used as a future call identity. See
-`native-payment-config-2026-11-30.md` under `docs/status/`.
-This ordering does not close or remove the DLA recovery, alternate
-INSTALL, charged settlement or regional requirements below.
+records changed. Capture was off during that installation phase. The later
+source `7ec593a3` run qualified one answered dial-then-card call, a positive
+native MT53 for 3 minor units, identical saved-record retransmission after
+deliberate upload-response loss, MT5 acknowledgement, an empty saved queue,
+and exactly one bank capture despite a lost posted response. The primary
+summary is `build-auth-runs/coinline-emu-native-payment-2020/native-paid-call-qualification-summary.json`,
+SHA-256 `c2f326f9fb3b9d043253c2faf47ce9c04a7d2fb6b91587b43ad4103d56e84b05`.
+See [native paid-call settlement](../status/native-paid-call-settlement-2026-11-30.md)
+for the exact scope and preserved failed supplementary audio assertion.
+Card-first validation remains an open backend phase contract.
+
+The coordinator's next release priority is complete cold INSTALL and a
+separate warm service check from fresh state using the actual required
+operational inputs. Review the exact graphical profile and full product set
+with the backend owner, then use a separate isolated project. Preserve the
+qualified payment state and ledger. The existing retained set and selected
+downloads do not establish complete cold provisioning. If a concrete backend
+dependency delays this gate, progress DLA interruption recovery independently;
+it does not substitute for cold INSTALL. No further paid call is needed.
+Ordinary Windows GUI/audio still requires the pending app-access permission.
+Do not use another interface to bypass it. Alternate INSTALL and regional
+requirements below remain open.
 
 ## Published baseline
 
@@ -49,7 +65,27 @@ The release contains Windows x64, Linux x64, macOS arm64, and matching source
 archives with SHA-256 sidecars. Public packages do not contain local firmware,
 Voiceware ROMs, configured ADSI routes, credentials, or saved terminal state.
 
-## Latest private local-ROM package
+## Current unpublished package candidates
+
+`build/dist/latest-candidates.json` in the main emulator checkout indexes
+the source `7ec593a3053f48e872f079bc2dfd1e2f97fdb8d7` candidates. The current
+Windows archives are:
+
+| Archive | SHA-256 |
+| --- | --- |
+| `CoinLine-Emulator-OEM-Windows-x64-20261130T190343.614776Z.zip` | `baf394cea0720df02339e971d0dcde2af1debeb39ff1f654e054f3198e78124a` |
+| `CoinLine-Emulator-Dual-Windows-x64-20261130T193800.596833Z-local-roms.zip` | `490d7ab8e11fa5cc1a5f0085434abc99fccd51a6d92886a4a4dd5c974012304b` |
+
+Archive integrity, complete manifests and input preflights passed. The paid
+workflow executed the matching Linux candidate, image `2842b495...`, rather
+than these Windows executables. The Windows ordinary launcher/window/audio
+gate remains open. The private archive has authorized program and voice
+inputs but no service credentials or final qualified initial state. All
+platform package jobs passed; macOS artifact inspection remains pending.
+These candidates are unpublished and do not replace `v0.1.0`. Approved
+immutable acquisition of the complete Demo input set also remains open.
+
+## Historical private package for the published baseline
 
 The private dual-profile package is:
 
@@ -93,8 +129,8 @@ been interrupted after packet 2 and then completed through the retained
 reason-2 retry. The fixture-only interruption result is useful component
 evidence, but it cannot close the production gate.
 
-The next task is therefore not another full happy-path transfer. It is the
-controlled production interruption and retained recovery defined by:
+The next DLA task is the controlled production interruption and retained
+recovery defined by:
 
 - [Normative recovery specification](../../specs/firmware-download-interruption-recovery.spec.md)
 - [Implementation plan](../next-development/firmware-interruption-recovery-plan.md)
@@ -104,10 +140,11 @@ controlled production interruption and retained recovery defined by:
 
 | Priority | Requirement | Current state | Completion evidence |
 | --- | --- | --- | --- |
+| Current Demo priority | Complete graphical cold INSTALL and fresh-state package | Open, complete required set under review | Normal full provisioning from blank writable state, required record ACKs and persistence, INSTALL checks, cabinet closure and separate warm service on the exact package |
 | P0 | Production DLA packet interruption and retained reason-2 recovery | Open | Two correlated production code-server sessions, unchanged active flash after interruption, reason 2 without a second MT94, completed apply, restart, version, and service evidence |
 | P1 | MTR 2.0 `NCA1X03` required-table INSTALL | Blocked during required table updates | Cold INSTALL and separate warm service with exact failing table identified and fixed |
 | P2 | Long-frame ADSI stability | Controlled ten-call native gate passed; ordinary package continuity remains open | Consecutive complete calls in one default-launched package instance with normal window/audio and retained writable state |
-| P3 | Graphical paid-call control | Ordinary native deposit/no prepayment voice outpulse passed; charged settlement remains open | Separate card-capable route, genuine rate and authorization, connected media, positive native MT53 and exactly-once capture/reconnect |
+| P3 | Graphical paid-call control | Ordinary no-payment control and scoped dial-then-card settlement/retry passed; card-first and final mapping remain open | Preserve exact paid tuple; qualify card-first contract, final namespace/profile mapping and final package binding separately |
 | P4 | Remaining regional service cases | 711, 811, shortened-number prompt, and metered hold or extension remain open | Native call evidence and matching host records per case |
 
 Physical interface qualification, additional hardware variants, and historical
