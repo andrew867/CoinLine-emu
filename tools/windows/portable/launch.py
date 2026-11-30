@@ -102,6 +102,28 @@ def adsi_route_settings(args, config):
     return routes
 
 
+def preserve_local_voice_credentials(env, routes, source=None):
+    """Pass only explicitly selected route credentials across override filtering."""
+    source = os.environ if source is None else source
+    if not routes:
+        return
+    if isinstance(routes, dict):
+        routes = [routes]
+    runtime_keys = {key.upper() for key in env if key.upper().startswith("COINLINE_")}
+    for route in routes:
+        name = route.get("password_env", "")
+        if not name:
+            continue
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", name):
+            raise ValueError("Set a valid local voice password_env reference.")
+        if name.upper() in runtime_keys:
+            raise ValueError("The local voice credential reference collides with a generated runtime setting.")
+        value = source.get(name, "")
+        if not value:
+            raise ValueError("The configured local voice password environment variable is empty or missing.")
+        env[name] = value
+
+
 def window_settings(args, config):
     settings = config["display"]
     scale = args.scale if args.scale is not None else settings.getfloat("window_scale", 1.0)
@@ -458,6 +480,9 @@ def run(args, config, hardware):
         require_sip_runtime(secure=use_sip)
     worker = media_worker_path() if local_voice else None
     if args.check:
+        check_env = {key: value for key, value in os.environ.items() if not key.upper().startswith("COINLINE_")}
+        check_env.update(hardware_env)
+        preserve_local_voice_credentials(check_env, local_voice)
         print(f"{args.profile.upper()} package inputs are ready. Hardware: {description}")
         return 0
 
@@ -503,6 +528,7 @@ def run(args, config, hardware):
     if local_voice:
         env["COINLINE_LOCAL_VOICE_ROUTE"] = json.dumps(local_voice)
         env["COINLINE_MEDIA_WORKER"] = str(worker)
+        preserve_local_voice_credentials(env, local_voice)
 
     cmd = [str(ROOT / EXECUTABLE), "cl_millennium", "-noreadconfig", "-skip_gameinfo", "-nodebug", "-nolog",
            "-rompath", str(rompath), "-artpath", str(ROOT / "artwork"),

@@ -14,7 +14,7 @@ import sys
 
 from run import ROOT, central_office, normalize_manager_settings, port, validate_data_routes
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, program_tag, select_hardware
-from launch import require_sip_runtime
+from launch import preserve_local_voice_credentials, require_sip_runtime
 from card_profile import load_card_profile
 
 
@@ -352,6 +352,8 @@ def main():
                    COINLINE_TP_8048_KEYPAD_TRACE=str(out / "keypad.jsonl"),
                    COINLINE_TP_8048_RUNTIME_TRACE=str(out / "telephony-clock.jsonl"),
                    COINLINE_TP_RUNTIME_HEALTH_TRACE=str(out / "telephony-health.jsonl"))
+    if args.adsi:
+        preserve_local_voice_credentials(env, settings.get("adsi_route"))
     view = "Graphical" if args.display == "11line" else "Standard"
     cmd = [str(args.mame.resolve()), "cl_millennium", "-noreadconfig", "-skip_gameinfo", "-nodebug",
            "-nolog", "-video", args.video if args.artwork else "none", "-sound", "wasapi" if args.audio_metrics else "auto" if args.sound else "none",
