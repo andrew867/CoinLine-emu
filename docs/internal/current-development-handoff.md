@@ -5,6 +5,17 @@
 verified results from unfinished work and avoids repeating the same repository
 survey.
 
+## Active Demo qualification, 30 November 2026
+
+The Demo coordinator assigned long-frame ADSI continuity first, followed by
+the genuine paid-call boundary and Linux package/input checks. Read the
+[turnkey release ledger](turnkey-release-ledger.md) for current branch,
+candidate, bench identity, failed runs, open gates and service dependencies.
+PR44 is a draft implementation, with a successful native five-frame dialogue
+and a new consecutive-call series under qualification. The screen and
+extracted-package gates remain open. This ordering does not close or remove
+the DLA recovery, alternate INSTALL or regional requirements below.
+
 ## Published baseline
 
 | Item | Verified value |
