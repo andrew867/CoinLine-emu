@@ -62,7 +62,6 @@ def recovery_evidence():
                 "ordinal": 1,
                 "acceptedAtUtc": "2026-11-29T10:00:00Z",
                 "closedAtUtc": "2026-11-29T10:00:01Z",
-                "requestSha256": "d" * 64,
                 "requestReason": 1,
                 "requestedBlocks": [1, 2],
                 "deliveredBlocks": [],
@@ -79,7 +78,6 @@ def recovery_evidence():
                 "ordinal": 2,
                 "acceptedAtUtc": "2026-11-29T10:01:00Z",
                 "closedAtUtc": "2026-11-29T10:01:10Z",
-                "requestSha256": "e" * 64,
                 "requestReason": 2,
                 "requestedBlocks": [1, 2],
                 "deliveredBlocks": [1, 2],
@@ -224,6 +222,8 @@ def test_production_recovery_requires_two_exact_sessions_and_one_mt94(tmp_path):
         ("request_reasons", lambda item: item["sessions"][1].__setitem__("requestReason", 1)),
         ("session_requested_blocks", lambda item: item["sessions"][1].__setitem__(
             "requestedBlocks", [1])),
+        ("request_digest_absent", lambda item: item["sessions"][0].__setitem__(
+            "requestSha256", "d" * 64)),
         ("first_packets_acknowledged", lambda item: item["sessions"][0].__setitem__(
             "xmodemPacketsAcknowledged", 2)),
         ("second_delivered_blocks", lambda item: item["sessions"][1].__setitem__(

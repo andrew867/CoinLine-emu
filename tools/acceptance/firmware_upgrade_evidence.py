@@ -252,8 +252,8 @@ def production_recovery_qualification(path, expected_firmware_id, source_sha256,
                     for accepted, closed in times), "session_times")
         require(times[0][1] is not None and times[1][0] is not None
                 and times[0][1] <= times[1][0], "session_time_order")
-        require(all(valid_digest(session.get("requestSha256"))
-                    for session in sessions), "request_sha256")
+        require(all("requestSha256" not in session for session in sessions),
+                "request_digest_absent")
         require(exact_integer(first.get("requestReason"), 1)
                 and exact_integer(second.get("requestReason"), 2),
                 "request_reasons")
