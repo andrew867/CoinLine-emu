@@ -13,9 +13,10 @@ remain open.
 | Item | State | Evidence or next action |
 | --- | --- | --- |
 | Exact retained source/target and approved plan | Located and independently hashed | Source b09f9c64, target 43673e2a, 135 requested blocks, retain 208 through 239; full identities below |
-| First-party registered incoming-job cutpoint | Open backend dependency | Existing standalone packet-interruption option is not an incoming-job option. Backend is reconciling the historical job and preparing separately tested support |
+| First-party registered incoming-job cutpoint | Backend component controls passed; native job not run | Separately tested job-scoped first-session cutpoint uses the existing packet-2 sender boundary. A checked combined host and actual registered native job remain required |
 | Bounded per-session close and reset identity | Component verified | Missing cause and reset ID reuse each reproduced; corrected actual TCP control passes, with related NCC/SSI controls |
 | New source baseline | Scoped pass | Primary 764b51cd, actual NCC identity, receiver cycle and all 36 saved bodies/CRCs; measured 83.61%, no 100% claim |
+| Product call-in schedule setup | Offline prepared, native held | Preserve the source baseline and default MT35. A separately versioned selected MT35 requires actual delivery, MT14, saved CRC/hash, other-record preservation, fresh native clock observation and a genuine later timed MT8 |
 | Normal MT94/MT14 and first reason 1 session | Not run for this candidate | Freeze new backend/runtime tuple after readiness, preserve source baseline |
 | Packet 2 interruption and unchanged active flash | Not run | Actual recorded cutpoint and intermediate state required |
 | Retained reason 2, same approved blocks, no second MT94 | Not run | Restart only from the interrupted state, require exact first-party session proof |
@@ -111,4 +112,42 @@ Its legacy port mirror needed the same uniquely corroborated one-byte
 alignment recovery used by the retained payment evidence. The independent
 TCP/UART count and SHA-256, followed by strict framing and CRC checks, match.
 No captured file or guest state was changed. Existing backend-codec confirmation
-of the exact recovered schedule remains a prerequisite to creating a new job.
+of the exact recovered schedule subsequently confirmed the requested labels,
+speed field and 135-block selection. Its expired time and endpoint fields do
+not authorize a current job. The expected applied target report identity is
+separate from those requested wire labels.
+
+## Product call-in setup preparation
+
+The source baseline above remains unchanged. The coordinator authorized a
+separately versioned MT35 through the normal product editor and selected-data
+download. The target assignment retains the original default MT35. Neither
+configuration is a memory patch or an injected call-in reason.
+
+The current host candidate reproduced an ordinary Craft selection defect in
+an actual API/TCP control: the selected MT35 was expected, but the full-set
+MT50 arrived first. The backend is integrating its previously qualified
+ordinary Craft fix into a separate successor. Native setup remains held for
+that successor's tests, package and current-state receipt. The pending batch
+has not been requeued. If genuine startup contact delivers it before Craft,
+the owner must preserve that path and suppress a duplicate request.
+
+Offline report `build-dla-wire/mt35-offline-preparation-v1.json`, SHA-256
+`3ce01126d4294968107fee2724b845901cdcb6f147b14892f119531397c47f9f`,
+records ten passing admission controls and no native execution. It binds
+prepared ordinary input phases to the existing source state. Actual prompt
+review and delivery are still required. Draft `mt35-setup-draft-v1.json`
+declares 1,200 emulated native seconds, 1,620 wall-controller seconds including
+60 seconds reserved for cleanup, and 1,620 seconds from each accepted relay
+connection. It is not a frozen launch contract or a quiet-window ACK.
+
+Read-only extraction of the completed source preflight now also joins the
+actual native MT36 and MT8, incoming MT20 calendar, complete strict frame
+coverage and independent transport/UART counts and digests. The report is
+`build-dla-runs/coinline-emu-dla-source-preflight-v1/source-ncc-clock-wire-evidence-v1.json`,
+SHA-256 `0f04249a6104bad6eccb3b86333e985f24b19f09101120bd7e47ee00094a6134`.
+The incoming MT20 calendar was 23:49:14 on 30 November 2026. The preserved
+source state's calendar and binary clock both represent 23:49:57 that day.
+These are historical observations, not the current running clock. A
+source-specific passive observation binding is prepared; actual new samples
+must be reviewed before claiming that observation works in the setup run.
