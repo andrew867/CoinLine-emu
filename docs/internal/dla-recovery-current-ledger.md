@@ -16,7 +16,7 @@ remain open.
 | First-party registered incoming-job cutpoint | Backend component controls passed; native job not run | Separately tested job-scoped first-session cutpoint uses the existing packet-2 sender boundary. A checked combined host and actual registered native job remain required |
 | Bounded per-session close and reset identity | Component verified | Missing cause and reset ID reuse each reproduced; corrected actual TCP control passes, with related NCC/SSI controls |
 | New source baseline | Scoped pass | Primary 764b51cd, actual NCC identity, receiver cycle and all 36 saved bodies/CRCs; measured 83.61%, no 100% claim |
-| Product call-in schedule setup | Offline prepared, native held | Preserve the source baseline and default MT35. A separately versioned selected MT35 requires actual delivery, MT14, saved CRC/hash, other-record preservation, fresh native clock observation and a genuine later timed MT8 |
+| Product call-in schedule setup | Scoped pass | Primary 2d44b449, original selected MT35/MT14, all 36 saved records/CRCs, source unchanged, actual clock/timer states and distinct timed MT8; measured 99.00%, no 100% claim |
 | Normal MT94/MT14 and first reason 1 session | Not run for this candidate | Freeze new backend/runtime tuple after readiness, preserve source baseline |
 | Packet 2 interruption and unchanged active flash | Not run | Actual recorded cutpoint and intermediate state required |
 | Retained reason 2, same approved blocks, no second MT94 | Not run | Restart only from the interrupted state, require exact first-party session proof |
@@ -124,13 +124,12 @@ separately versioned MT35 through the normal product editor and selected-data
 download. The target assignment retains the original default MT35. Neither
 configuration is a memory patch or an injected call-in reason.
 
-The current host candidate reproduced an ordinary Craft selection defect in
+The initial host candidate reproduced an ordinary Craft selection defect in
 an actual API/TCP control: the selected MT35 was expected, but the full-set
-MT50 arrived first. The backend is integrating its previously qualified
-ordinary Craft fix into a separate successor. Native setup remains held for
-that successor's tests, package and current-state receipt. The pending batch
-has not been requeued. If genuine startup contact delivers it before Craft,
-the owner must preserve that path and suppress a duplicate request.
+MT50 arrived first. The backend integrated its previously qualified ordinary
+Craft fix into a separate checked successor before native setup. The original
+pending batch was preserved. This failed control and the subsequent passing
+host controls remain separate from the actual native result below.
 
 Offline report `build-dla-wire/mt35-offline-preparation-v1.json`, SHA-256
 `3ce01126d4294968107fee2724b845901cdcb6f147b14892f119531397c47f9f`,
@@ -151,3 +150,52 @@ source state's calendar and binary clock both represent 23:49:57 that day.
 These are historical observations, not the current running clock. A
 source-specific passive observation binding is prepared; actual new samples
 must be reviewed before claiming that observation works in the setup run.
+
+## Completed MT35 setup and new source state
+
+The setup ran on executed emulator source ca2b4e26 and image 85c24060,
+with checked backend f78401d9 and image 007ae554. Final envelope f3961cfa
+preserved base e39997ca and its 32 bound files, adding only the backend's
+metadata clarification. Both owners explicitly ACKed the bounded window.
+
+Actual ordinary Craft entry reached the native maintenance menu, then the
+force-download item and separate start prompt. The original selected batch
+completed with MT14 for record 35 alone. The native result displayed
+Completed: 02, and closing/locking the cabinet returned it to receiver idle.
+The later distinct MT8 carried no additional tables. It was joined to the
+same-run clock and checksum-valid call-in timer states, with no further
+physical input after cabinet closure. See the
+[scoped status report](../status/native-call-in-setup-2026-12-01.md).
+
+Primary `build-dla-runs/coinline-emu-dla-mt35-setup-v1/mt35-setup-primary-v1.json`
+has SHA-256 `2d44b44979682678532003a153eac68d0443c3477614e10fd57f0e18d30fb8bf`.
+Saved audit `3f8b56e7...` verifies all 36 operational bodies and CRCs; the
+source image and seed remain unchanged. Strict wire report `5efaafc0...`
+joins native MT36/MT20, sole MT14[35], and distinct MT8. Timer report
+`26266689...` joins an active checksum-valid call-in entry due at 01:02:49
+and the same slot rearmed for 01:07:49. The passive read-watch produced only
+a header and remains unqualified; immutable normal atomic battery snapshots
+supply the clock and timer observations. No direct expiry instruction trace
+was captured. Actual speed was 99.00 percent over 482 emulated seconds.
+
+The exact next baseline is staged under
+`build-dla-inputs/source-after-mt35-v1/nvram/cl_millennium/`:
+
+- battery `0f2cfc3690f42a820cecdfc93ea1d9ec578135369a6faa1817dc556d2d82f8ca`;
+- nvram `a2f3f5defb517819be6070529196dffdf88d46a32a90cde3e5d761fcd9d3628d`;
+- program flash `b10d1a744df6b4b06a0682e0fc4ed77e6c0bcb6a9231cc2bde1b12fbefd33ca5`.
+
+Its manifest is `a17b02097cd6a99e3b55e2d1aed25584b0d5ecd449c09be697553025f6c5e4be`.
+The final snapshot clock is 01:05:16 UTC on 1 December 2026 and is stopped.
+The plain timed MT8 requested no new time synchronization. The native initial
+MT94 consumer requires its start to be strictly later than the actual native
+clock; an equal or past initial start resets download state. The product job
+must also use its supported current future-start contract. Do not infer
+wall-clock catch-up. Declare finite phase bounds from both observed inputs.
+
+The setup exited normally at 01:05:22.248661034 UTC, cleanup completed at
+01:05:22.470274, and both support holds were explicitly released. No firmware
+job or MT94 was created in this phase. Next is one checked registered-job
+envelope, actual first-session packet-2 interruption and retained reason-2
+recovery. Preserve the setup baseline; after interruption, only the actual
+interrupted output may feed the retained phase.
