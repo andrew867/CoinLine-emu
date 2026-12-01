@@ -15,6 +15,7 @@ remain open.
 | Exact retained source/target and approved plan | Located and independently hashed | Source b09f9c64, target 43673e2a, 135 requested blocks, retain 208 through 239; full identities below |
 | First-party registered incoming-job cutpoint | Open backend dependency | Existing standalone packet-interruption option is not an incoming-job option. Backend is reconciling the historical job and preparing separately tested support |
 | Bounded per-session close and reset identity | Component verified | Missing cause and reset ID reuse each reproduced; corrected actual TCP control passes, with related NCC/SSI controls |
+| New source baseline | Scoped pass | Primary 764b51cd, actual NCC identity, receiver cycle and all 36 saved bodies/CRCs; measured 83.61%, no 100% claim |
 | Normal MT94/MT14 and first reason 1 session | Not run for this candidate | Freeze new backend/runtime tuple after readiness, preserve source baseline |
 | Packet 2 interruption and unchanged active flash | Not run | Actual recorded cutpoint and intermediate state required |
 | Retained reason 2, same approved blocks, no second MT94 | Not run | Restart only from the interrupted state, require exact first-party session proof |
@@ -67,3 +68,47 @@ runtime 7ec593a3 and all cold/paid states remain unchanged.
 
 Gate 8 remains open. These observations do not replace native interruption,
 retained recovery or final service evidence. No native window is active.
+
+## New source baseline and next-state chain
+
+The source-only run used the ca2b Linux package, image
+`85c24060411225dd9e01768890c3c841d98ed2c7bbb573183d5b73bb56082e66`,
+with the exact source state described above. Its frozen plan is
+`build-dla-plans/source-preflight-v1.json`, SHA-256
+`564bf5c6b5a304b245058f694faf7b41989b1f12118f80deec326314ee7f46fe`.
+The finite native, wall-controller and per-connection relay bounds were
+1,200, 1,320 and 1,320 seconds respectively, with 60 wall seconds reserved
+for cleanup. Actual normal exit occurred well inside the bound.
+
+Primary `build-dla-runs/coinline-emu-dla-source-preflight-v1/source-preflight-primary-v2.json`
+has SHA-256 `764b51cdb557484c1db3ce91626493cddeb50d0692ef7a1678582f7a01f00733`.
+It preserves v1 and corrects an unsupported literal off-hook transcription
+to descriptive customer-prompt wording. The actual screenshots are unchanged.
+The initially absent NCC contact was superseded by a later actual automatic
+exchange; a proposed Craft entry never reached the guest. No further source
+run is needed just to repeat this proof.
+
+The new baseline is the run's
+`native-output/native/20261130T234517.330494Z/nvram/cl_millennium/` directory:
+
+- battery `682fba51dee54fd568a7c0ce90fb63382c8059b9b2052e073aacf7a99a199518`;
+- nvram `a2f3f5defb517819be6070529196dffdf88d46a32a90cde3e5d761fcd9d3628d`;
+- source-bound program flash
+  `b10d1a744df6b4b06a0682e0fc4ed77e6c0bcb6a9231cc2bde1b12fbefd33ca5`.
+
+The new isolated host is source 09393229, image 58cb2353. Its checked source
+receipt 6cbc8b8a reports published source and target sets with 36 records each,
+exact payload readback, source assignment, and zero schedules or jobs.
+Actual host contact 0e84ce35 joins native session a760c713 and two observed
+source-version records. Post-run publication c66146af rehashed all 72 bodies
+unchanged. This is source readiness, not a registered interruption job.
+
+The post-apply retained MT94 reference is cleared and cannot establish the
+original schedule settings. Original incoming evidence was subsequently
+recovered in `build-dla-inputs/historical-incoming-mt94-v2/report.json`,
+SHA-256 `8e959bbac2279bb3f2307e1dcdaa7b0bed36e5afb397883501eb0bcf7adbefab`.
+Its legacy port mirror needed the same uniquely corroborated one-byte
+alignment recovery used by the retained payment evidence. The independent
+TCP/UART count and SHA-256, followed by strict framing and CRC checks, match.
+No captured file or guest state was changed. Existing backend-codec confirmation
+of the exact recovered schedule remains a prerequisite to creating a new job.

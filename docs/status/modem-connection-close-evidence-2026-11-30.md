@@ -21,3 +21,8 @@ Related ordinary NCC and SSI controls also pass, three tests in total.
 These are component results. Registered-job packet-2 interruption, retained
 reason-2 recovery, exact flash apply, target restart and receiver service
 remain required before DLA recovery acceptance.
+
+The separately executed [source baseline](dla-source-baseline-2026-11-30.md)
+also records the new fields on an actual ordinary NCC connection. Its
+normal relay release does not replace the required interrupted code-server
+peer-close evidence.
