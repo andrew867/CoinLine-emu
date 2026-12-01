@@ -18,6 +18,8 @@ remain open.
 | New source baseline | Scoped pass | Primary 764b51cd, actual NCC identity, receiver cycle and all 36 saved bodies/CRCs; measured 83.61%, no 100% claim |
 | Product call-in schedule setup | Scoped pass | Primary 2d44b449, original selected MT35/MT14, all 36 saved records/CRCs, source unchanged, actual clock/timer states and distinct timed MT8; measured 99.00%, no 100% claim |
 | Normal MT94/MT14 and first reason 1 session | Not run for this candidate | Freeze new backend/runtime tuple after readiness, preserve source baseline |
+| First current schedule pickup | Failed before delivery | Actual two MT9 requests reached normal dispatch; host refused the expired pickup window, no MT94/code attempt or arm claim. Preserve advanced fad state |
+| Warm ordinary clock-response contract | Runtime prerequisite identified | Actual source flags disable valid-time/init/absolute scan after warm boot; backend reply contract review and bounded clock-only native acceptance required |
 | Packet 2 interruption and unchanged active flash | Not run | Actual recorded cutpoint and intermediate state required |
 | Retained reason 2, same approved blocks, no second MT94 | Not run | Restart only from the interrupted state, require exact first-party session proof |
 | Complete transfer, NOR begin/complete counts, exact active/container hashes | Not run | All required blocks and untruncated guest UART receipt required |
@@ -199,3 +201,55 @@ job or MT94 was created in this phase. Next is one checked registered-job
 envelope, actual first-session packet-2 interruption and retained reason-2
 recovery. Preserve the setup baseline; after interruption, only the actual
 interrupted output may feed the retained phase.
+
+## First pickup refusal and warm clock prerequisite
+
+The prepared first phase used the existing executed emulator and checked
+f784 host. Its normal native callback arrived after the current MT94 start,
+and the host refused delivery through its existing pickup guard. The original
+schedule was cancelled; no code attempt or packet-2 arm claim occurred.
+Strict decoding reports two actual MT9 requests with MT13 responses only.
+The host accepts MT9 through its existing ordinary call-in dispatch. Preserve
+the original expected-MT8 plan as unsuccessful; do not rewrite the request.
+
+Primary v2 is
+`build-dla-runs/coinline-emu-dla-first-interrupted-v1/first-pickup-refusal-primary-v2.json`,
+SHA-256 `40148ee4d183c0645e38a5d047698f9d186fb7d163103a81a8af8bad5550c664`.
+See [pickup refusal](../status/native-download-pickup-refusal-2026-12-01.md).
+The emulator exited 0, the unfulfilled close-watcher made the container
+wrapper exit 1, and ordinary cleanup/preservation completed. Both support
+holds were released. Actual speed was 99.58 percent over 496 emulated seconds.
+
+New state is staged under
+`build-dla-inputs/source-after-pickup-refusal-v1/nvram/cl_millennium/`:
+
+- battery `fad7582f6bd28f222f9fb996b3bfcc5d6b2816446e1cf19665c0be986db0af3d`;
+- nvram and source-bound program flash are unchanged at a2f3f5de and b10d1a74;
+- manifest-v3 `8908c88804c39930a6825355ecfb8785c1d9c744462810f70788d1be4f797af7`;
+- actual stopped clock is 01:13:32 UTC on 1 December 2026.
+
+All 36 operational bodies and CRCs still match, with unchanged source active
+image and seed. This state is after pickup refusal, not after a firmware
+interruption. Do not replace it with the earlier setup baseline.
+
+Clock evidence 70532fc4 joins source-bound runtime flags and actual queue
+ownership. The setup snapshot has valid-time/init flags; warm initial and
+final snapshots do not. Absolute scanning is disabled while relative
+scanning remains enabled. The observed power-loss indication and CP UART read
+support the startup explanation, with no direct flag-clear instruction trace.
+The initial host pickup refusal remains a separate established cause.
+
+Next is a bounded ordinary warm call-in clock-only acceptance after a
+qualified backend response successor. It requires actual MT20/link ACK,
+stored clock plus validity/init/absolute-scan transition, owned timer/service,
+normal exit and saved state. No firmware job, card operation, request-type
+forcing or clock/state injection is allowed in that phase. Draft e0e9ae6f
+declares 900 emulated native seconds, 1,200 wall-controller seconds including
+60 seconds cleanup, and 1,200 seconds from each accepted NCC connection.
+No new native hold is active.
+
+The subsequent code job must be authored only after preparation is complete,
+with an explicit latest owner launch and pickup budget before its start. New
+guard component report cd7ded85 preserves actual positive and expired Docker
+controls; it does not qualify native delivery. The old job, schedule, unused
+arm and all failed evidence remain preserved pending ordinary reconciliation.
