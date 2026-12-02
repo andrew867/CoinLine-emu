@@ -26,9 +26,22 @@ over 461 emulated seconds. The advanced source manifest is
 `11de91aaeb53616525d5ea3b8158c6777d9ce96f4e7e398923a662c91cc7a61f`.
 Use this new saved state for the next source operation without resetting it.
 
-The next native priority is the graphical profile's ordinary MT35 scheduling
-setup, followed by a separate outdated-clock/no-download acceptance. Keep the
-original paid state and ledger untouched. The single declared firmware
+The graphical profile's ordinary selected-MT35 setup is now verified, with
+actual MT14, Completed02, all 36 persisted record checks, reviewed receiver
+service/idle and normal exit. See
+[graphical scheduling setup](../status/graphical-clock-scheduling-setup-2026-12-02.md).
+Its actual new state is
+`build-clock-inputs/graphical-after-mt35-setup-v1/manifest.json`, SHA-256
+`dd21d23de28d38f1b7d474564531cf7b5c79da378f991642043686444b2d6967`.
+Only MT35 changed; the original paid state and ledger remain untouched.
+Actual speed was 99.92 percent over 867 emulated seconds.
+
+The run also found a new post-download MT8 receiving a new MT13 without fresh
+MT20 after the previous MT13 was acknowledged. Native wire and host timestamps
+confirm the failure; the backend owner is qualifying its correction. Hold the
+separate graphical outdated-clock/no-download acceptance until the checked
+successor and a fresh resource handoff. Do not repeat MT35 or reset the new
+saved state. The single declared firmware
 interruption/recovery gate remains required after clock prerequisites. Do not
 replace its job before clock proof or count fixture/controller tests as native
 recovery. Final package/source pairing is still open. The local held clock
