@@ -36,17 +36,34 @@ Its actual new state is
 Only MT35 changed; the original paid state and ledger remain untouched.
 Actual speed was 99.92 percent over 867 emulated seconds.
 
-The run also found a new post-download MT8 receiving a new MT13 without fresh
-MT20 after the previous MT13 was acknowledged. Native wire and host timestamps
-confirm the failure; the backend owner is qualifying its correction. Hold the
-separate graphical outdated-clock/no-download acceptance until the checked
-successor and a fresh resource handoff. Do not repeat MT35 or reset the new
-saved state. The single declared firmware
-interruption/recovery gate remains required after clock prerequisites. Do not
-replace its job before clock proof or count fixture/controller tests as native
-recovery. Final package/source pairing is still open. The local held clock
-container remains Created and unstarted; the completed standard run used a
-separately frozen remote tuple because laptop CPU contention was observed.
+The setup also found a new post-download MT8 receiving a new MT13 without
+fresh MT20 after the previous MT13 was acknowledged. Native wire and host
+timestamps preserve that failure. The checked successor passed 106 integration
+and 18 protocol cases, including the exact new MT8/MT9 continuation and retained
+callback controls. The actual packaged source is the tested merge, distinct
+from the pull-request head.
+
+The separate graphical outdated-clock/no-download workflow is now verified
+from the actual setup output. Literal first MT36 supplied fresh MT20 and
+corrected stored time/validity/init. A later independent timer-owned MT8
+received another fresh MT20, acknowledgement and end, with the owned timer
+rearmed and all 36 records unchanged. Reviewed receiver service/idle and normal
+exit passed. See
+[graphical retained-clock recovery](../status/graphical-retained-clock-recovery-2026-12-02.md).
+Its first MT36 supplied correction, so direct stale-to-first-MT8 remains
+unproved. Actual speed was 99.62 percent over 645 emulated seconds. Preserve
+`build-clock-inputs/graphical-after-clock-v1/manifest.json`, SHA-256
+`3d4b5f7dd6025833e379001d3429cf07aeb5d1d6913bf9ccb45fec5d224b93f1`.
+No MT35 replay or original-state substitution is needed. The exact selected
+download/new-request edge was not repeated in this no-download native phase.
+
+The single declared firmware interruption/recovery gate remains required.
+Count neither fixture/controller tests nor clock results as native recovery.
+Final Linux package/source pairing is still open. Any new job and native run
+requires its checked host contract, preserved advanced state and fresh bounded
+resource handoff. The local held clock container remains Created and unstarted;
+the completed clock runs used separately frozen remote tuples because laptop
+CPU contention was observed. No further paid call is needed.
 
 ## Active Demo qualification, 30 November 2026
 

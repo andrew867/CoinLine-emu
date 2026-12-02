@@ -52,7 +52,9 @@ Private evidence locators, relative to the qualification worktree:
 
 The first stale-clock correction came from MT9. Direct stale-clock correction
 by a first MT8 is not claimed. The separately observed scheduled MT8 qualifies
-its own fresh-clock/no-download exchange. Graphical-profile clock acceptance,
-the declared firmware interruption/recovery gate and final release pairing
+its own fresh-clock/no-download exchange. The later graphical result is
+recorded separately in
+[graphical retained-clock recovery](graphical-retained-clock-recovery-2026-12-02.md).
+The declared firmware interruption/recovery gate and final release pairing
 remain open. This milestone makes no Windows GUI, physical-audio or broader
 firmware-matrix claim.

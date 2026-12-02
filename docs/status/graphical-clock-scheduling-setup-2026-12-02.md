@@ -40,8 +40,10 @@ independent transport/UART counts and hashes establish the wire sequence.
 Host timestamps independently confirm that the previous end was acknowledged
 before the new request. A later separate MT8 connection did receive fresh
 MT20 and MT13, so the failure is specifically retained as the completed-download
-continuation case. The backend owner is qualifying a correction; no separate
-graphical clock acceptance is claimed on the current backend.
+continuation case. The failure is preserved against that run's backend.
+A later checked backend successor passed the focused continuation regression;
+its separate native no-download result is recorded in
+[graphical retained-clock recovery](graphical-retained-clock-recovery-2026-12-02.md).
 
 The 11-line runner emits page JSON at shutdown rather than the two-line live
 text file. Two refused text observations were preserved. Normal native PNG
@@ -62,10 +64,7 @@ Private evidence locators, relative to the qualification worktree:
 - `build-clock-inputs/graphical-after-mt35-setup-v1/manifest.json`, SHA-256
   `dd21d23de28d38f1b7d474564531cf7b5c79da378f991642043686444b2d6967`.
 
-Use the actual new saved state for the next graphical operation without
-repeating MT35 or restoring the original state. The next native phase requires
-a checked clock-reply successor and a fresh resource reservation. It must
-separately demonstrate an outdated retained clock corrected through ordinary
-contact without a configuration download or emulator clock/state intervention.
-The declared firmware interruption/recovery gate and final release pairing
-remain open.
+The later graphical clock phase used this actual new state without repeating
+MT35 or restoring the original state. Its advanced saved-state identity and
+scope are recorded separately. The declared firmware interruption/recovery
+gate and final release pairing remain open.
