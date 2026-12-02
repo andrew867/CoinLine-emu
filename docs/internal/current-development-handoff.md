@@ -1,9 +1,39 @@
 # Current CoinLine emulator development handoff
 
-**Internal continuity record, not for redistribution. Updated 30 November
+**Internal continuity record, not for redistribution. Updated 2 December
 2026.** This file is the first stop for the next emulator session. It separates
 verified results from unfinished work and avoids repeating the same repository
 survey.
+
+## Shipping qualification, 2 December 2026
+
+Work resumed with shipping priority. Claim the executed Linux native scope;
+other platform archives have integrity-only coverage. Native Windows GUI and
+audio remain unqualified pending the existing access permission. Card-first
+is a documented follow-up to the qualified dial-then-card scenario, and the
+extra firmware matrix is follow-up coverage. Preserve all paid, cold, warm
+and partially transferred states. No additional paid call is required.
+
+The standard two-line clock run now has actual outdated-state restart,
+literal first MT9 with fresh MT20 and stored validity/init transition, a
+separate timer-owned MT8 with fresh MT20/ACK/end, unchanged 36 records,
+reviewed receiver service/idle and normal cleanup. See
+[retained-clock recovery](../status/standard-retained-clock-recovery-2026-12-02.md)
+for exact hashes and limits. Its first MT9 supplied correction, so direct
+stale-to-first-MT8 correction remains unproved. Actual speed was 99.79 percent
+over 461 emulated seconds. The advanced source manifest is
+`build-dla-inputs/source-after-oem-clock-v1/manifest.json`, SHA-256
+`11de91aaeb53616525d5ea3b8158c6777d9ce96f4e7e398923a662c91cc7a61f`.
+Use this new saved state for the next source operation without resetting it.
+
+The next native priority is the graphical profile's ordinary MT35 scheduling
+setup, followed by a separate outdated-clock/no-download acceptance. Keep the
+original paid state and ledger untouched. The single declared firmware
+interruption/recovery gate remains required after clock prerequisites. Do not
+replace its job before clock proof or count fixture/controller tests as native
+recovery. Final package/source pairing is still open. The local held clock
+container remains Created and unstarted; the completed standard run used a
+separately frozen remote tuple because laptop CPU contention was observed.
 
 ## Active Demo qualification, 30 November 2026
 
