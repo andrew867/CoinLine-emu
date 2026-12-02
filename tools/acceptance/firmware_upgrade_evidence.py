@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 
 from firmware_download_plan import firmware_applied_target
+from firmware_interruption_evidence import interruption_qualification
 
 BLOCK_BYTES = 4096
 CHIP_BYTES = 524288
@@ -133,6 +134,7 @@ def production_job_qualification(path, expected_firmware_id, target_sha256, requ
     requested = sorted(set(requested_blocks))
     return {
         "source": evidence.get("source"),
+        "job_id": evidence.get("jobId"),
         "firmware_id": evidence.get("firmware_id"),
         "artifact_sha256": evidence.get("artifactSha256"),
         "requested_blocks": evidence.get("requestedBlocks"),
@@ -164,7 +166,8 @@ def version_display_qualification(path, expected_version):
 
 def summarize(seed, before, after, expected=None, expected_blocks=None, *,
               flash_trace=None, wire_trace=None, post_restart=None, boot_ready=False,
-              receiver_ready=False, production_job=None, version_display=None):
+              receiver_ready=False, production_job=None, version_display=None,
+              interruption=None, require_interruption=False):
     for data in (seed, before, after, expected):
         if data is not None and len(data) != IMAGE_BYTES:
             raise ValueError("Every compared image must be exactly 1 MiB.")
@@ -225,6 +228,7 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
         "post_restart_boot_ready": bool(boot_ready),
         "post_restart_receiver_cycle": bool(receiver_ready),
         "post_restart_version_display": version_display,
+        "interruption_recovery": interruption,
     }
     result["service_and_restart_qualified"] = (
         post_restart_matches and boot_ready and receiver_ready and version_qualified
@@ -234,6 +238,11 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
         and flash_qualified and wire_qualified and production_qualified
         and result["service_and_restart_qualified"]
     )
+    result["interruption_recovery_qualified"] = bool(
+        result["qualified"] and interruption and interruption.get("qualified") is True
+        and production_job.get("job_id") == interruption.get("job_id"))
+    if require_interruption:
+        result["qualified"] = result["interruption_recovery_qualified"]
     return result
 
 
@@ -261,8 +270,23 @@ def main():
                         help="native VFD JSONL containing the target version banner")
     parser.add_argument("--expected-firmware-id", help="registered target identifier")
     parser.add_argument("--expected-version", help="version expected from the registered target")
+    parser.add_argument("--require-interruption-recovery", action="store_true",
+                        help="also require audited packet-2 interruption and retained reason-2 recovery")
+    parser.add_argument("--interruption-evidence", type=Path,
+                        help="audited first/retained session correlation JSON")
+    parser.add_argument("--interrupted-flash", type=Path,
+                        help="seed-bound saved program_flash between interrupted and retained sessions")
+    parser.add_argument("--interrupted-modem-wire-trace", type=Path,
+                        help="raw bounded wire-summary JSONL from the first interrupted run")
+    parser.add_argument("--expected-job-id", help="registered job identifier shared by both sessions")
     parser.add_argument("--output", type=Path, required=True, help="new JSON evidence report")
     args = parser.parse_args()
+    interruption_args = (args.interruption_evidence, args.interrupted_flash,
+                         args.interrupted_modem_wire_trace, args.expected_job_id)
+    if args.require_interruption_recovery or any(interruption_args):
+        if not all(interruption_args) or not args.modem_wire_trace or not args.download_plan:
+            parser.error("Interruption recovery requires both wire traces, interrupted flash, audited evidence, job ID and download plan")
+        args.require_interruption_recovery = True
     seed = image(args.seed)
     initial = persisted(args.before, digest(seed)) if args.before else seed
     final = persisted(args.after, digest(seed))
@@ -289,10 +313,18 @@ def main():
             and requested_blocks) else None
     version = version_display_qualification(args.post_restart_vfd_snapshots, args.expected_version) \
         if args.post_restart_vfd_snapshots and args.expected_version else None
+    interruption = interruption_qualification(
+        evidence=json.loads(args.interruption_evidence.read_text(encoding="utf-8")),
+        before=initial, interrupted=persisted(args.interrupted_flash, digest(seed)),
+        expected_job_id=args.expected_job_id, expected_firmware_id=args.expected_firmware_id,
+        target_sha256=digest(expected), requested_blocks=requested_blocks,
+        first_records=json_lines(args.interrupted_modem_wire_trace),
+        retained_records=json_lines(args.modem_wire_trace)) if args.interruption_evidence else None
     report = summarize(seed, initial, final, expected, requested_blocks,
                        flash_trace=flash, wire_trace=wire, post_restart=restarted, boot_ready=boot_ready,
                        receiver_ready=receiver_ready, production_job=production,
-                       version_display=version)
+                       version_display=version, interruption=interruption,
+                       require_interruption=args.require_interruption_recovery)
     if plan and report["expected"] and plan.get("expected_active_sha256") != report["expected"]["expected_active_sha256"]:
         parser.error("--download-plan expected active digest does not match the evidence calculation")
     # Do not overwrite earlier evidence or any input file.

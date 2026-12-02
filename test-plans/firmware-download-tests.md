@@ -149,9 +149,9 @@ Required new assertions before the live attempt:
 
 Use the actual local paths for the isolated run. The final command must include
 the registered images, approved plan, intermediate and final state, both
-session reports, NOR trace, and post-restart service evidence. The evidence
-validator requires implementation of the interruption arguments described in
-the implementation plan before this command is finalized.
+session reports, NOR trace, and post-restart service evidence. The interruption
+mode requires both actual session summaries and the intermediate seed-bound
+flash. A complete parser fixture is a validator control, not native acceptance.
 
 The existing completed-transfer arguments remain mandatory:
 
@@ -165,6 +165,11 @@ The existing completed-transfer arguments remain mandatory:
   --flash-trace <guest-nor.jsonl> \
   --modem-wire-trace <bounded-wire.jsonl> \
   --production-job-evidence <production-job.json> \
+  --require-interruption-recovery \
+  --interruption-evidence <audited-interruption.json> \
+  --interrupted-flash <intermediate-program_flash> \
+  --interrupted-modem-wire-trace <first-session-wire.jsonl> \
+  --expected-job-id <registered-job-id> \
   --post-restart-flash <warm-restart-program_flash> \
   --post-restart-boot-trace <warm-boot.jsonl> \
   --post-restart-events <warm-events.tsv> \
@@ -177,6 +182,26 @@ The existing completed-transfer arguments remain mandatory:
 
 Do not overwrite an earlier evidence report. The tool intentionally creates a
 new output file.
+
+The final `--modem-wire-trace` is the retained run's raw summary file.
+The audited interruption input uses schema
+`coinline.firmware-interruption-evidence.v1`, source `coinline-production`,
+and the same `jobId` as the completed production-job evidence. It records
+`firmwareId`, `sourceSha256`, `artifactSha256`, `requestedBlocks`,
+`initialMt94Acknowledged`, `replacementMt94Count`, `sessionCount`, and
+`configuredInterruptAfterPackets`. Its `first` and `retained` objects each
+record the actual `sessionId`, `jobId`, `requestReason`, `requestedBlocks`,
+`deliveredBlocks`, `success`, `xmodemPackets`, and `wire` summary. The first
+also records `observedInterruptAfterPackets` and `acknowledgedPackets`.
+
+The tool requires reasons 1 then 2, packet 2 sent with only packet 1
+acknowledged, distinct audited sessions, no replacement MT94, unchanged
+intermediate active flash, and complete approved retained blocks. Each `wire`
+must match the corresponding raw code-server summary, including connection,
+open/close causes, counts, hashes, complete UART receipt and no truncation.
+Connection numbers may restart in separate emulator processes; the audited
+host session identifiers must remain distinct. Existing final image, NOR,
+version, separate restart and receiver-service checks remain mandatory.
 
 ## Pass criteria
 
