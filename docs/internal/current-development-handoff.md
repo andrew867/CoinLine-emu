@@ -1,6 +1,6 @@
 # Current CoinLine emulator development handoff
 
-**Internal continuity record, not for redistribution. Updated 2 December
+**Internal continuity record, not for redistribution. Updated 3 December
 2026.** This file is the first stop for the next emulator session. It separates
 verified results from unfinished work and avoids repeating the same repository
 survey.
@@ -24,7 +24,8 @@ stale-to-first-MT8 correction remains unproved. Actual speed was 99.79 percent
 over 461 emulated seconds. The advanced source manifest is
 `build-dla-inputs/source-after-oem-clock-v1/manifest.json`, SHA-256
 `11de91aaeb53616525d5ea3b8158c6777d9ce96f4e7e398923a662c91cc7a61f`.
-Use this new saved state for the next source operation without resetting it.
+That state was the predecessor of the source-version preflight below. Preserve
+it, and use the actual advanced preflight output for the next source operation.
 
 The graphical profile's ordinary selected-MT35 setup is now verified, with
 actual MT14, Completed02, all 36 persisted record checks, reviewed receiver
@@ -56,6 +57,23 @@ unproved. Actual speed was 99.62 percent over 645 emulated seconds. Preserve
 `3d4b5f7dd6025833e379001d3429cf07aeb5d1d6913bf9ccb45fec5d224b93f1`.
 No MT35 replay or original-state substitution is needed. The exact selected
 download/new-request edge was not repeated in this no-download native phase.
+
+The standard source-version preflight on 3 December now has genuine matched
+MT60 observations in the isolated host. One ordinary cover opening and closure
+produced two alarm trailers containing the same 28-byte version record on the
+native wire and in the current host. Ordinary MT9/MT8 exchanges supplied fresh
+time first. All 36 saved source records and the active source program remained
+unchanged; reviewed idle and normal exit passed. See
+[source-version preflight](../status/standard-source-version-preflight-2026-12-03.md).
+Its primary SHA-256 is
+`94143b3f39897afdf66835a75fee652b98274687557158b78f59166b5cef751e`.
+The sole next Gate8 source is
+`build-dla-inputs/source-after-version-report-v1/manifest.json`, SHA-256
+`ee32510a607651fbeaca8aa1e9d56be42524528165a370a231fdac660f59eb27`.
+Its stopped clock is 02:26:12 UTC on 3 December, with valid time and init flags.
+Actual speed was 99.77 percent over 457 emulated seconds. No new firmware job,
+MT94, schedule or arm was created. The two host services were stopped normally
+after the final witness, with volumes and history preserved.
 
 The single declared firmware interruption/recovery gate remains required.
 Count neither fixture/controller tests nor clock results as native recovery.
