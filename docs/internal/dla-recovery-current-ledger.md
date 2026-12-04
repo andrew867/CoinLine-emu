@@ -15,7 +15,9 @@ The review's B1 criterion-binding bug was reproduced, fixed and rechecked on
 the saved actual data. The immutable original decision is independently pinned;
 the distinct derived application binds its exact bytes without a new decision.
 The earlier NO-GO and old incorrectly labelled application remain preserved.
-Independent exact-head re-review is pending.
+The independent reviewer closed B1 and returned whole-PR scoped code GO at
+`78e145f5`, with private evidence separately checked by the coordinator.
+Nonblocking hardening notes and operator review remain separate.
 
 The literal unchanged-intermediate criterion remains failed and all earlier
 failed operations remain preserved. Runtime source `ca2b4e26` and later helper
@@ -70,8 +72,9 @@ remain open.
   Its saved `flash.bin` hashes to the source above. Its seed-bound
   `program_flash` is `b10d1a744df6b4b06a0682e0fc4ed77e6c0bcb6a9231cc2bde1b12fbefd33ca5`;
   battery is `9c65e02b464f634e3c1ab48c236c782074dce614568aa5405f103e1269cad999`.
-  Recorded hardware is multipay-v1.3 with the two-line display. Older input
-  metadata omits binary/controller identities; a new candidate must bind them.
+  The recorded emulated board profile is multipay-v1.3 with the two-line
+  display. Older input metadata omits binary/controller identities; a new
+  candidate must bind them.
 - The historical target run is
   `build/firmware-acceptance/production-dla-live-v26-target-install-settings/20261129T154751.400186Z/`.
   Its saved container independently hashes to
@@ -193,7 +196,7 @@ completed with MT14 for record 35 alone. The native result displayed
 Completed: 02, and closing/locking the cabinet returned it to receiver idle.
 The later distinct MT8 carried no additional tables. It was joined to the
 same-run clock and checksum-valid call-in timer states, with no further
-physical input after cabinet closure. See the
+emulated input after cabinet closure. See the
 [scoped status report](../status/native-call-in-setup-2026-12-01.md).
 
 Primary `build-dla-runs/coinline-emu-dla-mt35-setup-v1/mt35-setup-primary-v1.json`

@@ -25,7 +25,7 @@ request injection occurred. The final saved clock was 20:10:37 UTC with all
 36 body, type, initialization and CRC comparisons passing. The active program
 and its flash seed remained unchanged.
 
-Personally reviewed native screenshots show receiver idle, a coin/dial
+Native screenshots reviewed by the emulator owner show receiver idle, a coin/dial
 customer prompt after lifting the receiver, and receiver idle after replacing
 it. A later passive display observation showed the card prompt. The ordinary
 replacement action occurred after the inactivity display had reached

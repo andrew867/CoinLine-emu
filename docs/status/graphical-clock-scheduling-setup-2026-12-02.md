@@ -13,7 +13,7 @@ idle; an immutable battery copy still matched all 36 original records, with
 the old clock and time-valid/init flags clear. The selected batch was checked
 as pending before maintenance entry and again before Start.
 
-Personally reviewed native screenshots established the maintenance menu,
+The emulator owner's review of native screenshots established the maintenance menu,
 Force download item and Start prompt before their ordinary keypad actions.
 The subsequent connection sent MT36, received and acknowledged MT20, and
 completed that dialogue with MT13. Its later MT44 exchange received another
@@ -51,7 +51,7 @@ snapshots supplied actual visual evidence, with reviewed image hashes,
 command-hash checks, protocol readiness, released-modem checks and selected-batch
 checks guarding the physical actions. The runtime, native protocol and original
 time bounds were unchanged. A command-hash refusal and a receiver-lift refusal
-during an active NCC contact were also preserved; neither sent a physical input.
+during an active NCC contact were also preserved; neither sent an emulated input.
 
 Private evidence locators, relative to the qualification worktree:
 

@@ -11,8 +11,8 @@ The executed Linux package came from commit
 All 65 manifest entries and all 856 tracked files in its matching source
 archive were checked. The executed native binary is
 `d6ede62f1546d10b28f91fc0a136dce0974358a4fdc4bd07fb5cf601e0ceac77`.
-Windows and macOS package checks also passed; those archive checks do not
-establish local GUI or audio acceptance.
+Windows and macOS coverage is archive-integrity-only; those checks do not
+establish native execution, local GUI or audio acceptance.
 
 The native run started at 23:45:16.260005573 UTC on 30 November 2026 and
 stopped normally at 23:50:04.203190562 UTC. The terminal initially displayed
@@ -28,10 +28,10 @@ UART with the same SHA-256, without truncation. The native summary records
 This does not establish the peer-close path required by the interrupted
 code-server test.
 
-After that exchange, ordinary physical receiver inputs changed the native
+After that exchange, ordinary emulated receiver inputs changed the native
 display from the receiver-lift prompt to the customer interaction prompt
-and back. All three saved screenshots were inspected. A partial live-text
-sample preceding the off-hook screenshot remains in the raw evidence;
+and back. The emulator owner inspected all three saved screenshots. A partial
+live-text sample preceding the off-hook screenshot remains in the raw evidence;
 the complete screenshot provides the display evidence.
 
 All 36 initialized configuration bodies retained their expected types,

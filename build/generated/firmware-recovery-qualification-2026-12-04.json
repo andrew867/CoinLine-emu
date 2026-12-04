@@ -48,5 +48,13 @@
   "private_aggregate_sha256": "e50bb31d91b7cd0cb0d63e7d04a6643cb3e38d5aa48654a1a1c37d044ef1c7d3",
   "windows_gui_macOS_physical_or_combined_alpha_qualified": false,
   "criterion_binding_review_correction": "Exact supported criterion, distinct application and independent original file/SHA-256 pin",
-  "criterion_binding_recheck": "pending independent exact-head review"
+  "criterion_binding_recheck": "Independent code reviewer closed B1; whole-PR scoped CODE GO with no blockers at 78e145f5",
+  "criterion_storage_scope": "Emulated NOR and saved recovery state on the declared emulated board profile",
+  "independent_code_review": {
+    "head": "78e145f54b5df7ae44f4961aef4b79f0b15a58b5",
+    "verdict": "Scoped CODE GO, no blockers",
+    "scope": "Whole PR source through R1, R2 and R3",
+    "private_native_evidence": "Separately coordinator-checked, not claimed as reviewer-verified",
+    "merge_or_release_authorized": false
+  }
 }

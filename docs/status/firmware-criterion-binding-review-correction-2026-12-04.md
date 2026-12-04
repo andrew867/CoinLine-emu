@@ -4,7 +4,7 @@ Independent review found that the backed-up-sector helper treated any nonempty
 `acceptedIntermediateCriteria` value as sufficient approval. The four local
 controls reproduced acceptance of unrelated lists, a string and an object,
 with evidence hashes refreshed. The original implementation and those failed
-controls remain preserved. The physical saved-state checks did not change.
+controls remain preserved. The emulated saved-storage checks did not change.
 
 The helper now requires the exact supported five intermediate criteria and
 all eight remaining requirements. A distinct derived application uses schema
@@ -25,7 +25,7 @@ host request or saved-state change occurred.
 All 149 focused tests pass, without failures or skips, including the original
 four failures and forged or missing parents, rehashed substitutions, schema
 confusion, altered requirements and legacy-loader refusal controls. The
-actual intermediate assessment passes the unchanged 11 physical checks, while
+actual intermediate assessment passes the unchanged 11 checks of emulated storage, while
 retaining `original_intermediate_active_unchanged=false`.
 
 The final saved-evidence CLI returned 0 with both qualification fields true.
@@ -40,9 +40,18 @@ and its 11-part proof is
 The prior reports remain historical evidence, superseded for this approval
 binding by the corrected assessment.
 
-Re-review of the exact successor is required before a review verdict is
-claimed. Separate lower-priority notes about prefix control limits, local
-evidence paths and version-helper hardening remain recorded as followups;
+The independent code reviewer closed B1 at commit `78e145f5` and returned
+whole-PR scoped code GO with no blockers, combining the original range,
+earlier base-range review and correction review. The reviewer separately
+reported 149 focused and 178 firmware tests passing. Private native artifacts
+were checked by the coordinator, rather than claimed as reviewer-verified.
+Separate nonblocking notes about operating-receipt field validation, trusted
+pin provenance, prefix control limits, local evidence paths and version-helper
+hardening remain recorded as followups;
 they are not represented as fixes in this milestone. Runtime source and Linux
 package identities, full retained UART equality, NOR, target configuration
 and service requirements remain unchanged.
+The decision pin is recorded in the immutable coordinator receipt and final
+CLI command. The helper checks the supplied bytes, pin and supported decision
+semantics; it does not authenticate the human origin of that receipt. Code
+GO does not authorize a merge or release.

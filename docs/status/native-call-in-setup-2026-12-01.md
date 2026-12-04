@@ -4,7 +4,7 @@ The standard two-line target completed a normal selected MT35 download from
 the product host. The original selected batch completed with one MT14 for
 record 35 and a normal terminal clear. The emulator owner reviewed the
 maintenance, force-download, start, completed-result and final receiver-idle
-screens. Only ordinary physical inputs were used.
+screens. Only ordinary emulated inputs were used.
 
 The saved state contains all 36 expected configuration records, initialized
 with matching types, lengths, body digests and CRCs. MT35 is the only changed
@@ -15,7 +15,7 @@ The same run received MT20 after a native MT36 request. Immutable copies of
 the normal atomic battery snapshots subsequently recorded matching calendar
 and binary clocks. A unique checksum-valid call-in timer entry was due at
 01:02:49 UTC; the same slot was rearmed for 01:07:49 after a separate native
-MT8. No further physical input occurred between cabinet closure and that
+MT8. No further emulated input occurred between cabinet closure and that
 call-in. Strict frame decoding and independent transport/UART counts and
 digests corroborate the distinct MT8 session.
 

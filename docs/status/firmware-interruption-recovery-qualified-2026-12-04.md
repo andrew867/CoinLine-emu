@@ -83,4 +83,7 @@ implied. The small [generated summary](../../build/generated/firmware-recovery-q
 contains the acceptance results and immutable evidence digests.
 The original final report and aggregate remain preserved as earlier records;
 the table above identifies their additive review-corrected successors.
-Independent re-review of the exact successor remains pending.
+The independent code reviewer closed B1 and returned whole-PR scoped code GO
+with no blockers at `78e145f5`. The coordinator separately checked the actual
+private evidence. Nonblocking hardening notes remain in the correction record;
+operator review and the draft merge/release boundary remain separate.

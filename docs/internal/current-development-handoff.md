@@ -27,9 +27,9 @@ The sole latest saved output is
 All native phases, collectors and transfers have stopped. No new native run,
 job, MT94, rearm or restoration is required. Previous inputs and partial
 failures below are history, not instructions to repeat them. Independent
-exact-head review and the existing draft PR handoff are the remaining local
-review steps. The initial NO-GO and its source/evidence remain preserved;
-independent re-review of the corrected exact head is pending. No merge or
+code review closed B1 and returned whole-PR scoped code GO at `78e145f5`.
+The existing draft PR is updated; final operator review remains separate.
+The initial NO-GO and its source/evidence remain preserved. No merge or
 release is authorized by this milestone.
 
 ## First interrupted firmware download, 4 December 2026
@@ -46,7 +46,7 @@ also failed, with 2,062 socket bytes and 1,147 guest UART bytes. A separate
 evidence-helper correction now verifies the exact interrupted prefix using
 independently hash-matched bytes, CRC/sequence and incomplete-tail evidence.
 All 72 focused checks and offline correlation of the preserved actual bytes
-pass; retained full equality and the physical-flash failure remain unchanged.
+pass; retained full equality and the emulated NOR equality failure remain unchanged.
 
 See [the first-interruption conflict](../status/firmware-first-interruption-conflict-2026-12-04.md)
 for evidence hashes and limits. Preserve the actual three stopped-state files

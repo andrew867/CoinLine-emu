@@ -172,7 +172,7 @@ boundary.
   wire count/hash, the matched host version observation and terminal session,
   registered target activation, and exact target and warm active images.
   Preserve actual VFD service evidence without inventing an identifier banner.
-- Run a separate warm restart and physical receiver cycle.
+- Run a separate warm restart and emulated receiver cycle.
 - Preserve a small generated JSON report and a dated factual status summary.
   Keep raw run directories local.
 

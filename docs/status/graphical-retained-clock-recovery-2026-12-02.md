@@ -18,7 +18,7 @@ signal 0x20, with expiry 22:17:23 UTC.
 A separate connection subsequently sent only MT8. It received fresh MT20
 carrying 22:17:37 UTC, acknowledged it, received MT13 and cleared normally.
 The next immutable battery snapshot showed 22:17:50 UTC and the same owned
-timer rearmed for 22:22:23 UTC. No physical input preceded that closed session.
+timer rearmed for 22:22:23 UTC. No emulated input preceded that closed session.
 This joins the source-bound timer, actual before/after state and separate
 native request; individual instruction dispatch was not separately traced.
 
@@ -31,7 +31,7 @@ were redacted in the database and were treated as metadata-only matches;
 their actual wire bytes remain covered by the independent strict trace.
 Database frame ordinals were kept distinct from wire packet sequence numbers.
 
-After the scheduled contact, personally reviewed native screenshots showed
+After the scheduled contact, native screenshots reviewed by the emulator owner showed
 receiver idle, the coin/card/dial customer prompt after one ordinary lift,
 and receiver idle after replacement. No card, coin, dial, Craft, configuration
 download, firmware job or MT94 action occurred. No clock, timer, state, signal

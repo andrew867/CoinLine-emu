@@ -17,7 +17,7 @@ The final saved clock was 01:03:59 UTC, with matching calendar/binary values and
 valid time, initialization and absolute-timer scanning enabled. All 36 source
 record bodies, types, initialization flags and CRCs matched the assigned set.
 The active source, seed binding and NVRAM were unchanged. No configuration
-download, MT94, code session, physical input or new payment was performed.
+download, MT94, code session, emulated input or new payment was performed.
 
 Normal exit completed with container exit 0 and no OOM. Actual emulator speed
 was 99.99 percent over 419 emulated seconds. The original 600-emulated-second

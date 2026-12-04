@@ -13,13 +13,13 @@ All 116 collected files passed their byte checks, and all 20 starting inputs
 remained unchanged. The original failed trial and its partial state remain
 preserved separately.
 
-The first physical 64 KiB sector is erased, and its exact original contents
+The first 64 KiB sector of emulated NOR is erased, and its exact original contents
 remain in SRAM. Both pending recovery records are identical and CRC-valid.
 No replacement block was completed and no programming event occurred.
 Surrounding flash, all 36 source records, the original MT94 and all 32
 retained blocks remain intact. All 11 unchanged intermediate-state checks
 pass under the previously accepted backed-up-sector criterion. The original
-full physical-flash equality assertion remains false.
+full emulated NOR equality assertion remains false.
 
 The actual socket received 2,062 bytes and the UART received 1,142. Strict
 proof matches both recorded counts and digests, verifies the complete first
@@ -30,23 +30,30 @@ those recovered bytes are explicitly separate from literal capture. The
 whole independently derived sender stream also matches the actual socket
 digest. Full equality remains mandatory for the later complete transfer.
 
-The trial-specific criterion record is a clearly labelled application of the
-preserved user decision. It preserves the original decision bytes, text,
-time and role, and binds the new job and actual stopped files. It does not
-represent a new approval or a waiver.
+The initial trial-specific application below used the original decision's
+schema incorrectly. Its hash `25faee06` is retained as historical evidence,
+and the corrected helper now refuses that record. It is superseded by the
+distinct application `569931f9`, with an independently pinned original
+decision and exact parent bytes, through the
+[criterion-binding correction](firmware-criterion-binding-review-correction-2026-12-04.md).
+The original decision's bytes, text, time and role remain unchanged; the new
+application binds the same stopped files without a new decision or waiver.
 
-Private reports under `build-dla-trial2-20261204/` bind this scoped result:
+Historical first-phase reports under `build-dla-trial2-20261204/` bind these observations:
 
 | Report | SHA-256 |
 | --- | --- |
 | `first-accepted-intermediate-primary-v1.json` | `aa4943d348b9527d9a08b27d3d4f1a8e727c4dada55a6860dcc91b4db77f6f6b` |
 | `accepted-intermediate-state-assessment-v1.json` | `0ae0b43e7719b6906e80b611548939026829a729e767634f375f257116746e8d` |
-| `derived-criterion-application-v1.json` | `25faee065170776dab13a20d6cfe49f112325e18d5bffc5ca01511b85a1eb3ed` |
+| `derived-criterion-application-v1.json`, superseded and refused | `25faee065170776dab13a20d6cfe49f112325e18d5bffc5ca01511b85a1eb3ed` |
 
-The next retained input is
+The subsequent retained input was
 `build-dla-inputs/gate8-trial2-after-first-interruption-v1/manifest.json`,
 SHA-256 `047b3dc668cc41058a01e7877baec9d9547d258830392d0a25916e8d0e17ec75`.
-Use these exact stopped files. Same-job reason 2, all 135 blocks, complete
+Those exact stopped files were used. Same-job reason 2, all 135 blocks, complete
 UART delivery, NOR/final image, retained blocks, target configuration and
 default schedule, normal and separate warm service, and final Linux
-source/package pairing remain required. Gate 8 remains open.
+source/package pairing remained required at this first-phase checkpoint.
+The [full corrected qualification](firmware-interruption-recovery-qualified-2026-12-04.md)
+records their subsequent completion and the independently reviewed approval
+binding correction.
