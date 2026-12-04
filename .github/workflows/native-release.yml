@@ -63,6 +63,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/coinline-media"
           cp tools/windows/portable/setup-sip.sh tools/windows/portable/requirements-sip.txt "$RUNNER_TEMP/coinline-media/"
           sh "$RUNNER_TEMP/coinline-media/setup-sip.sh"
+          cmake -S . -B build-media-worker -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-media-worker --target coinline-media-worker -j2
+          export COINLINE_MEDIA_WORKER_TEST="$PWD/build-media-worker/coinline-media-worker"
           "$RUNNER_TEMP/coinline-media/.venv/bin/python" -m unittest discover -s tools/line-jack -p 'test_*.py' -v
       - name: Verify native capture path with deterministic PortAudio ABI fixture
         shell: bash
@@ -137,6 +140,8 @@ jobs:
           package=(artifacts/*-work/'CoinLine Emulator')
           "${package[0]}/bin/coinline-mame.exe" -listfull cl_millennium | grep cl_millennium
           "${package[0]}/runtime/python.exe" -c 'import pyVoIP.RTP, pyVoIP.VoIP, pylibsrtp'
+          export COINLINE_MEDIA_WORKER_TEST="$(cygpath -m "${package[0]}/bin/coinline-media-worker.exe")"
+          test -f "$COINLINE_MEDIA_WORKER_TEST"
           "${package[0]}/runtime/python.exe" -m unittest discover -s tools/line-jack -p 'test_*.py' -v
           (cd artifacts && sha256sum --check ./*.sha256)
 
@@ -156,6 +161,7 @@ jobs:
             grep -F '<string>CoinLine uses the microphone as the simulated telephone handset input.</string>' "$RUNNER_TEMP/coinline-plist.txt"
           fi
           "${package[0]}/bin/coinline-mame" -listfull cl_millennium | grep cl_millennium
+          test -x "${package[0]}/bin/coinline-media-worker"
           "${package[0]}/start-oem.sh" --help
           test -x "${package[0]}/setup-sip.sh"
           test -f "${package[0]}/requirements-sip.txt"

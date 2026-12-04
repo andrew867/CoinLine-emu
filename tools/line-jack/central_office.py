@@ -39,10 +39,12 @@ import secrets
 import select
 import socket
 import struct
+import subprocess
 import threading
 import time
 from collections import deque
 from dataclasses import dataclass, replace
+from pathlib import Path
 from urllib.request import parse_http_list, parse_keqv_list
 from sip_media import (AudioOffer, DTMF_DIGITS, RtpDtmfSender, RtpWireSocket, SECURE_PROFILES, SdesSessions,
 					   sdes_offer, sdp_answer, telephone_event_offer)
@@ -53,6 +55,9 @@ EXPECT = os.environ.get("COINLINE_OUTBOUND") or "5551234"
 SIP_DEST = os.environ.get("COINLINE_SIP_DEST") or ""
 SIP_PEER = os.environ.get("COINLINE_SIP_PEER") or "127.0.0.1:5060"
 MODE = (os.environ.get("COINLINE_CO_MODE") or "auto").strip().lower()
+# Four native screen transitions re-seized in 0.049 to 11.064 ms. Two office
+# poll intervals retain that observed path while bounding a genuine X release.
+VOICE_RESEIZE_GUARD_SECONDS = 0.10
 
 
 NCC_LOOPBACK = str(int.from_bytes(socket.inet_aton(HOST), "big"))
@@ -246,6 +251,9 @@ def run_direct_rtp(stream, udp: socket.socket, pcm, expected_host: str = HOST) -
 	last_rx = None
 	next_send = time.monotonic()
 	logged_receive = logged_transmit = False
+	ingress_last_ms = None
+	ingress_max_gap_ms = ingress_late_gaps = ingress_packets = 0
+	push_max_us = 0
 	while stream.NSD:
 		try:
 			if select.select([udp], [], [], max(0.0, next_send - time.monotonic()))[0]:
@@ -257,6 +265,15 @@ def run_direct_rtp(stream, udp: socket.socket, pcm, expected_host: str = HOST) -
 					if source != peer or (decoded := pcmu_rtp_payload(packet)) is None:
 						continue
 					rx_seq, payload = decoded
+					arrival_ms = time.monotonic_ns() // 1_000_000
+					gap_ms = 0 if ingress_last_ms is None else arrival_ms - ingress_last_ms
+					ingress_last_ms = arrival_ms
+					ingress_packets += 1
+					ingress_max_gap_ms = max(ingress_max_gap_ms, gap_ms)
+					if gap_ms >= 40:
+						ingress_late_gaps += 1
+					if ingress_packets == 1 or gap_ms >= 40:
+						print(f"direct RTP ingress host_ms={arrival_ms} gap_ms={gap_ms} seq={rx_seq} bytes={len(payload)}", flush=True)
 					if last_rx is not None:
 						delta = (rx_seq - last_rx) & 0xffff
 						if not 0 < delta < 0x8000:
@@ -264,7 +281,9 @@ def run_direct_rtp(stream, udp: socket.socket, pcm, expected_host: str = HOST) -
 						if 1 < delta <= 4:
 							pcm.push_to_phone(bytes((delta - 1) * 320), max_pending=960)
 					last_rx = rx_seq
+					push_started = time.monotonic_ns()
 					pcm.push_to_phone(struct.pack(f"<{len(payload)}h", *(mulaw_decode(b) for b in payload)), max_pending=960)
+					push_max_us = max(push_max_us, (time.monotonic_ns() - push_started) // 1_000)
 					if not logged_receive:
 						logged_receive = True
 						print("local SIP RTP packet decoded", flush=True)
@@ -282,6 +301,8 @@ def run_direct_rtp(stream, udp: socket.socket, pcm, expected_host: str = HOST) -
 				print("local SIP signal reached RTP transmit socket", flush=True)
 		except (OSError, ValueError):
 			break
+	print(f"direct RTP ingress summary packets={ingress_packets} late_gaps={ingress_late_gaps} "
+		  f"max_gap_ms={ingress_max_gap_ms} max_pcm_push_us={push_max_us}", flush=True)
 
 
 class LocalSipPeer:
@@ -892,6 +913,129 @@ def connect_jack(timeout: float = 90.0) -> socket.socket:
 	raise SystemExit("line jack never opened")
 
 
+class JackTransport:
+	"""Keep jack reads in Python while one attached media worker owns all writes."""
+
+	def __init__(self, raw) -> None:
+		self.raw = raw
+		self._worker = None
+		self._lock = threading.Lock()
+
+	def attach(self, worker) -> None:
+		with self._lock:
+			if self._worker is not None:
+				raise RuntimeError("line jack already has a media writer")
+			self._worker = worker
+
+	def detach(self, worker) -> None:
+		with self._lock:
+			if self._worker is worker:
+				self._worker = None
+
+	def sendall(self, payload: bytes) -> None:
+		with self._lock:
+			worker = self._worker
+		if worker is not None:
+			worker.send_jack(payload)
+		else:
+			self.raw.sendall(payload)
+
+	def recv(self, size: int) -> bytes:
+		return self.raw.recv(size)
+
+	def settimeout(self, value) -> None:
+		self.raw.settimeout(value)
+
+	def fileno(self) -> int:
+		return self.raw.fileno()
+
+
+class NativeMediaWorker:
+	"""Launch the deadline-controlled RTP and line-jack media owner."""
+
+	def __init__(self, executable: Path, rtp: socket.socket, jack: JackTransport,
+			peer_host: str, peer_port: int, trace: bool = False) -> None:
+		self.executable = executable
+		self.rtp = rtp
+		self.jack = jack
+		self.peer_host = socket.gethostbyname(peer_host)
+		self.peer_port = int(peer_port)
+		self.trace = trace
+		self.process = None
+		self.last_returncode = None
+		self._pipe_lock = threading.Lock()
+
+	def start(self):
+		if not self.executable.is_file():
+			raise FileNotFoundError(f"native media worker not found: {self.executable}")
+		if not 1 <= self.peer_port <= 65535:
+			raise ValueError("invalid native media peer port")
+		rtp_handle = self.rtp.fileno()
+		jack_handle = self.jack.raw.fileno()
+		command = [str(self.executable), "--peer", self.peer_host, "--port", str(self.peer_port)]
+		if self.trace:
+			command.append("--trace")
+		options = {"stdin": subprocess.PIPE, "text": True, "bufsize": 1}
+		if os.name == "nt":
+			# Winsock handles need protocol duplication, ordinary handle inheritance
+			# lets child shutdown tear down the parent's connection.
+			command.append("--shared-sockets")
+			self.process = subprocess.Popen(command, **options)
+			if self.process.stdin is None:
+				raise RuntimeError("native media worker has no control pipe")
+			self.process.stdin.write("R" + self.rtp.share(self.process.pid).hex() + "\n")
+			self.process.stdin.write("S" + self.jack.raw.share(self.process.pid).hex() + "\n")
+			self.process.stdin.flush()
+		else:
+			options["pass_fds"] = (rtp_handle, jack_handle)
+			command[1:1] = ["--rtp-socket", str(rtp_handle), "--jack-socket", str(jack_handle)]
+			for sock in (self.rtp, self.jack.raw):
+				sock.set_inheritable(True)
+			try:
+				self.process = subprocess.Popen(command, **options)
+			finally:
+				for sock in (self.rtp, self.jack.raw):
+					sock.set_inheritable(False)
+		self.jack.attach(self)
+		print(f"native media worker started for {self.peer_host}:{self.peer_port}", flush=True)
+		return self
+
+	def _send(self, command: str) -> None:
+		with self._pipe_lock:
+			if self.process is None or self.process.poll() is not None or self.process.stdin is None:
+				raise BrokenPipeError("native media worker is not running")
+			self.process.stdin.write(command + "\n")
+			self.process.stdin.flush()
+
+	def send_jack(self, payload: bytes) -> None:
+		self._send("J" + payload.hex())
+
+	def send_microphone(self, payload_hex: str) -> None:
+		self._send("M" + payload_hex)
+
+	def send_dtmf(self, digit: str) -> None:
+		self._send("D" + digit)
+
+	def stop(self) -> None:
+		process, self.process = self.process, None
+		if process is None:
+			return
+		try:
+			with self._pipe_lock:
+				if process.poll() is None and process.stdin is not None:
+					process.stdin.write("Q\n")
+					process.stdin.flush()
+					process.stdin.close()
+			process.wait(timeout=3.0)
+		except subprocess.TimeoutExpired:
+			process.terminate()
+			process.wait(timeout=3.0)
+		finally:
+			self.jack.detach(self)
+		self.last_returncode = process.returncode
+		print(f"native media worker stopped with {process.returncode}", flush=True)
+
+
 def answer_reversal(sock: socket.socket) -> None:
 	# Polarity reversal as answer supervision, then mark the line connected.
 	sock.sendall(b"V0\n")
@@ -931,11 +1075,13 @@ class DirectAnswerReversal:
 class SipSide:
 	# Reserved direct-call sockets are consumed by the shared RTP start hook.
 	_reserved_lock = threading.Lock()
-	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str]] = {}
+	_reserved_rtp: dict[tuple[str, int], tuple[socket.socket, PcmBridge, str, SipSide]] = {}
 
-	def __init__(self, pcm: PcmBridge, direct: LocalVoiceRoute | None = None) -> None:
+	def __init__(self, pcm: PcmBridge, direct: LocalVoiceRoute | None = None,
+			jack: JackTransport | None = None) -> None:
 		self.pcm = pcm
 		self.direct = direct
+		self.jack = jack
 		self._reserved_keys: set[tuple[str, int]] = set()
 		self.phone = None
 		self.call = None
@@ -948,6 +1094,7 @@ class SipSide:
 		if self.dtmf_mode not in ("auto", "inband", "info"):
 			raise ValueError("invalid SIP DTMF mode")
 		self._send_dtmf_info = None
+		self._media_worker: NativeMediaWorker | None = None
 		self._local_only = direct is None and ((SIP_DEST.strip().lower() == "local") or (
 			os.environ.get("COINLINE_SIP_PEER_ONLY", "0") == "1"
 		))
@@ -991,10 +1138,21 @@ class SipSide:
 			with SipSide._reserved_lock:
 				direct_media = SipSide._reserved_rtp.pop((stream.inIP, stream.inPort), None)
 			if direct_media is not None:
-				udp, pcm, expected_host = direct_media
+				udp, pcm, expected_host, owner = direct_media
 				udp.setblocking(False)
 				stream.sin = stream.sout = udp
-				threading.Thread(target=run_direct_rtp, args=(stream, udp, pcm, expected_host), daemon=True).start()
+				worker_path = os.environ.get("COINLINE_MEDIA_WORKER", "").strip()
+				if worker_path:
+					if owner.jack is None:
+						raise RuntimeError("native media worker requires line-jack transport")
+					if owner._media_worker is not None:
+						owner._media_worker.stop()
+					owner._media_worker = NativeMediaWorker(
+						Path(worker_path), udp, owner.jack, stream.outIP, stream.outPort,
+						os.environ.get("COINLINE_PCM_TRACE", "0") not in ("", "0"),
+					).start()
+				else:
+					threading.Thread(target=run_direct_rtp, args=(stream, udp, pcm, expected_host), daemon=True).start()
 				return
 			udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 			try:
@@ -1062,7 +1220,7 @@ class SipSide:
 				udp.bind((my_ip, 0))
 				key = (my_ip, udp.getsockname()[1])
 				with SipSide._reserved_lock:
-					SipSide._reserved_rtp[key] = (udp, self.pcm, host)
+					SipSide._reserved_rtp[key] = (udp, self.pcm, host, self)
 				self._reserved_keys.add(key)
 				self.phone.assignedPorts.append(key[1])
 				return key[1]
@@ -1492,6 +1650,9 @@ class SipSide:
 		self._reserved_keys.clear()
 
 	def hangup(self) -> None:
+		worker, self._media_worker = self._media_worker, None
+		if worker is not None:
+			worker.stop()
 		peer, self.local_peer = self.local_peer, None
 		if peer is not None:
 			peer.stop()
@@ -1524,7 +1685,10 @@ class SipSide:
 			return None
 		if self.direct is not None:
 			# The ADSI service requires genuine in-band extended digits.
-			self.pcm.queue_line_dtmf(digit)
+			if self._media_worker is not None:
+				self._media_worker.send_dtmf(digit)
+			else:
+				self.pcm.queue_line_dtmf(digit)
 			return "inband"
 		if self._local_only:
 			self.pcm.queue_line_dtmf(digit, 90)
@@ -1549,6 +1713,15 @@ class SipSide:
 				print("sip DTMF INFO could not be sent", flush=True)
 		self.pcm.queue_line_dtmf(digit, 90)
 		return "inband"
+
+	def send_microphone(self, payload_hex: str) -> bool:
+		if self._media_worker is None:
+			return False
+		self._media_worker.send_microphone(payload_hex)
+		return True
+
+	def native_media_active(self) -> bool:
+		return self._media_worker is not None
 
 	def _on_call(self, call) -> None:
 		print("sip inbound", flush=True)
@@ -1675,7 +1848,7 @@ def run_local_or_sip() -> None:
 		active_sip = None
 		pcm.reset_voice_queues()
 
-	sock = connect_jack()
+	sock = JackTransport(connect_jack())
 	sock.settimeout(0.05)
 	# Tip/ring battery present while the jack is up — craft CO check (Failed:41) needs this
 	# before answer supervision; do not wait for dial/answer to assert C1.
@@ -1696,6 +1869,7 @@ def run_local_or_sip() -> None:
 	last_digit_at = None
 	modem_relay = False
 	manager_released = False
+	voice_release_pending_at = None
 	mic_frames = 0
 	received_audio_frames = 0
 	phase = 0.0
@@ -1706,6 +1880,8 @@ def run_local_or_sip() -> None:
 	timeout = float(os.environ.get("COINLINE_CO_TIMEOUT", "180"))
 	end = time.monotonic() + timeout if timeout else math.inf
 	ring_on = False
+	jack_egress_last_ms = None
+	jack_egress_frames = jack_egress_late_gaps = jack_egress_max_gap_ms = 0
 
 	want_inbound = os.environ.get("COINLINE_CO_INBOUND", "0") == "1"
 
@@ -1727,6 +1903,10 @@ def run_local_or_sip() -> None:
 				print(f"jack {text}", flush=True)
 			if text == "S":
 				seized = True
+				if voice_release_pending_at is not None:
+					elapsed = time.monotonic() - voice_release_pending_at
+					voice_release_pending_at = None
+					print(f"voice relay re-seized after {elapsed * 1000:.3f} ms", flush=True)
 				print("seized", flush=True)
 			elif text == "Q1":
 				modem_relay = True
@@ -1748,16 +1928,24 @@ def run_local_or_sip() -> None:
 				modem_relay = False
 			elif text == "X":
 				seized = False
-				answered = False
-				voice_bridged = False
-				sip_bridged = False
-				digits = ""
-				last_digit_at = None
-				manager_released = False
-				outbound_attempted = False
-				release_voice()
-				print("released", flush=True)
-				sock.sendall(b"V\n")
+				if offhook and answered and voice_bridged:
+					# Some screen transitions briefly release and immediately re-seize
+					# the aggregate relay while the handset continues to hold the loop.
+					# Keep the answered voice bridge only until the bounded S guard.
+					if voice_release_pending_at is None:
+						voice_release_pending_at = time.monotonic()
+					print("voice relay release pending re-seize", flush=True)
+				else:
+					answered = False
+					voice_bridged = False
+					sip_bridged = False
+					digits = ""
+					last_digit_at = None
+					manager_released = False
+					outbound_attempted = False
+					release_voice()
+					print("released", flush=True)
+					sock.sendall(b"V\n")
 			elif text.startswith("D") and len(text) == 2 and offhook:
 				if manager_released and digits == NCC_LOOPBACK:
 					# A new outpulse after the released manager relay belongs to
@@ -1782,10 +1970,12 @@ def run_local_or_sip() -> None:
 			elif text.startswith("M") and len(text) > 1:
 				mic_frames += 1
 				hexpart = text[1:]
-				for i in range(0, len(hexpart) - 3, 4):
-					lo = int(hexpart[i : i + 2], 16)
-					hi = int(hexpart[i + 2 : i + 4], 16)
-					pcm.push_from_phone_i16(struct.unpack("<h", bytes((lo, hi)))[0])
+				if not (active_sip is direct_sip and direct_sip is not None
+						and direct_sip.send_microphone(hexpart)):
+					for i in range(0, len(hexpart) - 3, 4):
+						lo = int(hexpart[i : i + 2], 16)
+						hi = int(hexpart[i + 2 : i + 4], 16)
+						pcm.push_from_phone_i16(struct.unpack("<h", bytes((lo, hi)))[0])
 			elif text == "H1":
 				offhook = True
 				print("offhook", flush=True)
@@ -1804,6 +1994,7 @@ def run_local_or_sip() -> None:
 						print("answered inbound", flush=True)
 			elif text == "H0":
 				offhook = False
+				voice_release_pending_at = None
 				remote_released = False
 				digits = ""
 				last_digit_at = None
@@ -1824,6 +2015,17 @@ def run_local_or_sip() -> None:
 				enring = False
 
 		now = time.monotonic()
+		if (voice_release_pending_at is not None
+				and now - voice_release_pending_at >= VOICE_RESEIZE_GUARD_SECONDS):
+			voice_release_pending_at = None
+			answered = voice_bridged = sip_bridged = False
+			digits = ""
+			last_digit_at = None
+			manager_released = False
+			outbound_attempted = False
+			release_voice()
+			print("voice relay release guard expired", flush=True)
+			sock.sendall(b"V\n")
 		sip_wants_ring = sip is not None and sip.inbound_pending.is_set()
 
 		local_inbound = want_inbound and (enring or ring_started_at is not None)
@@ -1841,6 +2043,7 @@ def run_local_or_sip() -> None:
 			sock.sendall(b"R1\n" if ring_on else b"R0\n")
 
 		if sip_bridged and (active_sip is None or not active_sip.answered()):
+			voice_release_pending_at = None
 			answered = voice_bridged = sip_bridged = False
 			release_voice()
 			remote_released = True
@@ -1870,7 +2073,7 @@ def run_local_or_sip() -> None:
 						direct_sip.stop()
 						direct_sip = None
 					if direct_sip is None:
-						direct_sip = SipSide(pcm, direct=local_route)
+						direct_sip = SipSide(pcm, direct=local_route, jack=sock)
 						direct_sip.start()
 					pcm.reset_voice_queues()
 					active_sip = direct_sip
@@ -1914,6 +2117,11 @@ def run_local_or_sip() -> None:
 			next_audio = None
 			continue
 		if bridged and sip_bridged and active_sip is direct_sip and direct_sip is not None:
+			if direct_sip.native_media_active():
+				# The helper owns both the RTP timestamp clock and every jack write
+				# while attached. Python retains signaling and jack input only.
+				next_audio = None
+				continue
 			# RTP already provides the audio clock. Deliver only whole received
 			# frames; the native playout cushion absorbs their small arrival jitter.
 			# A second independent zero-padding clock would break a continuous CAS
@@ -1925,6 +2133,15 @@ def run_local_or_sip() -> None:
 						if received_audio_frames == 0:
 							print("SIP audio reached the line jack", flush=True)
 						received_audio_frames += 1
+					egress_ms = time.monotonic_ns() // 1_000_000
+					gap_ms = 0 if jack_egress_last_ms is None else egress_ms - jack_egress_last_ms
+					jack_egress_last_ms = egress_ms
+					jack_egress_frames += 1
+					jack_egress_max_gap_ms = max(jack_egress_max_gap_ms, gap_ms)
+					if gap_ms >= 40:
+						jack_egress_late_gaps += 1
+					if jack_egress_frames == 1 or gap_ms >= 40:
+						print(f"direct W egress host_ms={egress_ms} gap_ms={gap_ms} frame={jack_egress_frames}", flush=True)
 					sock.sendall(b"W" + struct.pack("<160h", *samples).hex().encode("ascii") + b"\n")
 			except OSError:
 				break
@@ -1956,6 +2173,8 @@ def run_local_or_sip() -> None:
 		f"mic_frames={mic_frames} sip_audio_frames={received_audio_frames} offhook={int(offhook)}",
 		flush=True,
 	)
+	print(f"direct W egress summary frames={jack_egress_frames} late_gaps={jack_egress_late_gaps} "
+		  f"max_gap_ms={jack_egress_max_gap_ms}", flush=True)
 	if sip is not None:
 		sip.stop()
 	if direct_sip is not None:

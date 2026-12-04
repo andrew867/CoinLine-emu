@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <mutex>
@@ -61,4 +62,9 @@ private:
 	std::deque<std::int16_t> m_pcm_from_co;
 	bool m_pcm_realtime = false;
 	bool m_pcm_primed = false;
+	bool m_pcm_trace = false;
+	unsigned m_pcm_starved = 0;
+	std::uint64_t m_pcm_last_arrival_ms = 0;
+	std::uint64_t m_pcm_max_arrival_gap_ms = 0;
+	std::size_t m_pcm_min_arrival_depth = 0;
 };

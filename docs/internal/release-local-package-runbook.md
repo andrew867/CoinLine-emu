@@ -116,6 +116,7 @@ exact executable:
 /usr/bin/python tools/mingw64/build-portable.py \
   --mame-root third-party/mame \
   --mame-exe "build/dist/vX.Y.Z-public-extracted/CoinLine Emulator/bin/coinline-mame.exe" \
+  --media-worker-exe "build/dist/vX.Y.Z-public-extracted/CoinLine Emulator/bin/coinline-media-worker.exe" \
   --rom-input build/package-inputs/local-release \
   --adsi-config build/package-inputs/local-release/adsi-routes.ini \
   --cache build/package-cache \
@@ -176,8 +177,10 @@ for fatal errors, unhandled exceptions, and tracebacks. Confirm no
 `coinline-mame` process remains.
 
 Finally, compare every packaged private input byte-for-byte with its source and
-compare `bin/coinline-mame.exe` with the executable extracted from the public
-release. A matching archive checksum alone does not prove either relationship.
+compare both `bin/coinline-mame.exe` and `bin/coinline-media-worker.exe` with
+the binaries extracted from the public release. Reuse both inputs explicitly;
+rebuilding the helper with another toolchain does not establish byte identity.
+A matching archive checksum alone does not prove these relationships.
 
 ## 6. Handoff checklist
 

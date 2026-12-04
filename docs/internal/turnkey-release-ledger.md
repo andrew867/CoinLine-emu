@@ -1,0 +1,239 @@
+# Turnkey emulator release ledger
+
+Internal continuity record, not for redistribution. Updated 30 November 2026.
+
+CoinLine-demo coordinates the release. The CoinLine-emu owner alone runs the
+emulator, acceptance benches, packaging, and release publication. Backend and
+ADSI agents supply their own service changes and evidence.
+
+## Required acceptance
+
+| Requirement | State | Evidence or next action |
+| --- | --- | --- |
+| P2 terminal-ready starting state | Verified input set | Source flash `11280055...`; controller assembled from current source is `f9a49a1e...`; copied state is `build-alpha-demo-runs/native-adsi-baseline/20261130T012745.794757Z/nvram` |
+| P2 current worker receives complete 211-byte welcome | Single-call verified | `owner-remote-latency480/20261130T095626.069117Z` and `owner-mmcss480/call-01/20261130T100735.788215Z` contain five exact native UART frames, genuine D1 responses and independent wire confirmation |
+| P2 genuine acknowledgements and News, Back, Exit | Single-dialogue verified | Five D1 responses and selections 1, 0, 0; native welcome, News, Back and idle reviewed. All 11,088 visible PNG dots match bus-observed display memory; the partial-text concern was a visual reading error |
+| P2 repeated reliability | Controlled native gate verified | `owner-quiet-series1307` completed ten uninterrupted isolated calls, exact guest reads, remote clear and on-hook; independent wire confirms all 50 frames/D1s. Same-instance package continuity remains open |
+| P2 turnkey media worker packaging | Implemented, qualification open | Packager builds and includes the worker, launcher selects it for direct PCMU, CI requires its socket test; extracted-package and native matrix validation remain |
+| P3 paid-call boundary | Backend dependency | Backend agent has not yet delivered a valid payment-selection contract for the native charged-call bench |
+| External card-profile seam | Backend dependency | Consume a versioned backend definition; application classification metadata is not a physical account-number or track profile |
+| Linux extracted package and external inputs | Startup verified | Ubuntu 24.04.5 x64 OEM boot, graphical retained-state start/restart, external read-only inputs, pinned SIP setup and enabled-route preflights passed; interactive media and final release tuple remain open |
+| DLA recovery | Open | PR42 is the evidence validator only; two live code-server sessions, retained retry and final service still required |
+| Alternate INSTALL and regional cases | Open | No new closure evidence |
+| Focused commits and PRs | In progress | PR42 and PR43 exist; P2 changes require verified milestone commits and their own PR |
+| Native release matrix | Open | Exact candidate commit, Windows/Linux/macOS packages and matching sources |
+| Public and private local ZIPs | Open | Archive and complete manifest checks, runtime imports, both package profile boots, matching executable and private-input hashes |
+
+## Reproduction inputs and rejected runs
+
+- The root-level controller image `8f0a96ec...` is stale for this bench. It
+  caused a telephony-board failure before an InfoLine call. The source-built
+  model `f9a49a1e...` restores terminal readiness.
+- The system Python interpreter lacked the SIP dependencies. The ignored
+  `build-demo-runtime` environment contains the pinned portable requirements.
+  The harness now checks these imports before creating a run.
+- `owner-live-worker/20261130T091937.693230Z` ran at 99.92 percent average
+  speed but failed media acceptance: 1,299 timestamp rejections, no complete
+  terminal handshake.
+- `owner-rtp-boundary-diagnostic/20261130T092312.016808Z` recorded sequence
+  35466 at timestamp 1760, followed by sequence 35467 at timestamp 4640 with
+  marker 1. The old permanent sequence-to-timestamp anchor rejected this
+  marked talkspurt and subsequent packets.
+- The correction re-anchors a marked future talkspurt only after the prior
+  queue drains. Unmarked jumps and jumps that would discard queued audio
+  remain errors. The observed timestamp transition is covered by the native
+  regression. The native RTP test and the real socket worker test pass.
+- `owner-single-clock640/20261130T093511.040642Z` ran at 99.96 percent
+  speed. CONNECT and its D1 passed. The worker forwarded all 131 packets with
+  zero rejected packets, concealment, starvation, overflow or missed
+  deadlines. A measured 173 ms ingress gap interrupted the welcome waveform
+  inside the native receive path. The generated native report is false.
+- The existing remote service comparison uses the same 211-byte frame but
+  an older application without the local candidate's 20 ms PCM postroll.
+  Its CONNECT response missed the service deadline. It is not a current
+  service-candidate acceptance run. ADSI support is investigating an isolated
+  remote comparison with matching application behavior.
+- Current component results: 56 Python tests and four subtests passed;
+  standard-library discovery passed 35 cases including the native worker
+  socket test; telephony CTest passed 31 cases with one capture-dependent
+  case skipped.
+
+Raw captures, complete saved state, runtime environments, generated controller
+images, and distribution archives remain in ignored local build directories.
+
+## Current diagnostic and release inputs
+
+- Native three-packet candidate executable SHA-256:
+  `fc73482acf77ef8b23b7279a8d2c97ba4a3b0a86a48df1ad3b0ed143235ce489`.
+  The earlier extracted smoke package contains the four-packet executable,
+  so it cannot be promoted as the selected three-packet release package.
+- `owner-reliability480/call-02` received only CONNECT. It recorded an active
+  CAS underrun and one missed worker deadline. The remote kernel capture
+  showed clean 20 ms source pacing; its D packets arrived after BYE. The
+  first series is failed, regardless of its first successful call.
+- The native worker now registers both media and control threads with Windows
+  Audio scheduling. `owner-mmcss480` completed all five native frames with
+  zero active underruns, framing errors, rejected packets, concealment,
+  overflow, starvation or missed deadlines. Average emulation speed was
+  recorded in its native report. One diagnostic pass does not close P2.
+- The acceptance harness previously changed only the emulator's priority.
+  It now applies the same setting to the CO, matching the portable launcher.
+  Each new run records settings and physical-input action hashes as well as
+  executable, worker, controller, firmware and initial storage hashes.
+- P2 implementation PR44 remains draft. Package checksum fix `fd2fbe0e`
+  emits LF-only manifests, and overlay fix `535e9132` preserves unchanged
+  source timestamps for incremental MAME builds.
+- Linux PR artifact `coinline-linux-x64`, workflow run `46393563207`, is
+  downloaded under `build-linux-smoke-6f9e`. It is supporting package evidence
+  for commit `6f9e7674`, not a final three-packet candidate release.
+- Backend seed PR226 is reported ready at `4339ed946c13d8121aff000ca356fab59b2f8c47`.
+  Genuine payment selection and a complete versioned physical card profile
+  remain backend dependencies. Demo owns scheduling those interfaces.
+
+## Reboot continuity, 30 November 2026 at 13:02 UTC
+
+- Windows event logs record an update-requested restart at 10:23:59 UTC and
+  boot at 10:24:38 UTC. The earlier failed call 6 ended before that restart;
+  a causal attribution to the restart is not established.
+- Current committed branch head before this handoff was `4539536c`. All
+  Windows, Linux, macOS, host-media, fixture and CTest PR44 checks passed in
+  workflow run `46397941911`. No new release or tag was created.
+- `owner-bus-diagnostic/call-01/20261130T102148.312515Z` completed the native
+  five-frame dialogue at 99.98 percent. Its actual guest RDR reads consumed
+  all 620 injected bytes in order, combined SHA-256
+  `b73745ffd331b51e5c7212df6c0122081ae7457496d0837e55d78b8df8faf6f2`,
+  with no UART error status. Replaying observed display writes matched all
+  four final display pages.
+- The first post-update call at `owner-post-update-series-bus/call-01/20261130T125530.585634Z`
+  also verified 620 actual guest reads. Calls 1 through 4 have passing
+  `native-evidence.json` reports including guest-consumption checks. Call 5
+  at `20261130T130037.752905Z` finished normally at 99.99 percent, but its
+  aggregate validator did not run because the series launcher was stopped.
+  Validate its preserved raw evidence on resumption; do not count it as a
+  verified pass before doing so. No call 6 directory exists.
+- Intermediate display memory replayed from the first post-update call and
+  the earlier complete-looking diagnostic was identical for welcome, News
+  and Back. Some native PNGs still show partial characters. Compare actual
+  PNG pixels and render/snapshot timing before changing hardware semantics.
+  This remains an open screen gate.
+- The optional `--adsi-bus-trace` stores bounded UART-read and display-write
+  records in memory until stop. Each read records the previous RDR shadow;
+  the next read and final state close the actual consumption sequence.
+  Its validator rejects missing final state, capture overflow, wrong bytes,
+  missing reads and UART error flags. Five focused CLI/evidence tests passed.
+- At 13:01 UTC Demo relayed the user's host-problem/reboot hold. Only owned
+  series launcher PID 22152 and filtered capture PID 6236 were stopped.
+  The fifth bounded emulator call finished cleanly. At 13:01:59 UTC none of
+  its emulator, media-worker or bench Python processes remained. No debugger
+  was opened or attached; every native invocation used `-nodebug`.
+- Local filtered captures are in `owner-post-update-capture/`. Numeric capture
+  interface indexes changed after reboot. `host.pcapng` is the mistaken
+  empty-interface capture; `ethernet.pcapng` uses the verified adapter GUID
+  and starts partway through call 1. ADSI's remote kernel capture covers the
+  series from before its first call. Preserve that distinction.
+- Next after the user resumes: validate call 5, finish the display diagnosis,
+  then run a fresh uninterrupted ten-call series and extracted-package gate.
+  Coordinate a new quiet window. Actual Linux package/input/state startup
+  remains unrun; `docs/demo-linux-runtime.md` is a source interface contract,
+  not qualification evidence. Do not repeat builds that already passed
+  unless source changes require them.
+- The standard external-bank gateway supports authenticated INVITE but its
+  registration probe returned 501 after the challenge. Current direct ADSI
+  rejects challenges; current carrier mode expects registration and has a
+  separate media path. A supported authenticated native-media path remains
+  open. Preserve gateway admission and the separate application PIN gate.
+
+## Resumption at 13:04 UTC
+
+- Demo relayed the user's release of the host hold. Commit `f7dff15f` was
+  pushed to PR44; no native process was running before resumption.
+- The fifth preserved post-update call passed the native and guest-read
+  validators. `owner-post-update-series-bus/paused-series-summary.json`
+  records five completed and verified calls, with `all_ten_complete=false`.
+- The supposed partial-text difference was an agent visual reading error.
+  The earlier healthy and post-update News PNGs are byte-identical at SHA-256
+  `3754a3f2df68198b871a03fd3024a3589e50df437964b9db05d3f963631ecdb3`;
+  their Back PNGs are byte-identical at
+  `d5ba808d9e3f641cda9cd17f4865d317f36438e47c253a2b98fe439f0ffd3dbd`.
+  Independent comparison of each native PNG against the bus-observed visible
+  page found zero differences at all 11,088 visible dots for welcome, News
+  and Back in both runs. No rendering or hardware-semantics patch is needed
+  for that uncorroborated concern. Earlier screen concerns above are retained
+  as investigation history, not current defect evidence.
+- Requested a new coordinated quiet window at 13:07 through 13:22 UTC for an
+  uninterrupted ten-call series. Do not append five later calls to the
+  interrupted sequence and report it as ten consecutive passes.
+
+## Native repetition completed at 13:20 UTC
+
+- `owner-quiet-series1307/qualified-summary.json` SHA-256 is
+  `574f00214abff375e3d102d9169c0bce14d9bc9462b7443f3f3b7e135cc8ab27`.
+  Actual totals: 10 calls, 50 frames, 6,200 guest bytes, 50 D1s, 4,220 RTP
+  packets; zero active PCM underruns, framing errors or worker error counters.
+  Recorded speed range is 99.97 through 100.00 percent. Every call cleared
+  remotely and ended on-hook. All welcome, News and Back PNGs match the
+  reviewed reference hashes. Both final idle advertising variants were viewed.
+- Independent ADSI wire report is retained under the ADSI worktree's
+  `build/alpha-qualification/remote-ten-call-series-1307/`. Its actual packet
+  and tone counts match the native result. PCAP SHA-256 is
+  `4d8658fee3859ab30dc3530bf639a85a3972df120d309e5545a7ccf6ffd26362`.
+- `build-alpha-demo-inputs/p2-qualified-tuple.json`, SHA-256
+  `f348d3807b29e4f3a801565398ef4d5ebd4a1195c5df8afba294ffdc24e30954`,
+  contains complete executable, worker, controller, program, initial storage,
+  settings, actions and harness identities, plus package launch differences.
+  Source reference is `f7dff15f006ea02e922ed45ec22a8c5e9f1befc4`.
+- Explicit process inspection at 13:24:31 UTC found no local MAME, media worker
+  or bench process. Backend and ADSI quiet holds were released. Later Linux
+  package boots are owned by this emulator session.
+- Demo requires consecutive complete calls in one default-launched package
+  instance with normal window/audio settings and writable retained state,
+  without restoring the baseline between calls. This is still open and does
+  not require rerunning the passed isolated harness sequence.
+- CI run `46424706372` is green after retrying a Linux dependency-download
+  HTTP 503. The extracted Windows package uses MAME SHA-256
+  `006c8a516dfc03f04fcbd6ddff3d40e33b3ca3d2aa6a311eeca52f910a2e9cb2`
+  and worker `7ecdff1a34b0d5ac3d691d86540c41db59ba7bfb48a486e423fdaaf6917e633c`.
+  These differ from the local native tuple and require their own package gate.
+- Linux f7 artifact was extracted under `build-linux-smoke-f7/`. On Debian 13
+  WSL, outer/internal manifests, external config/input checks, an OEM bounded
+  boot and two graphical bounded launches returned zero. Log/storage review
+  and a clean documented Ubuntu runtime check remain in progress. These boots
+  are not Linux SIP/media qualification.
+
+## Linux runtime and package continuation
+
+- Clean Ubuntu 24.04.5 x64 completed OEM startup and two retained graphical
+  starts with the f7 public binaries. All three runs returned zero and
+  reported 100.00 percent speed. Program flash remained equal to the starting
+  hash; read-only external program and voice inputs remained unchanged.
+- The original dependency instructions reproduced missing `libGL.so.1`.
+  Adding `libgl1` fixed the exact executable's startup. A Windows-checkout
+  repack then exposed CRLF in `setup-sip.sh`; the packager now emits LF, and a
+  new archive completed setup with all pinned imports and both enabled-route
+  profile preflights. The complete structured runtime inventory was checked.
+- `build-linux-runtime-candidate-lf-check/qualification-summary.json` has
+  SHA-256 `c34d1eba194b2596b40b5a76e3a4336292665dd26b4c3d84ee475d05452447de`.
+  It records exact archive, manifest, binaries, installed packages, retained
+  flash and boot-log identities. Failed attempts remain preserved separately.
+- The private Windows candidate under `build/dist/demo-candidate-f7dff15f/`
+  reuses both public binaries. Archive/internal manifests, imports and both
+  input preflights passed. Its ordinary window/audio launch at
+  `20261130T134230.754018Z` made no service call: Computer Use app access timed
+  out before any input. The bounded instance exited; explicit process review
+  found no remaining candidate child. This is not package continuity evidence.
+  App-access approval is pending. No quiet hold is active.
+- The MT22/MT134 prefix consumer audit was delivered directly to backend.
+  Packed BCD is confirmed for the scoped row layouts; frozen fixture prefixes
+  contain decimal-pair bytes instead. The original pack remains unchanged.
+  A separately versioned operational correction belongs to backend; actual
+  native card/payment execution is not established by source inspection.
+
+## Same-process worker ownership correction
+
+The new `test_native_direct_calls.py` reproduced the global RTP hook retaining
+the first SIP owner. A later direct call failed before starting media when
+that owner had no jack. Carrying the current owner in each socket reservation
+fixes the failure. Two sequential real SIP calls on one jack now start their
+own actual native worker, deliver PCM, clear and stop each helper with exit
+zero. The ordinary package GUI gate remains pending; this component result
+does not close it. The separate Digest worktree consumes the same correction.

@@ -14,6 +14,12 @@ import sys
 
 from run import ROOT, central_office, normalize_manager_settings, port, validate_data_routes
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, program_tag, select_hardware
+from launch import require_sip_runtime
+
+
+def file_sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def main():
@@ -62,6 +68,9 @@ def main():
     for slot in range(3):
         parser.add_argument(f"--sam-slot{slot}", type=Path, help=f"read-only non-payment internal contact fixture for socket {slot}")
     parser.add_argument("--quiet", action="store_true", help="omit default boot and modem traces for release diagnostics testing")
+    parser.add_argument("--pcm-trace", action="store_true", help="trace live PCM arrival timing and playout queue depth")
+    parser.add_argument("--adsi-bus-trace", action="store_true", help="retain bounded UART consumption and display-write diagnostics in memory until stop")
+    parser.add_argument("--media-worker", type=Path, help="native direct-RTP media worker executable")
     parser.add_argument("--adsi", action="store_true", help="enable the local-only InfoLine SIP route")
     parser.add_argument("--adsi-offline-pcm", type=Path, help="deterministic signed 8 kHz line stimulus, triggered by actual configured local outpulse")
     parser.add_argument("--offline-co", action="store_true", help="retain local CO control signaling but use deterministic offline PCM")
@@ -111,9 +120,16 @@ def main():
         "--mag-card": args.mag_card,
         "--smart-card": args.smart_card,
     }
+    if args.media_worker is not None:
+        required_files["--media-worker"] = args.media_worker
     for option, path in required_files.items():
         if not path.is_file():
             parser.error(f"{option} requires an existing local file")
+    if args.adsi and not args.external_co_port:
+        try:
+            require_sip_runtime(secure=False)
+        except ValueError as error:
+            parser.error(f"{error} Use an interpreter with tools/windows/portable/requirements-sip.txt installed.")
     if not args.rompath.is_dir():
         parser.error("--rompath requires an existing local directory")
     if args.settings and not args.settings.is_file():
@@ -169,11 +185,29 @@ def main():
              "friendly_name": "Local graphical firmware", "sha256_hex": digest,
              "size_bytes": len(image), "motherboard": "later"}
     (out / "fixtures/firmware/firmware-hashes.json").write_text(json.dumps({"entries": [entry]}))
-    (out / "input.json").write_text(json.dumps({"sha256": digest, "size": len(image),
+    input_identity = {"sha256": digest, "size": len(image),
         "firmware_id": firmware_id, "program_tag_version": tag_version,
         "display": args.display, "hardware": preset, "coin_validator": args.coin_validator,
+        "controller_sha256": file_sha256(args.controller),
+        "emulator_sha256": file_sha256(args.mame),
+        "host_priority": args.host_priority,
+        "harness_sha256": file_sha256(Path(__file__)),
+        "input_script_sha256": file_sha256(Path(__file__).with_suffix(".lua")),
+        "adsi_bus_trace": args.adsi_bus_trace,
         "mag_card_sha256": hashlib.sha256(args.mag_card.read_bytes()).hexdigest(),
-        "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}, indent=2))
+        "smart_card_sha256": hashlib.sha256(args.smart_card.read_bytes()).hexdigest()}
+    if args.media_worker:
+        input_identity["media_worker_sha256"] = file_sha256(args.media_worker)
+    for name in ("settings", "actions"):
+        if path := getattr(args, name):
+            input_identity[name + "_sha256"] = file_sha256(path)
+    if args.battery:
+        input_identity["starting_state_sha256"] = {
+            name: file_sha256(args.battery / "cl_millennium" / name)
+            for name in ("battery", "nvram", "program_flash")
+            if (args.battery / "cl_millennium" / name).is_file()
+        }
+    (out / "input.json").write_text(json.dumps(input_identity, indent=2))
     if args.battery:
         shutil.copytree(args.battery, out / "nvram")
     if args.program_flash_state:
@@ -211,6 +245,12 @@ def main():
         env.update(COINLINE_MODEM_TRACE="1", COINLINE_BOOT_TRACE=str(out / "boot.jsonl"))
     if args.modem_trace:
         env["COINLINE_MODEM_TRACE"] = "1"
+    if args.pcm_trace:
+        env["COINLINE_PCM_TRACE"] = "1"
+    if args.adsi_bus_trace:
+        env["COINLINE_GRAPHIC_ADSI_BUS_TRACE"] = str(out / "adsi-bus.tsv")
+    if args.media_worker:
+        env["COINLINE_MEDIA_WORKER"] = str(args.media_worker.resolve())
     if args.asci_trace:
         env["COINLINE_ASCI_TRACE"] = str(out / "asci-trace.jsonl")
     if args.wire_trace:
@@ -316,9 +356,9 @@ def main():
         cmd.extend(["-autoframeskip", "-frameskip", str(max_skip)])
         if os.name == "nt":
             cmd.extend(["-resolution", "360x850"])
-    office = nullcontext() if args.external_co_port or (args.adsi_offline_pcm and not args.offline_co) else central_office(out, env, Path(sys.executable))
+    flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if os.name == "nt" and args.host_priority == "above-normal" else 0
+    office = nullcontext() if args.external_co_port or (args.adsi_offline_pcm and not args.offline_co) else central_office(out, env, Path(sys.executable), creationflags=flags)
     with (out / "mame.log").open("wb") as log, office:
-        flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if os.name == "nt" and args.host_priority == "above-normal" else 0
         result = subprocess.run(cmd, cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
     print(f"Emulator exited with {result.returncode}", flush=True)
     return result.returncode

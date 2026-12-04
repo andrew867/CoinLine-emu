@@ -295,6 +295,13 @@ def require_sip_runtime(secure):
         raise ValueError(f"SIP runtime is unavailable ({module}); {remedy}.") from error
 
 
+def media_worker_path():
+    helper = ROOT / "bin" / ("coinline-media-worker.exe" if WINDOWS else "coinline-media-worker")
+    if not helper.is_file():
+        raise ValueError("The native media worker is missing; re-extract the complete package.")
+    return helper
+
+
 def microphone_environment(settings):
     if not settings.getboolean("capture_enabled", True):
         return {"COINLINE_MIC_DISABLED": "1"}
@@ -412,6 +419,7 @@ def run(args, config, hardware):
     mic_env = microphone_environment(config["audio"])
     if use_sip or local_voice:
         require_sip_runtime(secure=use_sip)
+    worker = media_worker_path() if local_voice else None
     if args.check:
         print(f"{args.profile.upper()} package inputs are ready. Hardware: {description}")
         return 0
@@ -455,6 +463,7 @@ def run(args, config, hardware):
         env.update(COINLINE_CODE_SERVER_NUMBER=code_number, COINLINE_CODE_SERVER_PORT=str(code_port))
     if local_voice:
         env["COINLINE_LOCAL_VOICE_ROUTE"] = json.dumps(local_voice)
+        env["COINLINE_MEDIA_WORKER"] = str(worker)
 
     cmd = [str(ROOT / EXECUTABLE), "cl_millennium", "-noreadconfig", "-skip_gameinfo", "-nodebug", "-nolog",
            "-rompath", str(rompath), "-artpath", str(ROOT / "artwork"),

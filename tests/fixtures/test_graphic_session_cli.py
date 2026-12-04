@@ -13,7 +13,7 @@ def test_production_download_trace_and_route_options_are_available():
         capture_output=True,
         text=True,
     )
-    for option in ("--flash-trace", "--wire-trace", "--ncc-port", "--code-server-number",
+    for option in ("--flash-trace", "--wire-trace", "--pcm-trace", "--media-worker", "--ncc-port", "--code-server-number",
                    "--code-server-port", "--program-flash-state"):
         assert option in result.stdout
 
@@ -47,3 +47,21 @@ def test_missing_controller_is_rejected_before_launch(tmp_path):
 
     assert result.returncode == 2
     assert "--controller requires an existing local file" in result.stderr
+
+
+def test_missing_sip_runtime_is_rejected_before_creating_a_run(tmp_path):
+    files = {name: tmp_path / name for name in ("mame", "flash", "controller", "mag", "smart")}
+    for path in files.values():
+        path.touch()
+    destination = tmp_path / "runs"
+    result = subprocess.run(
+        [sys.executable, "-S", str(ROOT / "tools/acceptance/graphic_session.py"),
+         "--mame", str(files["mame"]), "--firmware", str(files["flash"]),
+         "--controller", str(files["controller"]), "--mag-card", str(files["mag"]),
+         "--smart-card", str(files["smart"]), "--adsi", "--output", str(destination)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "SIP runtime is unavailable" in result.stderr
+    assert "requirements-sip.txt" in result.stderr
+    assert not destination.exists()

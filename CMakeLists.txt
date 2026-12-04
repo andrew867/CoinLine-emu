@@ -115,11 +115,28 @@ coinline_add_test(test_modem_ncc_tcp telephony tests/devices/test_modem_ncc_tcp.
 	src/mame/coinline/millennium_modem_model.cpp)
 coinline_add_test(test_line_jack_pcm telephony tests/devices/test_line_jack_pcm.cpp
 	src/mame/coinline/millennium_line.cpp)
+
+add_library(coinline_rtp_playout STATIC
+	tools/line-jack/native/rtp_playout.cpp)
+target_include_directories(coinline_rtp_playout PUBLIC
+	${CMAKE_CURRENT_SOURCE_DIR}/tools/line-jack/native)
+target_compile_features(coinline_rtp_playout PUBLIC cxx_std_20)
+
+add_executable(coinline-media-worker
+	tools/line-jack/native/media_worker.cpp)
+target_link_libraries(coinline-media-worker PRIVATE coinline_rtp_playout Threads::Threads)
+
+add_executable(test_rtp_playout tests/devices/test_rtp_playout.cpp)
+target_link_libraries(test_rtp_playout PRIVATE coinline_rtp_playout)
+add_test(NAME test_rtp_playout COMMAND test_rtp_playout)
+set_tests_properties(test_rtp_playout PROPERTIES LABELS telephony)
+
 if(WIN32)
 	target_link_libraries(test_modem_ssi PRIVATE ws2_32)
 	target_link_libraries(test_modem_code_server PRIVATE ws2_32)
 	target_link_libraries(test_modem_ncc_tcp PRIVATE ws2_32)
 	target_link_libraries(test_line_jack_pcm PRIVATE ws2_32)
+	target_link_libraries(coinline-media-worker PRIVATE ws2_32 avrt)
 endif()
 coinline_add_test(test_terminal_peripherals_vectors telephony tests/devices/test_terminal_peripherals_vectors.cpp)
 coinline_add_test(test_voiceware_runtime_vectors telephony tests/devices/test_voiceware_runtime_vectors.cpp)

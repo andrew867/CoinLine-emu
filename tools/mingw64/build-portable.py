@@ -123,6 +123,18 @@ def include_mame(source, target):
             queue.append((libraries[name], target.parent / name))
 
 
+def build_media_worker(work, windows):
+    target = work / ("coinline-media-worker.exe" if windows else "coinline-media-worker")
+    source = ROOT / "tools/line-jack/native"
+    compiler = os.environ.get("CXX") or ("g++" if windows else "c++")
+    command = [compiler, "-std=c++20", "-O2", "-pthread", str(source / "media_worker.cpp"),
+               str(source / "rtp_playout.cpp"), "-o", str(target)]
+    if windows:
+        command.extend(["-lws2_32", "-lavrt"])
+    subprocess.run(command, check=True)
+    return target
+
+
 def stage_runtime(bundle, cache, work):
     runtime = bundle / "runtime"
     with ZipFile(fetch(PYTHON, cache, work)) as archive:
@@ -165,6 +177,9 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "fixtures/display/vfd-2line-idle.json": ROOT / "fixtures/display/vfd-2line-idle.json",
         "fixtures/display/vfd-11line-ad.json": ROOT / "fixtures/display/vfd-11line-ad.json",
         "fixtures/firmware/firmware-hashes.json": ROOT / "fixtures/firmware/firmware-hashes.json",
+        "fixtures/adsi/registered-frames.json": ROOT / "fixtures/adsi/registered-frames.json",
+        "specs/adsi-media-continuity.spec.md": ROOT / "specs/adsi-media-continuity.spec.md",
+        "test-plans/adsi-media-continuity-tests.md": ROOT / "test-plans/adsi-media-continuity-tests.md",
         "docs/Verification.md": ROOT / "docs/status/ncc-install-firmware-stx-handoff-2026-11-23.md",
         "docs/smartcard-emulation.md": ROOT / "docs/smartcard-emulation.md",
         "docs/status/smartcard-contact-2026-11-25.md": ROOT / "docs/status/smartcard-contact-2026-11-25.md",
@@ -197,10 +212,14 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
     if not windows:
         sources["requirements-sip.txt"] = PORTABLE / "requirements-sip.txt"
         sources["setup-sip.sh"] = PORTABLE / "setup-sip.sh"
+        if sys.platform == "linux":
+            sources["runtime-linux-x64.json"] = ROOT / "config/runtime-linux-x64.json"
     for destination, source in sources.items():
         copy_file(source, bundle / destination)
     if not windows:
-        (bundle / "setup-sip.sh").chmod(0o755)
+        setup = bundle / "setup-sip.sh"
+        setup.write_text(setup.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        setup.chmod(0o755)
     for profile, label in (("oem", "OEM"), ("graphical", "Graphical")):
         if windows:
             script = (f'@echo off\n"%~dp0runtime\\python.exe" "%~dp0app\\launch.py" {profile} %*\n'
@@ -258,13 +277,18 @@ def pack(args):
     bundle = work / "CoinLine Emulator"
     bundle.mkdir(parents=True)
     executable = args.mame_exe or build_mame(args.mame_root, work, windows)
+    media_worker = args.media_worker_exe or build_media_worker(work, windows)
     if windows:
         include_mame(executable, bundle / "bin/coinline-mame.exe")
+        include_mame(media_worker, bundle / "bin/coinline-media-worker.exe")
         stage_runtime(bundle, args.cache, work)
     else:
         target = bundle / "bin/coinline-mame"
         copy_file(executable, target)
         target.chmod(0o755)
+        helper = bundle / "bin/coinline-media-worker"
+        copy_file(media_worker, helper)
+        helper.chmod(0o755)
     stage_files(bundle, args.mame_root, args.rom_input, graphical_rom, windows, args.adsi_config)
 
     source_pin = args.mame_root / ".coinline-upstream-revision"
@@ -282,7 +306,7 @@ def pack(args):
     entries = sorted(path for path in bundle.rglob("*") if path.is_file())
     manifest = bundle / "SHA256SUMS.txt"
     manifest.write_text("".join(f"{sha256(path)}  {path.relative_to(bundle).as_posix()}\n" for path in entries),
-                        encoding="ascii")
+                        encoding="ascii", newline="\n")
     archive_path = args.output / (name + (".zip" if windows else ".tar.gz"))
     if windows:
         with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=5) as archive:
@@ -293,7 +317,7 @@ def pack(args):
             for path in (*entries, manifest):
                 archive.add(path, arcname=path.relative_to(work).as_posix())
     archive_path.with_name(archive_path.name + ".sha256").write_text(
-        f"{sha256(archive_path)}  {archive_path.name}\n", encoding="ascii")
+        f"{sha256(archive_path)}  {archive_path.name}\n", encoding="ascii", newline="\n")
     print(archive_path)
 
 
@@ -301,6 +325,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build and package the OEM emulator")
     parser.add_argument("--mame-root", type=Path, default=ROOT / "third-party/mame", help="prepared MAME checkout")
     parser.add_argument("--mame-exe", type=Path, help="reuse a specific build instead of rebuilding")
+    parser.add_argument("--media-worker-exe", type=Path, help="reuse the exact native media worker from a verified public package")
     parser.add_argument("--rom-input", type=Path, help="bundle operator-supplied ROMs from the package directory layout")
     parser.add_argument("--graphical-rom", type=Path, help="optional verified graphical ROM to include in the local package")
     parser.add_argument("--adsi-config", type=Path, help="optional local service-only adsi-routes.ini for both profiles")
@@ -309,7 +334,7 @@ def main():
     args = parser.parse_args()
     if os.environ.get("MSYSTEM") != "MINGW64" and sys.platform not in ("linux", "darwin"):
         parser.error("On Windows, run from MSYS2 MINGW64.")
-    for field in ("mame_root", "mame_exe", "rom_input", "graphical_rom", "adsi_config", "cache", "output"):
+    for field in ("mame_root", "mame_exe", "media_worker_exe", "rom_input", "graphical_rom", "adsi_config", "cache", "output"):
         if getattr(args, field) is not None:
             setattr(args, field, getattr(args, field).resolve())
     try:

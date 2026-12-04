@@ -5,9 +5,11 @@ import math
 import socket
 import struct
 import sys
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -38,6 +40,58 @@ class ScriptedJack:
 
 
 class OutboundRoutingTest(unittest.TestCase):
+    def test_native_media_worker_owns_jack_writes_and_stops_cleanly(self):
+        class Pipe:
+            def __init__(self):
+                self.lines = []
+            def write(self, value):
+                self.lines.append(value)
+            def flush(self):
+                pass
+            def close(self):
+                pass
+
+        rtp = Mock()
+        rtp.fileno.return_value = 12
+        rtp.share.return_value = b"rtp-share"
+        raw = Mock()
+        raw.fileno.return_value = 34
+        raw.share.return_value = b"jack-share"
+        jack = office.JackTransport(raw)
+        process = Mock(stdin=Pipe(), returncode=0, pid=1234)
+        process.poll.return_value = None
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "media-worker"
+            executable.touch()
+            with patch.object(office.subprocess, "Popen", return_value=process) as launch:
+                worker = office.NativeMediaWorker(executable, rtp, jack, "127.0.0.1", 19000, trace=True).start()
+                jack.sendall(b"B1\n")
+                worker.send_microphone("01000200")
+                worker.send_dtmf("A")
+                worker.stop()
+
+        command = launch.call_args.args[0]
+        expected = [str(executable), "--peer", "127.0.0.1", "--port", "19000", "--trace"]
+        setup = []
+        if office.os.name == "nt":
+            expected.append("--shared-sockets")
+            setup = ["R7274702d7368617265\n", "S6a61636b2d7368617265\n"]
+            rtp.share.assert_called_once_with(1234)
+            raw.share.assert_called_once_with(1234)
+            self.assertNotIn("pass_fds", launch.call_args.kwargs)
+        else:
+            expected[1:1] = ["--rtp-socket", "12", "--jack-socket", "34"]
+            self.assertEqual(launch.call_args.kwargs["pass_fds"], (12, 34))
+            rtp.share.assert_not_called()
+            raw.share.assert_not_called()
+            self.assertEqual(rtp.set_inheritable.call_args_list, [unittest.mock.call(True), unittest.mock.call(False)])
+            self.assertEqual(raw.set_inheritable.call_args_list, [unittest.mock.call(True), unittest.mock.call(False)])
+        self.assertEqual(command, expected)
+        self.assertNotIn("creationflags", launch.call_args.kwargs)
+        self.assertEqual(process.stdin.lines, setup + ["J42310a\n", "M01000200\n", "DA\n", "Q\n"])
+        jack.sendall(b"C1\n")
+        raw.sendall.assert_called_once_with(b"C1\n")
+
     def test_direct_pcmu_packet_payload_and_bounded_queue(self):
         payload = bytes([0xff, 0x7f]) * 80
         header = struct.pack("!BBHII", 0x80, 0, 42, 160, 1234)
@@ -232,6 +286,69 @@ class OutboundRoutingTest(unittest.TestCase):
             office.run_local_or_sip()
         self.assertEqual([call.args[0] for call in dial.call_args_list], ["+12025550123"])
         self.assertEqual([call.args[0] for call in dtmf.call_args_list], ["5", "#"])
+
+    def test_data_relay_release_retains_answered_voice_until_on_hook(self):
+        route = json.dumps({"digits": ["2374"], "target": "2374", "port": 5069})
+        jack = ScriptedJack([
+            (0.0, outpulse("2374")),
+            (2.0, None),
+            (0.1, b"X\nS\nD1\n"),
+            (0.1, b"H0\n"),
+            (0.0, b""),
+        ])
+        dtmf_at = []
+        hangup_at = []
+        with (
+            patch.object(office, "MODE", "local"),
+            patch.dict(office.os.environ, {"COINLINE_SIP_PEER_ONLY": "0", "COINLINE_CO_INBOUND": "0",
+                                           "COINLINE_LOCAL_VOICE_ROUTE": route}),
+            patch.object(office, "connect_jack", return_value=jack),
+            patch.object(office, "select", SimpleNamespace(select=jack.select)),
+            patch.object(office, "time", SimpleNamespace(monotonic=lambda: jack.now)),
+            patch.object(office.SipSide, "start"),
+            patch.object(office.SipSide, "answered", return_value=True),
+            patch.object(office.SipSide, "dial"),
+            patch.object(office.SipSide, "send_dtmf",
+                         side_effect=lambda digit: dtmf_at.append((jack.now, digit)) or "inband"),
+            patch.object(office.SipSide, "hangup", side_effect=lambda: hangup_at.append(jack.now)),
+        ):
+            office.run_local_or_sip()
+
+        self.assertEqual(dtmf_at, [(2.1, "1")])
+        self.assertTrue(hangup_at)
+        self.assertTrue(all(when >= 2.2 for when in hangup_at))
+        b0_at = [when for when, payload in jack.writes if payload == b"B0\n"]
+        self.assertEqual(b0_at, [2.2])
+
+    def test_data_relay_release_without_reseize_expires_voice_bridge(self):
+        route = json.dumps({"digits": ["2374"], "target": "2374", "port": 5069})
+        jack = ScriptedJack([
+            (0.0, outpulse("2374")),
+            (2.0, None),
+            (0.1, b"X\n"),
+            (office.VOICE_RESEIZE_GUARD_SECONDS + 0.05, None),
+            (0.0, b""),
+        ])
+        hangup_at = []
+        with (
+            patch.object(office, "MODE", "local"),
+            patch.dict(office.os.environ, {"COINLINE_SIP_PEER_ONLY": "0", "COINLINE_CO_INBOUND": "0",
+                                           "COINLINE_LOCAL_VOICE_ROUTE": route}),
+            patch.object(office, "connect_jack", return_value=jack),
+            patch.object(office, "select", SimpleNamespace(select=jack.select)),
+            patch.object(office, "time", SimpleNamespace(monotonic=lambda: jack.now)),
+            patch.object(office.SipSide, "start"),
+            patch.object(office.SipSide, "answered", return_value=True),
+            patch.object(office.SipSide, "dial"),
+            patch.object(office.SipSide, "hangup", side_effect=lambda: hangup_at.append(jack.now)),
+        ):
+            office.run_local_or_sip()
+
+        expiry = 2.1 + office.VOICE_RESEIZE_GUARD_SECONDS + 0.05
+        self.assertTrue(hangup_at)
+        self.assertTrue(all(when >= expiry for when in hangup_at))
+        b0_at = [when for when, payload in jack.writes if payload == b"B0\n"]
+        self.assertEqual(b0_at, [expiry])
 
     def test_rfc4733_uses_audio_sequence_timestamp_and_end_redundancy(self):
         sender = RtpDtmfSender(TelephoneEventOffer(110, frozenset(range(12))))

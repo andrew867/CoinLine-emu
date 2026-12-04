@@ -85,6 +85,8 @@ def test_coin_validator_profile_preserves_independent_board_fields(tmp_path):
 def test_posix_sip_and_direct_adsi_preflight(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher, "ROOT", tmp_path)
     monkeypatch.setattr(launcher, "WINDOWS", False)
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/coinline-media-worker").touch()
     for name in ("fixtures/cards/magcard-valid.json", launcher.SYNC_CONTACT_FIXTURE):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -18,6 +18,11 @@ This builds the driver and prepares a ZIP in `build/dist/`, with its SHA-256 sid
 
 The package includes the launcher, front panel, telephony-processor image, card fixture, embedded Python, and central-office and SIP software. On the first build, the packager downloads pinned Windows Python and SIP wheels into `build/package-cache/` and checks their digests. Future builds can use that cache offline. It records the MAME base revision and hashes the packaged files.
 
+The packager also compiles and includes `coinline-media-worker` using the
+platform C++20 compiler. `CXX` may select a different compiler executable.
+Direct ADSI routes select the bundled helper automatically; `--check` rejects
+an incomplete package before starting a terminal.
+
 ## Linux x64 and macOS Apple Silicon
 
 Use the MAME revision in `config/mame-pinned.ref`. On Ubuntu 24.04 install `build-essential`, `python3`, `python3-venv`, `libsdl2-dev`, `libsdl2-ttf-dev`, `libfontconfig1-dev`, `libxi-dev`, `libxinerama-dev`, and `libportaudio2`. On macOS 15 install Xcode Command Line Tools and the Homebrew `python`, `pkgconf`, `sdl3`, and `portaudio` packages. The capture driver uses PortAudio's public API header in the pinned MAME tree and loads the system library at runtime; native MAME speaker playback remains independent.

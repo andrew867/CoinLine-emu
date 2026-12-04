@@ -1,9 +1,22 @@
 # Current CoinLine emulator development handoff
 
-**Internal continuity record, not for redistribution. Updated 29 November
+**Internal continuity record, not for redistribution. Updated 30 November
 2026.** This file is the first stop for the next emulator session. It separates
 verified results from unfinished work and avoids repeating the same repository
 survey.
+
+## Active Demo qualification, 30 November 2026
+
+The Demo coordinator assigned long-frame ADSI continuity first, followed by
+the genuine paid-call boundary and Linux package/input checks. Read the
+[turnkey release ledger](turnkey-release-ledger.md) for current branch,
+candidate, bench identity, failed runs, open gates and service dependencies.
+PR44 is a draft implementation with ten uninterrupted isolated native calls,
+exact guest consumption, reviewed screens and independent wire confirmation.
+Ubuntu package startup, external inputs and pinned SIP setup passed. The
+ordinary Windows package's same-instance calls remain pending app-access
+approval; authenticated native banking remains open. This ordering does not close or remove
+the DLA recovery, alternate INSTALL or regional requirements below.
 
 ## Published baseline
 
@@ -110,7 +123,7 @@ verification.
 | --- | --- | --- | --- |
 | P0 | Production DLA packet interruption and retained reason-2 recovery | Open | Two correlated production code-server sessions, unchanged active flash after interruption, reason 2 without a second MT94, completed apply, restart, version, and service evidence |
 | P1 | MTR 2.0 `NCA1X03` required-table INSTALL | Blocked during required table updates | Cold INSTALL and separate warm service with exact failing table identified and fixed |
-| P2 | Long-frame ADSI stability | Native PCM underruns interrupted later LAN trials | Repeated connected menu runs with no underrun and normal release to idle |
+| P2 | Long-frame ADSI stability | Controlled ten-call native gate passed; ordinary package continuity remains open | Consecutive complete calls in one default-launched package instance with normal window/audio and retained writable state |
 | P3 | Graphical paid-call control | Free short-code routes pass; ordinary paid-call control fails | Genuine rated call, payment control, connected media, clearing, and accounting |
 | P4 | Remaining regional service cases | 711, 811, shortened-number prompt, and metered hold or extension remain open | Native call evidence and matching host records per case |
 

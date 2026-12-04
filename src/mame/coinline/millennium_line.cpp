@@ -2,6 +2,7 @@
 
 #include "millennium_line.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cerrno>
 #include <cstdlib>
@@ -67,12 +68,20 @@ bool line_retryable_error()
 }
 #endif
 
+std::uint64_t host_millis()
+{
+	using namespace std::chrono;
+	return static_cast<std::uint64_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+}
+
 } // namespace
 
 void millennium_line_jack::open_from_env()
 {
 	if (!line_bad(m_listen))
 		return;
+	char const *trace = std::getenv("COINLINE_PCM_TRACE");
+	m_pcm_trace = trace && *trace && std::strcmp(trace, "0") != 0;
 	char const *env = std::getenv("COINLINE_LINE_PORT");
 	if (!env || !*env)
 		return;
@@ -142,6 +151,10 @@ void millennium_line_jack::disconnect_client() noexcept
 	m_pcm_to_co.clear();
 	m_pcm_from_co.clear();
 	m_pcm_realtime = m_pcm_primed = false;
+	m_pcm_starved = 0;
+	m_pcm_last_arrival_ms = 0;
+	m_pcm_max_arrival_gap_ms = 0;
+	m_pcm_min_arrival_depth = 0;
 }
 
 void millennium_line_jack::close() noexcept
@@ -205,15 +218,38 @@ bool millennium_line_jack::take_incoming_pcm(std::int16_t &sample)
 {
 	std::lock_guard<std::mutex> lock(m_pcm_mu);
 	if (m_pcm_realtime && !m_pcm_primed) {
-		// Two 20 ms frames keep packet-arrival phase separate from the
-		// analogue sample clock without a large call-start delay.
-		if (m_pcm_from_co.size() < 320U) return false;
+		// Three complete frames bound receive startup latency while keeping
+		// packet arrival separate from the native analogue sample clock.
+		if (m_pcm_from_co.size() < 480U) return false;
 		m_pcm_primed = true;
+		m_pcm_starved = 0;
+		m_pcm_max_arrival_gap_ms = 0;
+		m_pcm_min_arrival_depth = m_pcm_from_co.size();
+		if (m_pcm_trace) {
+			auto const now = host_millis();
+			std::fprintf(stderr, "line jack PCM start host_ms=%llu queued=%zu last_W_gap_ms=%llu\n",
+				static_cast<unsigned long long>(now), m_pcm_from_co.size(),
+				static_cast<unsigned long long>(m_pcm_last_arrival_ms ? now - m_pcm_last_arrival_ms : 0));
+		}
 	}
 	if (m_pcm_from_co.empty()) {
-		m_pcm_primed = false;
+		// Packet delivery and the analogue clock can cross at a frame edge.
+		// Do not turn one late sample into another full priming hold. A complete
+		// missing frame is a real stream interruption and must re-prime.
+		if (m_pcm_trace && m_pcm_realtime && m_pcm_primed && !m_pcm_starved) {
+			auto const now = host_millis();
+			std::fprintf(stderr, "line jack PCM underrun host_ms=%llu queued=0 last_W_gap_ms=%llu max_W_gap_ms=%llu min_W_queue=%zu\n",
+				static_cast<unsigned long long>(now),
+				static_cast<unsigned long long>(m_pcm_last_arrival_ms ? now - m_pcm_last_arrival_ms : 0),
+				static_cast<unsigned long long>(m_pcm_max_arrival_gap_ms), m_pcm_min_arrival_depth);
+		}
+		if (m_pcm_realtime && m_pcm_primed && ++m_pcm_starved >= 160U) {
+			m_pcm_primed = false;
+			m_pcm_starved = 0;
+		}
 		return false;
 	}
+	m_pcm_starved = 0;
 	sample = m_pcm_from_co.front();
 	m_pcm_from_co.pop_front();
 	return true;
@@ -222,6 +258,11 @@ bool millennium_line_jack::take_incoming_pcm(std::int16_t &sample)
 void millennium_line_jack::ingest_pcm_line(std::string const &hex)
 {
 	std::lock_guard<std::mutex> lock(m_pcm_mu);
+	auto const now = host_millis();
+	auto const prior = m_pcm_last_arrival_ms;
+	auto const gap = prior ? now - prior : 0;
+	auto const before = m_pcm_from_co.size();
+	m_pcm_last_arrival_ms = now;
 	for (std::size_t i = 0; i + 3 < hex.size() && m_pcm_from_co.size() < 8000U; i += 4) {
 		auto nyb = [](char c) -> int {
 			if (c >= '0' && c <= '9')
@@ -242,6 +283,13 @@ void millennium_line_jack::ingest_pcm_line(std::string const &hex)
 		unsigned const hi = unsigned((c << 4) | d);
 		m_pcm_from_co.push_back(static_cast<std::int16_t>(lo | (hi << 8)));
 	}
+	if (m_pcm_primed) {
+		if (gap > m_pcm_max_arrival_gap_ms) m_pcm_max_arrival_gap_ms = gap;
+		if (!m_pcm_min_arrival_depth || before < m_pcm_min_arrival_depth) m_pcm_min_arrival_depth = before;
+	}
+	if (m_pcm_trace && (!prior || gap >= 40U))
+		std::fprintf(stderr, "line jack PCM W host_ms=%llu gap_ms=%llu queued_before=%zu queued_after=%zu\n",
+			static_cast<unsigned long long>(now), static_cast<unsigned long long>(gap), before, m_pcm_from_co.size());
 }
 
 void millennium_line_jack::flush_outgoing_pcm()
@@ -390,11 +438,19 @@ void millennium_line_jack::poll()
 			std::lock_guard<std::mutex> lock(m_pcm_mu);
 			m_pcm_from_co.clear();
 			m_pcm_primed = false;
+			m_pcm_starved = 0;
+			m_pcm_last_arrival_ms = 0;
+			m_pcm_max_arrival_gap_ms = 0;
+			m_pcm_min_arrival_depth = 0;
 		}
 		else if (line == "B1" || line == "B0") {
 			std::lock_guard<std::mutex> lock(m_pcm_mu);
 			m_pcm_realtime = line[1] == '1';
 			m_pcm_primed = false;
+			m_pcm_starved = 0;
+			m_pcm_last_arrival_ms = 0;
+			m_pcm_max_arrival_gap_ms = 0;
+			m_pcm_min_arrival_depth = 0;
 			m_pcm_from_co.clear();
 		}
 		else if (line.size() > 1 && line[0] == 'W')
