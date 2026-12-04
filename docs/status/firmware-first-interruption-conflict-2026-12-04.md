@@ -27,9 +27,19 @@ recovery evidence, not an unchanged physical image.
 The current interrupted transport/UART equality assertion also fails. The
 socket received 2,062 bytes and delivered 1,147 bytes to the guest UART before
 the interruption. The capture summary reports no truncation. Full raw inbound
-NCC bytes were not captured by the summary-only trace, so native persistence
-and the host acknowledgement do not establish raw inbound packet integrity.
-No assertion has been relaxed.
+NCC evidence is available in the preserved UART-read log. The existing strict
+decoder verifies all four NCC sessions against independent byte counts and
+hashes, with full frame/CRC coverage and explicit unique read-mirror alignment.
+It establishes one exact 100-byte download record and its native acknowledgement.
+
+The interrupted code connection has a complete, CRC-valid first 1,024-byte
+packet followed by a 114-byte prefix of packet 2. Its recovered UART bytes match
+the saved UART hash and an exact prefix of the sender stream. That sender stream
+is derived from the pinned sender and registered target, with the observed
+control prefix; its full hash independently matches the saved socket hash.
+This is derived content correlation, not a new raw socket capture. Packet 2
+remains incomplete at the UART. Full socket/UART equality still fails, and no
+assertion has been relaxed.
 
 The actual stopped state is preserved. Retained retry, reset, rearm and restore
 remain on hold for an explicit decision on the acceptance conflict. Any
@@ -43,7 +53,8 @@ Private evidence remains under `build-dla-gate8-20261204/`, outside commits:
 
 | Report | SHA-256 |
 | --- | --- |
-| `first-interruption-primary-v1.json` | `056a2513dd2ec1c7028a06f8cc3f526380c9a9eced069b59c09f505a0a4befcc` |
+| `first-interruption-primary-v2.json` | `060feeeb0ea77712016cbd0f609088d72a21585f50242d601c2710c398893be9` |
+| `first-interrupted-byte-evidence-v1.json` | `9e06c9f9686120ce3cf245a98841baa614e17b4b2877284b36666d9f0e95a13d` |
 | `failed-first-intermediate-manifest-v1.json` | `3d3ba102146e5cd3afe5fdcd48f6e08389a5322e108e21191e9ffd5f0017fb09` |
 | `first-erase-cause-and-acceptance-conflict-v2.json` | `e7bab3204aa53ebcd29db1f2eba030c000592898d223963e05d60800177b9694` |
 | `first-saved-state-audit-v1.json` | `30ef5c8ea59839967f5a74c3efcbac749a71d474a23176d6cd80b86f2d3bb9e2` |
@@ -51,3 +62,7 @@ Private evidence remains under `build-dla-gate8-20261204/`, outside commits:
 The state audit intentionally returns failure for the active-image hash while
 its 36 configuration-record checks pass. The full recovery gate, target apply,
 restart/service and final release pairing remain unverified.
+
+The preserved primary version 1 incorrectly classified raw inbound NCC evidence
+as absent. Version 2 corrects that availability statement using existing logs;
+both original physical-flash and full socket/UART equality failures remain.
