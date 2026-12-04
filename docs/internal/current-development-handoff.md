@@ -73,6 +73,37 @@ controlled production interruption and retained recovery defined by:
 - [Implementation plan](../next-development/firmware-interruption-recovery-plan.md)
 - [Test plan](../../test-plans/firmware-download-tests.md)
 
+## Agent ownership and coordination
+
+CoinLine-demo is the main coordination agent for work after this handoff. It
+maintains cross-repository ordering, dependencies, assignments, and blocker
+tracking. It does not run the emulator.
+
+The CoinLine-emu agent exclusively owns:
+
+- launching or operating CoinLine-emu;
+- emulator device and integration tests;
+- native firmware acceptance benches;
+- joint CoinLine and emulator qualification runs;
+- distribution packaging, local-ROM packages, manifests, and artifact checks;
+- release verification and emulator-side evidence reports.
+
+The CoinLine backend agent owns host-side scheduler, MT94, code-server,
+registered-job, and audited backend-evidence changes or information. It sends
+backend deliverables and explicit bench requests to CoinLine-demo and the
+CoinLine-emu agent. It must not run CoinLine-emu.
+
+The CoinLine-ADSI agent owns InfoLine and ADSI service behavior, including the
+current frame-length and connected-media investigation. It supplies service
+specifications, fixtures, bounded service evidence, and explicit emulator test
+requests. It must not run CoinLine-emu.
+
+Support agents may inspect public emulator documentation and source when needed
+to define an interface or explain an observation. They do not launch the
+emulator, operate an acceptance session, package a build, or claim an emulator
+gate. All such work returns to the CoinLine-emu agent for execution and
+verification.
+
 ## Prioritized unresolved emulator work
 
 | Priority | Requirement | Current state | Completion evidence |

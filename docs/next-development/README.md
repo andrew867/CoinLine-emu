@@ -24,6 +24,22 @@ evidence.
 The [internal handoff](../internal/current-development-handoff.md) records the
 exact artifact identities and evidence boundary.
 
+## Coordination and execution ownership
+
+CoinLine-demo is the main coordination agent. It orders cross-repository work,
+collects backend and ADSI dependencies, and routes all emulator execution back
+to the CoinLine-emu agent.
+
+Only the CoinLine-emu agent runs the emulator, its automated tests, native
+acceptance benches, joint qualification sessions, packaging, artifact checks,
+and release verification. The CoinLine backend and CoinLine-ADSI agents provide
+changes, information, fixtures, service evidence, and explicit test requests;
+they do not run CoinLine-emu themselves.
+
+This ownership boundary applies to every tranche below. A support-agent result
+is an input to emulator qualification, not a substitute for the CoinLine-emu
+agent's observed test or package evidence.
+
 ## Tranche map
 
 | Order | Tranche | Outcome | Required documents | Exit gate |
