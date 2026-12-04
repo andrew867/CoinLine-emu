@@ -15,6 +15,7 @@ import sys
 
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, select_hardware
 from card_profile import load_card_profile
+from modem_launcher import ExternalModem, selected_modem
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +46,7 @@ def config_for_run(profile):
         for section in ADSI_CONFIG_SECTIONS:
             config.remove_section(section)
         config.read_dict({section: dict(service[section]) for section in service.sections()})
-    for section in ("line", "sip", "hardware", "cards", "adsi", "adsi.routes", "display", "audio", "performance"):
+    for section in ("line", "sip", "hardware", "cards", "adsi", "adsi.routes", "display", "audio", "performance", "modem"):
         if section not in config:
             config.add_section(section)
     return config
@@ -476,6 +477,7 @@ def run(args, config, hardware):
     data_jack_env = data_jack_environment(args, config["hardware"], hardware_env["COINLINE_MOTHERBOARD"])
     local_voice = adsi_route_settings(args, config)
     mic_env = microphone_environment(config["audio"])
+    modem = selected_modem(config["modem"], ROOT)
     if use_sip or local_voice:
         require_sip_runtime(secure=use_sip)
     worker = media_worker_path() if local_voice else None
@@ -554,14 +556,14 @@ def run(args, config, hardware):
     # the local CO and audio/render worker threads the same Windows preference.
     scheduling_flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if WINDOWS and priority == "above-normal" else 0
     office_flags = scheduling_flags | (subprocess.CREATE_NO_WINDOW if WINDOWS else 0)
-    with (run_dir / "central-office.log").open("wb") as office_log, (run_dir / "emulator.log").open("wb") as mame_log:
+    with ExternalModem(modem, ROOT, run_dir, env, office_flags) as external_modem, (run_dir / "central-office.log").open("wb") as office_log, (run_dir / "emulator.log").open("wb") as mame_log:
         office = subprocess.Popen([sys.executable, "-u", str(ROOT / "app/central_office.py")], cwd=ROOT, env=env,
                                   stdout=office_log, stderr=subprocess.STDOUT,
                                   creationflags=office_flags)
         try:
             print(f"{args.profile.upper()} emulator, {mode.upper()} calling, hardware {description}. Run logs: {run_dir}",
                   flush=True)
-            result = subprocess.run(cmd, cwd=ROOT, env=env, stdout=mame_log, stderr=subprocess.STDOUT,
+            result = external_modem.run(cmd, cwd=ROOT, env=env, stdout=mame_log, stderr=subprocess.STDOUT,
                                     creationflags=scheduling_flags)
         finally:
             stop_office(office)
