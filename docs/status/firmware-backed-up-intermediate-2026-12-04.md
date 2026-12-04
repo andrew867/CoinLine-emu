@@ -37,3 +37,8 @@ Fresh live host, input, capacity and owner checks precede execution. Complete
 135-block transfer/UART delivery, NOR/final image, retained blocks, target
 identity/configuration/default scheduling, normal service, separate warm
 service and final Linux source/package pairing remain open.
+
+The later retained run is now recorded separately in the
+[diagnostic-budget failure](firmware-retained-diagnostic-budget-2026-12-04.md).
+It does not change this verified first-intermediate prerequisite or qualify
+complete recovery.

@@ -28,11 +28,17 @@ They supersede the starting state for the retained attempt. An explicit
 criterion decision now accepts only the backed-up erased sector, exact backup
 and valid pending recovery state, with the original failure retained. The
 [accepted intermediate check](../status/firmware-backed-up-intermediate-2026-12-04.md)
-passes against those actual bytes with 95 focused controls. Prepare same-job
-reason-2 recovery under fresh host/input/resource checks and current owner
-acknowledgements. No new MT94, replacement job, rearm, reset or manual source
-restoration is permitted. Recovery, target apply/service and Gate 8 remain
-unproved; earlier clock and scheduling milestones keep their original scope.
+passes against those actual bytes with 95 focused controls. The subsequent
+same-job retained phase sent actual reason 2 and transferred 59 acknowledged
+blocks, then its diagnostic budget requested ordinary exit. Automatic VFD
+snapshots dominated the budget. Native exit was 0, wrapper exit was 1 and
+the two-attempt job is exhausted. See the
+[retained diagnostic-budget failure](../status/firmware-retained-diagnostic-budget-2026-12-04.md).
+Preserve that partial state and all previous files; no third attempt, rearm,
+reset or restoration is authorized. The existing data-only logging correction
+and a separate corrected full-trial proposal are being prepared offline.
+Recovery, target apply/service and Gate 8 remain unproved; earlier clock and
+scheduling milestones keep their original scope.
 
 ## Shipping qualification, 2 December 2026
 
