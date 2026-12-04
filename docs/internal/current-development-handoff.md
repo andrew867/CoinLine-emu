@@ -50,9 +50,15 @@ is `build-dla-inputs/gate8-trial2-after-first-interruption-v1/manifest.json`,
 SHA-256 `047b3dc668cc41058a01e7877baec9d9547d258830392d0a25916e8d0e17ec75`.
 This supersedes the complete source state for the same new job's retained
 attempt. Do not restore the pre-interruption state or use the exhausted old
-job. Full recovery and target/service checks remain open.
-Recovery, target apply/service and Gate 8 remain unproved; earlier clock and
-scheduling milestones keep their original scope.
+job. The [corrected retained transfer](../status/firmware-corrected-retained-transfer-2026-12-04.md)
+has now completed same-job reason 2, all 135 exact records, complete recorded
+socket/UART equality, full NOR replay, the expected final image and all 32
+retained blocks. All 21 interruption-correlation checks pass. The next actual
+predecessor is `build-dla-inputs/gate8-trial2-after-retained-v1/manifest.json`,
+SHA-256 `ff2d5e8fa250c3be91b7a133c8dbe0a1eb722aefd4cb9caf4f0076e6436c59d3`.
+Target version/configuration, normal receiver and separate warm service, final
+Linux pairing and full Gate 8 remain open. Earlier clock and scheduling
+milestones keep their original scope.
 
 ## Shipping qualification, 2 December 2026
 
