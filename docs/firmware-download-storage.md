@@ -130,7 +130,7 @@ The in-place persisted flash container matched SHA-256
 After apply, ordinary NCC reported the target identity and version. A separate
 warm restart preserved the exact active image and reported the same target.
 The terminal received all 12 assigned configuration records with MT14, zero
-retries and no host error. Cabinet close reached normal idle service; a
+retries and no host error. Cabinet close reached normal idle service; an
 emulated receiver cycle entered the customer interaction display and returned
 to idle. These observations pass gates 3 through 7. Production interruption
 and retained reason-2 recovery remained open at that milestone. The separate

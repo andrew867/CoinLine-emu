@@ -49,7 +49,7 @@ The 11-line runner emits page JSON at shutdown rather than the two-line live
 text file. Two refused text observations were preserved. Normal native PNG
 snapshots supplied actual visual evidence, with reviewed image hashes,
 command-hash checks, protocol readiness, released-modem checks and selected-batch
-checks guarding the physical actions. The runtime, native protocol and original
+checks guarding the emulated actions. The runtime, native protocol and original
 time bounds were unchanged. A command-hash refusal and a receiver-lift refusal
 during an active NCC contact were also preserved; neither sent an emulated input.
 
