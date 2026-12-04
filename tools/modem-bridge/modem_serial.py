@@ -21,8 +21,9 @@ except ImportError:
 
 def validate_settings(value):
     path = value.get("serial_device")
-    if not isinstance(path, str) or not PurePosixPath(path).is_absolute() or not path.startswith("/dev/"):
-        raise ValueError("serial_device must explicitly name an absolute /dev device")
+    if not isinstance(path, str) or not (re.fullmatch(r"COM[1-9][0-9]*", path, re.IGNORECASE)
+            or (PurePosixPath(path).is_absolute() and path.startswith("/dev/") and ".." not in PurePosixPath(path).parts)):
+        raise ValueError("serial_device must explicitly name a COM port or absolute /dev device")
     if type(value.get("serial_baud", 1200)) is not int or value.get("serial_baud", 1200) not in (300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200):
         raise ValueError("Unsupported serial_baud")
     if type(value.get("fixture_pty", False)) is not bool:
@@ -57,7 +58,14 @@ def result_line(line: bytes, command: bytes):
     return None
 
 
-class SerialEndpoint:
+def initialization_commands(value):
+    commands = list(value.get("serial_init", ["AT", "ATE0V1", "AT&C1&D2"]))
+    if commands[-1] != "AT&C1&D2":
+        commands.append("AT&C1&D2")
+    return commands
+
+
+class LinuxSerialEndpoint:
     def __init__(self, value):
         validate_settings(value)
         self.value = value
@@ -94,15 +102,14 @@ class SerialEndpoint:
 
     async def write_all(self, data, payload=False):
         remaining = memoryview(data)
-        async with asyncio.timeout(2):
-            while remaining:
-                try: count = os.write(self.fd, remaining)
-                except BlockingIOError:
-                    await self.wait_fd(write=True)
-                    continue
-                if count <= 0: raise CallFailed("serial_write_closed")
-                if payload: self.observations["serial_tx_data_bytes"] += count
-                remaining = remaining[count:]
+        while remaining:
+            try: count = os.write(self.fd, remaining)
+            except BlockingIOError:
+                await asyncio.wait_for(self.wait_fd(write=True), 2)
+                continue
+            if count <= 0: raise CallFailed("serial_write_closed")
+            if payload: self.observations["serial_tx_data_bytes"] += count
+            remaining = remaining[count:]
 
     async def bytes(self):
         while True:
@@ -153,6 +160,7 @@ class SerialEndpoint:
             self.observations["pty_control_lines_unavailable"] = True
 
     async def open(self, route, alias, channel):
+        self.observations["serial_device"] = self.value["serial_device"]
         self.check()
         number = self.value["dial_numbers"].get(route)
         if number is None: raise CallFailed("serial_route_not_configured")
@@ -169,11 +177,13 @@ class SerialEndpoint:
         attributes[6][termios.VMIN] = 1
         attributes[6][termios.VTIME] = 0
         termios.tcsetattr(self.fd, termios.TCSANOW, attributes)
+        termios.tcflush(self.fd, termios.TCIFLUSH)
+        self.observations["stale_input_flushed"] = True
         self.set_lines(True)
         self.observations.update(serial_device=self.value["serial_device"], baud=self.value.get("serial_baud",1200),
                                  peer_role="pty-fixture" if self.value.get("fixture_pty") else "configured-serial-modem",
                                  carrier_policy=self.value.get("carrier_policy","dcd"))
-        for command in self.value.get("serial_init", ["AT", "ATE0V1", "AT&C1&D2"]):
+        for command in initialization_commands(self.value):
             await self.command(command.encode("ascii"), "ok")
         await self.command(b"ATDT" + number.encode("ascii"), "connect")
         self.observations["connect_result_observed"] = True
@@ -191,19 +201,42 @@ class SerialEndpoint:
             data = bytes(self.pending[:maximum]);del self.pending[:maximum]
         else:
             while True:
-                if self.value.get("carrier_policy", "dcd") == "dcd" and not self.signals():
-                    self.observations["dcd_lost"] = True
-                    return b""
                 try:
-                    data = await asyncio.wait_for(self.bytes(), .1)
-                    break
-                except TimeoutError:
-                    continue
+                    data = os.read(self.fd, maximum)
+                    if data:
+                        break
+                    return b""
+                except BlockingIOError:
+                    if self.value.get("carrier_policy", "dcd") == "dcd" and not self.signals():
+                        self.observations["dcd_lost"] = True
+                        return b""
+                    try:
+                        await asyncio.wait_for(self.wait_fd(), .1)
+                    except TimeoutError:
+                        continue
         self.observations["serial_rx_data_bytes"] += len(data)
         return data
 
     async def write(self, data):
         await self.write_all(data, payload=True)
+
+    async def drain(self):
+        loop = asyncio.get_running_loop()
+        last = None
+        progress = loop.time()
+        while True:
+            pending = array.array("i", [0])
+            fcntl.ioctl(self.fd, termios.TIOCOUTQ, pending, True)
+            if pending[0] == 0:
+                break
+            if last is None or pending[0] < last:
+                progress = loop.time()
+            elif loop.time() - progress > 2:
+                raise CallFailed("serial_drain_stalled")
+            last = pending[0]
+            await asyncio.sleep(.02)
+        await asyncio.wait_for(asyncio.to_thread(termios.tcdrain, self.fd), 2)
+        self.observations["serial_drain_completed"] = True
 
     async def close(self):
         if self.fd is None: return
@@ -221,3 +254,122 @@ class SerialEndpoint:
                 finally:
                     os.close(fd)
                     self.observations["serial_fd_closed"] = True
+
+
+class PortableSerialEndpoint(LinuxSerialEndpoint):
+    """Windows/macOS device I/O, with the same AT and carrier contract."""
+    def __init__(self, value):
+        super().__init__(value)
+        self.port = None
+
+    def check(self):
+        from serial_ports import device_name, discover
+        if not device_name(self.value["serial_device"]):
+            raise ValueError("Selected serial device does not belong to this process platform")
+        if self.value.get("fixture_pty"):
+            raise ValueError("The PTY-only carrier policy requires the Linux fixture backend")
+        report = discover()
+        if report["status"] != "ok":
+            raise ValueError(report["message"])
+        if self.value["serial_device"].upper() not in {p["device"].upper() for p in report["ports"]}:
+            raise ValueError("Selected serial port is unavailable; choose an available port in Data modem settings")
+
+    async def bytes(self):
+        while True:
+            try:
+                data = await asyncio.to_thread(self.port.read, max(1, min(4096, self.port.in_waiting)))
+            except OSError as error:
+                raise CallFailed("serial_read_error") from error
+            if data:
+                return data
+
+    async def write_all(self, data, payload=False):
+        pending = memoryview(data)
+        while pending:
+            count = await asyncio.to_thread(self.port.write, pending[:16])
+            if not count:
+                raise CallFailed("serial_write_closed")
+            if payload:
+                self.observations["serial_tx_data_bytes"] += count
+            pending = pending[count:]
+
+    async def read(self, maximum):
+        if self.pending:
+            data = bytes(self.pending[:maximum])
+            del self.pending[:maximum]
+        else:
+            while True:
+                waiting = self.port.in_waiting
+                if not waiting and not self.signals():
+                    self.observations["dcd_lost"] = True
+                    return b""
+                data = await asyncio.to_thread(self.port.read, max(1, min(maximum, waiting)))
+                if data:
+                    break
+        self.observations["serial_rx_data_bytes"] += len(data)
+        return data
+
+    def signals(self):
+        try:
+            return bool(self.port.cd)
+        except OSError as error:
+            raise CallFailed("serial_dcd_unavailable") from error
+
+    async def open(self, route, alias, channel):
+        self.observations["serial_device"] = self.value["serial_device"]
+        self.check()
+        import serial
+        number = self.value["dial_numbers"].get(route)
+        if number is None:
+            raise CallFailed("serial_route_not_configured")
+        self.port = serial.Serial(port=None, baudrate=self.value.get("serial_baud", 1200), bytesize=8,
+            parity="N", stopbits=1, timeout=.1, write_timeout=2, rtscts=self.value.get("rtscts", False),
+            exclusive=True if os.name == "posix" else None)
+        self.port.port = self.value["serial_device"]
+        self.port.dtr = self.port.rts = True
+        await asyncio.to_thread(self.port.open)
+        self.port.reset_input_buffer()
+        self.observations["stale_input_flushed"] = True
+        self.observations.update(serial_device=self.value["serial_device"], baud=self.value.get("serial_baud", 1200),
+            peer_role="configured-serial-modem", implementation="pyserial-native", carrier_policy="dcd")
+        for command in initialization_commands(self.value):
+            await self.command(command.encode("ascii"), "ok")
+        await self.command(b"ATDT" + number.encode("ascii"), "connect")
+        self.observations["connect_result_observed"] = True
+        await channel.answer()
+        while not self.signals():
+            await asyncio.sleep(.02)
+        self.observations["dcd_observed"] = True
+        await channel.carrier_on()
+
+    async def drain(self):
+        loop = asyncio.get_running_loop()
+        last = None
+        progress = loop.time()
+        while self.port.out_waiting:
+            pending = self.port.out_waiting
+            if last is None or pending < last:
+                progress = loop.time()
+            elif loop.time() - progress > 2:
+                raise CallFailed("serial_drain_stalled")
+            last = pending
+            await asyncio.sleep(.02)
+        await asyncio.wait_for(asyncio.to_thread(self.port.flush), 2)
+        self.observations["serial_drain_completed"] = True
+
+    async def close(self):
+        if self.port is None:
+            return
+        try:
+            if self.port.is_open:
+                try:
+                    self.port.dtr = self.port.rts = False
+                finally:
+                    await asyncio.to_thread(self.port.close)
+        finally:
+            self.observations["serial_fd_closed"] = not self.port.is_open
+            self.port = None
+
+
+def SerialEndpoint(value):
+    return LinuxSerialEndpoint(value) if sys.platform.startswith("linux") else PortableSerialEndpoint(value)

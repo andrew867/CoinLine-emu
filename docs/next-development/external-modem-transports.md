@@ -55,13 +55,17 @@ destination and serial device are placeholders, not discovered endpoints.
 The examples are disabled until selected. Unknown keys, unsupported modes,
 missing devices/tools and inconsistent carrier policies fail before dialing.
 
-The serial backend currently requires Linux termios, an accessible configured
-character device such as `/dev/ttyS0`, exclusive ownership and functioning modem
-line-control ioctls. It sets raw 8N1 at the declared baud, issues the declared
+The serial backend uses Linux termios or the pinned pyserial native implementation
+on Windows/macOS. It requires the explicitly configured COM or `/dev` serial
+device, exclusive ownership and functioning modem line controls. It sets raw
+8N1 at the declared baud, issues the declared
 AT initialization and dial commands, waits for an exact verbose CONNECT result
 and actual DCD, then carries binary data without parsing payload text as AT
-results. DTR and RTS are dropped on close, termios is restored and the exclusive
-descriptor is released. `connect-result-fixture` is permitted only with explicit
+results. The final `AT&C1&D2` policy is enforced even with custom initialization.
+Stale input is flushed before the new AT dialog; buffered received bytes are
+delivered before carrier-loss EOF, and accepted output is drained before normal
+hangup. DTR and RTS are dropped on close, Linux termios is restored and the
+exclusive descriptor is released. `connect-result-fixture` is permitted only with explicit
 `fixture_pty: true` and an actual PTY; it provides no hardware DCD evidence.
 
 The SIP backend requires POSIX FIFOs and an installed `minimodem` executable.
@@ -69,7 +73,9 @@ It supports one directly configured IPv4 UDP SIP peer, G.711 PCMU or PCMA,
 8 kHz mono audio and 160-sample packets. Its current contract does not include
 registrar authentication, SIP proxies, route sets or SRTP. The existing host
 SIP modem service is the intended counterpart; source defaults do not establish
-an enabled peer. Received FSK media gates carrier, separately from SIP answer.
+an enabled peer. Received 1,200 Hz mark energy gates the initial software carrier,
+separately from SIP answer. Retention uses media energy and actual minimodem
+decoder-loss reports; it is not continuous FSK lock or hardware training.
 
 The external tool's transmitter uses 48 kHz audio before decimation to the
 8 kHz media clock. This gives an exact number of samples per 1,200-bit/s bit.
@@ -86,6 +92,32 @@ It stops the owned helper on emulator exit and stops the emulator if its helper
 dies. Call journals contain directional byte counts and SHA-256 values; raw
 destination values are excluded. A call report does not award qualification.
 
+Use the packaged **Data Modem Settings** shortcut, `configure-modem.sh`, or
+`start-oem.sh --configure-modem` to open the local settings screen. The screen
+belongs to the emulator's data-process host. Its passive native discovery lists
+Windows COM ports, Linux serial and USB serial devices, or macOS `/dev/cu.*`
+devices using the operating system's catalog. It never guesses a numbered list
+or enumerates a remote host from the browser. A saved disconnected selection
+remains visible; it is not replaced automatically.
+
+Save writes the actual serial device, baud, flow control, destinations,
+initialization and finite deadlines into the profile's existing JSON/INI
+configuration. These are the same settings consumed by the data adapter.
+The profile must be stopped before save or the optional selected-port access
+check. Changes apply at the next launch; a live modem is never silently changed.
+Refresh opens no device. The optional access check briefly opens only the chosen
+device and sends no bytes; the screen explains the control-line implications.
+Missing, permission, busy/access-denied and other errors are explicit. Windows
+can report access denied for an occupied port, so that result does not pretend
+to distinguish ownership from permissions. Recent call status comes from the
+actual profile call journal, without exposing its payload.
+
+Windows packages include pyserial 3.5. POSIX packages provide `setup-modem.sh`
+and its hash-pinned requirement file. The call deadline defaults to 7,200 seconds
+and is configurable within the finite limit. Write limits detect a stall rather
+than imposing a two-second total transfer budget. Adapter/tool children receive
+a minimal environment that excludes unrelated SIP and service credentials.
+
 ## Reproducible checks and remaining acceptance
 
 The native component target is `test_modem_external_bridge`; its existing
@@ -97,7 +129,7 @@ On Linux, with an explicit installed tool:
 
 ```sh
 COINLINE_TEST_MINIMODEM="$(command -v minimodem)" \
-  python3 -m unittest discover -s tests -p test_external_modem.py -v
+  python3 -m unittest discover -s tests -p 'test_external_modem*.py' -v
 python3 -m pytest -q tests/fixtures/test_modem_launcher.py \
   tests/fixtures/test_portable_profiles.py \
   tests/fixtures/test_external_card_profile.py \

@@ -53,6 +53,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y portaudio19-dev
+
+      - name: Discover actual serial devices on the process host
+        shell: bash
+        run: |
+          python -m pip install --require-hashes --target "$RUNNER_TEMP/serial-discovery-runtime" -r tools/windows/portable/requirements-modem.txt
+          PYTHONPATH="$RUNNER_TEMP/serial-discovery-runtime" python tools/modem-bridge/serial_ports.py --report "$RUNNER_TEMP/serial-host-enumeration.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serial-host-enumeration-${{ runner.os }}
+          path: ${{ runner.temp }}/serial-host-enumeration.json
+          if-no-files-found: error
       - name: Install macOS microphone runtime and headers
         if: runner.os == 'macOS'
         run: brew install portaudio

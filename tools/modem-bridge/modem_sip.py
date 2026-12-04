@@ -133,7 +133,7 @@ def rtp_audio(packet, payload_type):
 
 
 class CarrierObserver:
-    """Confirm received Bell 202 tone energy, without a DPSK training claim."""
+    """Acquire mark energy, then monitor media activity, not decoder lock."""
     def __init__(self):
         self.good = self.bad = 0
         self.active = False
@@ -142,7 +142,7 @@ class CarrierObserver:
         total = sum(v*v for v in samples)
         energy = 0.0
         if total:
-            for frequency in (1200,2200):
+            for frequency in (1200,):
                 real = sum(v*math.cos(math.tau*frequency*i/8000) for i,v in enumerate(samples))
                 imaginary = sum(v*math.sin(math.tau*frequency*i/8000) for i,v in enumerate(samples))
                 energy += 2*(real*real+imaginary*imaginary)/(len(samples)*total)
@@ -279,7 +279,10 @@ class SipMinimodemEndpoint:
                 await self.modem.receive_audio(audio)
                 carrier=observer.push(audio)
                 if carrier=="carrier":
-                    await channel.carrier_on();self.observations["carrier_source"]="Received Bell202 FSK spectral evidence";self.ready.set()
+                    await channel.carrier_on()
+                    self.observations.update(carrier_source="1200 Hz mark acquisition, then media energy and decoder-loss monitoring",
+                        carrier_retention="media-energy-heuristic", modem_training_qualified=False)
+                    self.ready.set()
                 elif carrier=="lost":raise CallFailed("sip_fsk_carrier_lost",3)
                 expected=(expected+1)&65535;stamp=(stamp+160)&0xffffffff;gap_at=None
             if pending:
@@ -291,6 +294,8 @@ class SipMinimodemEndpoint:
         encode=mulaw_encode if self.codec==0 else alaw_encode
         while True:
             samples=await self.modem.transmit_audio()
+            if samples is None:
+                return
             payload=bytes(encode(s) for s in samples)
             packet=struct.pack("!BBHII",0x80,self.codec,seq,stamp,ssrc)+payload
             await loop.sock_sendto(self.media,packet,(self.remote_audio_host,self.remote_audio_port))
@@ -307,8 +312,16 @@ class SipMinimodemEndpoint:
             await asyncio.wait_for(self.queue.put(data),1)
 
     async def modem_failure(self):
-        await self.modem.failure.wait()
-        if not self.closing:raise CallFailed("minimodem_child_failed")
+        failure=asyncio.create_task(self.modem.failure.wait())
+        loss=asyncio.create_task(self.modem.no_carrier.wait())
+        try:
+            done,_=await asyncio.wait((failure,loss),return_when=asyncio.FIRST_COMPLETED)
+            if not self.closing:
+                raise CallFailed("minimodem_decoder_carrier_lost" if loss in done else "minimodem_child_failed",3)
+        finally:
+            for task in (failure,loss):
+                if not task.done():task.cancel()
+            await asyncio.gather(failure,loss,return_exceptions=True)
 
     async def open(self,route,alias,channel):
         self.check();target=self.value["sip_targets"].get(route)
@@ -341,6 +354,9 @@ class SipMinimodemEndpoint:
         return self.queue.get_nowait()
 
     async def write(self,data):await self.modem.write(data)
+
+    async def drain(self):
+        await self.modem.drain()
 
     async def close(self):
         self.closing=True

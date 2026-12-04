@@ -35,7 +35,7 @@ def configuration(path):
         raise ValueError("Unknown modem configuration key")
     if not isinstance(value.get("peer_role", "configured-external-endpoint"), str):
         raise ValueError("peer_role must describe the configured endpoint")
-    value["session_seconds"] = deadline(value.get("session_seconds", 300), "session_seconds")
+    value["session_seconds"] = deadline(value.get("session_seconds", 7200), "session_seconds")
     value["connect_seconds"] = deadline(value.get("connect_seconds", 45), "connect_seconds", 120)
     if value["connect_seconds"] >= value["session_seconds"]:
         raise ValueError("Session bound must include connect and cleanup time")
@@ -124,12 +124,19 @@ async def session(reader, writer, value, journal, endpoint_factory=endpoint):
             # hide a transport error from the other direction.
             causes = [task.result() for task in tasks if task in done]
             report["close_cause"] = causes[0]
+            if report["close_cause"] == "native_eof" and ready.is_set() and hasattr(device, "drain"):
+                await device.drain()
+                report["output_drained_before_hangup"] = True
     except asyncio.CancelledError:
         report["close_cause"] = "owned_shutdown"
         raise
     except Exception as error:
         report.update(close_cause=getattr(error, "cause", type(error).__name__),
                       error_class=type(error).__name__)
+        if value["backend"] == "serial-at" and isinstance(error, OSError):
+            from serial_ports import error_status
+            status, message = error_status(error)
+            report.update(close_cause="serial_" + status, serial_status=status, message=message)
         try:
             await channel.send(Kind.FAILURE, bytes([error.code if isinstance(error, CallFailed) else 4]))
         except (ConnectionError, OSError, TimeoutError):
@@ -168,10 +175,20 @@ async def serve(value, port, ready_path, report_path):
     async def busy(writer):
         try:
             await Channel(writer).send(Kind.FAILURE, b"\x01")
+        except (ConnectionError, OSError, TimeoutError):
+            # One refused caller cannot stop the listener for another call.
+            pass
         finally:
             writer.close()
+            try:
+                await asyncio.wait_for(writer.wait_closed(), 2)
+            except (ConnectionError, OSError, TimeoutError):
+                pass
 
     def accept(reader, writer):
+        if stopped.is_set():
+            writer.close()
+            return
         task = asyncio.create_task(busy(writer) if active else session(reader, writer, value, journal))
         active.add(task)
         task.add_done_callback(finished)
@@ -187,10 +204,14 @@ async def serve(value, port, ready_path, report_path):
         await stopped.wait()
     finally:
         server.close()
-        await server.wait_closed()
-        for task in list(active): task.cancel()
-        await asyncio.gather(*list(active), return_exceptions=True)
-        journal.close()
+        sessions = list(active)
+        for task in sessions:
+            task.cancel()
+        await asyncio.gather(*sessions, return_exceptions=True)
+        try:
+            await asyncio.wait_for(server.wait_closed(), 3)
+        finally:
+            journal.close()
     if failed: raise failed[0]
 
 

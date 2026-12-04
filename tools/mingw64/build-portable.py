@@ -44,6 +44,10 @@ SIP_WHEELS = (
         "e5c6e8d3fbad53479cab09ac03729e0a9faf2bee3db8208a550daf5af81a5934",
     ),
 )
+SERIAL_WHEEL = (
+    "https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/pyserial-3.5-py2.py3-none-any.whl",
+    "c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0",
+)
 PRIVATE_ROMS = {
     "firmware/oem/flash.bin": 0x40000,
     "roms/cl_millennium/voice_u16.bin": 0x100000,
@@ -140,7 +144,7 @@ def stage_runtime(bundle, cache, work):
     with ZipFile(fetch(PYTHON, cache, work)) as archive:
         archive.extractall(runtime)
     packages = runtime / "Lib/site-packages"
-    for wheel in SIP_WHEELS:
+    for wheel in (*SIP_WHEELS, SERIAL_WHEEL):
         with ZipFile(fetch(wheel, cache, work)) as archive:
             archive.extractall(packages)
     pth = runtime / "python313._pth"
@@ -157,8 +161,13 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         "app/hardware.py": PORTABLE / "hardware.py",
         "app/card_profile.py": PORTABLE / "card_profile.py",
         "app/modem_launcher.py": PORTABLE / "modem_launcher.py",
+        "app/modem_settings.py": PORTABLE / "modem_settings.py",
+        "app/modem_settings.html": PORTABLE / "modem_settings.html",
+        "app/serial_ports.py": ROOT / "tools/modem-bridge/serial_ports.py",
+        "requirements-modem.txt": PORTABLE / "requirements-modem.txt",
         "app/modem_bridge.py": ROOT / "tools/modem-bridge/modem_bridge.py",
         "app/modem_protocol.py": ROOT / "tools/modem-bridge/modem_protocol.py",
+        "app/modem_environment.py": ROOT / "tools/modem-bridge/modem_environment.py",
         "app/modem_serial.py": ROOT / "tools/modem-bridge/modem_serial.py",
         "app/modem_sip.py": ROOT / "tools/modem-bridge/modem_sip.py",
         "app/modem_minimodem.py": ROOT / "tools/modem-bridge/modem_minimodem.py",
@@ -225,6 +234,7 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
     if not windows:
         sources["requirements-sip.txt"] = PORTABLE / "requirements-sip.txt"
         sources["setup-sip.sh"] = PORTABLE / "setup-sip.sh"
+        sources["setup-modem.sh"] = PORTABLE / "setup-modem.sh"
         if sys.platform == "linux":
             sources["runtime-linux-x64.json"] = ROOT / "config/runtime-linux-x64.json"
     for destination, source in sources.items():
@@ -233,6 +243,9 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
         setup = bundle / "setup-sip.sh"
         setup.write_text(setup.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         setup.chmod(0o755)
+        modem_setup = bundle / "setup-modem.sh"
+        modem_setup.write_text(modem_setup.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        modem_setup.chmod(0o755)
     for profile, label in (("oem", "OEM"), ("graphical", "Graphical")):
         if windows:
             script = (f'@echo off\n"%~dp0runtime\\python.exe" "%~dp0app\\launch.py" {profile} %*\n'
@@ -245,6 +258,16 @@ def stage_files(bundle, mame, rom_input, graphical_rom, windows, adsi_config=Non
                                 f'exec "$python" app/launch.py {profile} "$@"\n',
                                 encoding="ascii")
             launcher.chmod(0o755)
+    if windows:
+        (bundle / "Data Modem Settings.cmd").write_text(
+            '@echo off\n"%~dp0runtime\\python.exe" "%~dp0app\\launch.py" oem --configure-modem\n',
+            encoding="ascii", newline="\r\n")
+    else:
+        settings = bundle / "configure-modem.sh"
+        settings.write_text('#!/bin/sh\ncd -- "$(dirname -- "$0")" || exit 1\n'
+            'if [ -x .venv/bin/python ]; then python=.venv/bin/python; else python=${COINLINE_PYTHON:-python3}; fi\n'
+            'exec "$python" app/launch.py oem --configure-modem\n', encoding="ascii")
+        settings.chmod(0o755)
 
 
 def pack(args):

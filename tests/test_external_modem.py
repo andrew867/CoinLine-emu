@@ -303,11 +303,11 @@ assert received==payload;s.close()
             async def carrier_on(self):self.carrier=True
         async def peer(result):
             data=b""
-            for reply in (b"OK",result):
+            for expected,reply in ((b"AT",b"OK"),(b"AT&C1&D2",b"OK"),(b"ATDT123",result)):
                 while b"\r" not in data:
                     try:data+=os.read(master,4096)
                     except BlockingIOError:await asyncio.sleep(.001)
-                _,data=data.split(b"\r",1);os.write(master,b"\r\n"+reply+b"\r\n")
+                command,data=data.split(b"\r",1);self.assertEqual(command,expected);os.write(master,b"\r\n"+reply+b"\r\n")
         try:
             for result,code in ((b"BUSY",1),(b"NO ANSWER",2),(b"NO CARRIER",3),(b"ERROR",4),(b"CONNECT 1200",None)):
                 device=SerialEndpoint(value);sink=Sink();task=asyncio.create_task(peer(result))
@@ -326,7 +326,7 @@ assert received==payload;s.close()
 
 class FakeMinimodem:
     """Lifecycle fixture only, provides no FSK byte interoperability evidence."""
-    def __init__(self):self.failure=asyncio.Event();self.queue=asyncio.Queue();self.observations={};self.closed=False
+    def __init__(self):self.failure=asyncio.Event();self.no_carrier=asyncio.Event();self.queue=asyncio.Queue();self.observations={};self.closed=False
     def check(self):pass
     async def start(self):pass
     async def transmit_audio(self):return [0]*160
@@ -471,6 +471,7 @@ class ActualMinimodemTests(unittest.IsolatedAsyncioTestCase):
                     await modem.close()
                 self.assertTrue(modem.observations["children_stopped"])
                 self.assertTrue(modem.observations["fifo_descriptors_closed"])
+                self.assertTrue(modem.observations["temporary_audio_paths_removed"])
 
 
 @unittest.skipUnless(sys.platform.startswith("linux") and os.environ.get("COINLINE_TEST_MINIMODEM"),
@@ -528,6 +529,8 @@ class ActualSipMinimodemTests(unittest.IsolatedAsyncioTestCase):
                 while len(a)<len(incoming):a+=await endpoint.read(4096)
                 while len(b)<len(outgoing):b+=await peer.read(4096)
                 self.assertEqual(a,incoming);self.assertEqual(b,outgoing)
+                await endpoint.drain()
+                self.assertTrue(endpoint.modem.observations["transmitter_eof_drained"])
                 await endpoint.close();await bye_seen.wait();await server
                 self.assertTrue(endpoint.observations["local_bye_acknowledged"])
         except BaseException:

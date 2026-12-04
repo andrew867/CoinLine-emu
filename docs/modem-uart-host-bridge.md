@@ -8,7 +8,7 @@ Firmware SSI writes control the modem and generate the management dial digits. T
 
 ## Transport options
 
-The verified manager connection uses TCP. The firmware dials the decimal address `2130706433` for `127.0.0.1`, and the modem opens the local CoinLine connection after that outpulse sequence. The default NCC port is 4000. Set `ncc_port` in the portable launcher configuration or `COINLINE_NCC_PORT` when launching the driver directly.
+The default manager connection uses TCP. The firmware dials the decimal address `2130706433` for `127.0.0.1`, and the modem opens the local CoinLine connection after that outpulse sequence. The default NCC port is 4000. Set `ncc_port` in the portable launcher configuration or `COINLINE_NCC_PORT` when launching the driver directly.
 
 On Windows and POSIX, a nonblocking connection is not established until
 the socket is ready and its `SO_ERROR` query succeeds with no error. The
@@ -33,6 +33,16 @@ the central-office line jack in `millennium_line.cpp`. The older raw TCP
 and optional JSON side-band helper is under `tests/support/` and is linked
 only into its loopback tests, not MAME. The device does not insert such
 side-band bytes into NCC calls.
+
+The optional external data modem uses a distinct [CM-v1 process boundary](../specs/external-modem-bridge.spec.md).
+`[modem]` selects serial AT or direct SIP/G.711/minimodem, independently of
+handset SIP. The actual outpulsed NCC/code alias remains the route selector.
+The adapter reports answer, carrier and failure separately from binary UART
+data; NCC never receives those local control frames. Invalid or unavailable
+settings refuse the call without reverting to TCP. Software FSK carrier and
+PTY results do not qualify physical modem training. The
+[external transport ledger](next-development/external-modem-transports.md)
+records the current evidence and remaining native/physical acceptance.
 
 ## Verified NCC exchanges
 

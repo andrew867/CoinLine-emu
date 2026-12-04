@@ -608,6 +608,7 @@ def main():
     calling_mode.add_argument("--local", dest="sip", action="store_false", help="use the simulated local office")
     parser.set_defaults(sip=None)
     parser.add_argument("--check", action="store_true", help="check package inputs and exit")
+    parser.add_argument("--configure-modem", action="store_true", help="open data modem settings on this process host")
     parser.add_argument("--headless", action="store_true", help="run a bounded test without a window")
     parser.add_argument("--seconds", type=int, metavar="N", help="exit after N emulated seconds")
     parser.add_argument("--scale", type=float, help="initial window size multiplier (0.5 to 4.0)")
@@ -624,6 +625,10 @@ def main():
     if (args.seconds is not None and args.seconds <= 0) or (args.headless and not args.seconds):
         parser.error("--seconds must be positive and is required with --headless")
     try:
+        if args.configure_modem:
+            from modem_settings import open_settings
+            open_settings(ROOT, args.profile)
+            return 0
         config = config_for_run(args.profile)
         hardware = prepare_hardware(args, config)
         if args.check:

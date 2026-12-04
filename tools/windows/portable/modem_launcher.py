@@ -50,9 +50,10 @@ class ExternalModem:
         ready = self.run_dir / "modem-ready.json"
         self.log = (self.run_dir / "modem-process.log").open("xb")
         try:
+            from modem_environment import child_environment
             self.process = subprocess.Popen([sys.executable, "-u", str(self.root / "app/modem_bridge.py"),
                 "--config", str(config), "--ready", str(ready), "--report", str(self.run_dir / "modem-calls.jsonl")],
-                cwd=self.root, env=self.env, stdout=self.log, stderr=subprocess.STDOUT, creationflags=self.flags)
+                cwd=self.root, env=child_environment(self.env), stdout=self.log, stderr=subprocess.STDOUT, creationflags=self.flags)
             deadline = time.monotonic() + 10
             while True:
                 if self.process.poll() is not None:

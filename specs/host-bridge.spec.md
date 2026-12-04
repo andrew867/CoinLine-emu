@@ -1,19 +1,26 @@
-# Spec — Host bridge
+# Host bridge contract
 
 This spec defines the host-bridge transport contract. See [`../docs/modem-uart-host-bridge.md`](../docs/modem-uart-host-bridge.md) for context. The bridge is the GPL/MIT process boundary documented in [`../docs/license-isolation.md`](../docs/license-isolation.md).
 
-Implementation status: the native terminal uses its own raw loopback NCC
-TCP transport and separate central-office line jack. The historical
+Implementation status: the native terminal defaults to its raw loopback NCC
+TCP transport, with a separate central-office line jack. Its opt-in external
+data modem uses the [CM-v1 contract](external-modem-bridge.spec.md) and explicit
+serial AT or direct SIP/minimodem process adapters. CM-v1 control framing is
+local to those processes and is removed before NCC application bytes reach
+the external endpoint. It does not use the JSON contract below.
+
+The historical
 generic transport and optional JSON side-band contract below describes a
 test harness, not the running NCC wire protocol. Its TCP helper resides
-under `tests/support/`; WebSocket, named pipe and serial variants are not
-implemented by that helper.
+under `tests/support/`; WebSocket, named pipe and serial URL variants are not
+implemented by that helper. The implemented serial adapter instead selects an
+actual configured OS device, not a `serial://` URL.
 
 ## Purpose
 
 Move modem UART byte traffic between the emulated terminal and an external endpoint (typically CoinLine Host) without synthesizing any application-layer behavior.
 
-## Transports
+## Historical generic helper transports
 
 | Transport | URL | Modes |
 | --------- | --- | ----- |
@@ -22,13 +29,15 @@ Move modem UART byte traffic between the emulated terminal and an external endpo
 | Named pipe | `pipe://name` | listen on Unix sockets / Windows pipes |
 | Serial | `serial:///dev/ttyUSB0` or `serial://COM3[,baud]` | direct |
 
-Default in board profiles: `tcp://127.0.0.1:5210` (listen).
+The helper's `tcp://127.0.0.1:5210` listener is a test setting, not the native
+board-profile default. The native NCC default is loopback port 4000; the CM-v1
+adapter uses a separately allocated loopback port and explicit external settings.
 
 ## Wire protocol
 
 The bridge is a transparent byte pipe. UART TX bytes go onto the transport unchanged; transport bytes go into UART RX unchanged.
 
-## Optional side-band protocol
+## Historical optional JSON side-band protocol
 
 When the peer signals support, an out-of-band side-band channel carries modem control signals. Side-band frames are framed JSON with a 4-byte length prefix:
 

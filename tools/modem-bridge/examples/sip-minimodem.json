@@ -8,6 +8,6 @@
   "fsk_mode": "bell202-1200",
   "minimodem_path": "minimodem",
   "connect_seconds": 45,
-  "session_seconds": 300,
+  "session_seconds": 7200,
   "peer_role": "configured-software-modem-peer"
 }
