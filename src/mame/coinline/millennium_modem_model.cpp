@@ -146,12 +146,12 @@ void millennium_modem_model::declared_states(std::vector<millennium_modem_state>
 
 millennium_modem_model::~millennium_modem_model()
 {
-	ncc_close();
+	ncc_close("model_shutdown");
 }
 
 void millennium_modem_model::reset()
 {
-	ncc_close();
+	ncc_close("model_reset");
 	m_state = millennium_modem_state::idle;
 	m_dcd = false;
 	m_cts = true;
@@ -192,7 +192,7 @@ void millennium_modem_model::reset()
 	m_wire_rx.clear();
 	m_wire_uart_rx.clear();
 	m_wire_tx_total = m_wire_rx_total = m_wire_uart_rx_total = 0;
-	m_wire_connection = 0;
+	// A guest reset appends to the same trace, so retain its connection sequence.
 	m_wire_code_server = false;
 	m_wire_active = false;
 	m_wire_truncated = false;
@@ -289,7 +289,7 @@ void millennium_modem_model::wire_trace_append(std::vector<std::uint8_t> &stored
 		m_wire_truncated = true;
 }
 
-void millennium_modem_model::wire_trace_finish() noexcept
+void millennium_modem_model::wire_trace_finish(char const *close_cause) noexcept
 {
 	if (!m_wire_active)
 		return;
@@ -302,9 +302,11 @@ void millennium_modem_model::wire_trace_finish() noexcept
 	std::string const uart_rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_uart_rx.data(), m_wire_uart_rx.size());
 	std::fprintf(output,
 		"{\"event\":\"wire_summary\",\"connection\":%u,\"route\":\"%s\","
+		"\"open_cause\":\"tcp_connected\",\"close_cause\":\"%s\","
 		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"uart_rx_bytes\":%zu,"
 		"\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\",\"uart_rx_sha256\":\"%s\",\"truncated\":%s}\n",
 		m_wire_connection, m_wire_code_server ? "code_server" : "ncc",
+		close_cause,
 		m_wire_tx_total, m_wire_rx_total, m_wire_uart_rx_total,
 		tx_sha.c_str(), rx_sha.c_str(), uart_rx_sha.c_str(),
 		m_wire_truncated ? "true" : "false");
@@ -483,9 +485,9 @@ unsigned data_port_from_env(char const *key, unsigned fallback)
 
 } // namespace
 
-void millennium_modem_model::ncc_close() noexcept
+void millennium_modem_model::ncc_close(char const *cause) noexcept
 {
-	wire_trace_finish();
+	wire_trace_finish(cause);
 	m_ncc_up = false;
 	m_ncc_tx_pending.clear();
 	m_ncc_rx.clear();
@@ -501,7 +503,7 @@ void millennium_modem_model::ncc_close() noexcept
 
 void millennium_modem_model::lose_ncc_link(char const *event, double now_sec, int error) noexcept
 {
-	ncc_close();
+	ncc_close(event);
 	m_dcd = false;
 	m_cp = cp_phase::post_dial;
 	refresh_detect_register();
@@ -761,7 +763,7 @@ void millennium_modem_model::note_modem_relay(bool r1_active, double now_sec)
 		m_state = millennium_modem_state::dialing;
 		std::fprintf(stderr, "modem R1 seize\n");
 	} else {
-		ncc_close();
+		ncc_close("relay_release");
 		m_cp = cp_phase::idle;
 		m_state = millennium_modem_state::idle;
 		std::fprintf(stderr, "modem R1 release\n");

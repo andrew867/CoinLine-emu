@@ -64,7 +64,24 @@ hardware and records bounded evidence.
 
 - The first interrupted session and its bounded byte counts and SHA-256 values
   are finalized as a distinct wire session.
-- Active flash remains byte-identical to the pre-job baseline.
+- If carrier loss leaves a partial guest UART stream, byte evidence must match
+  both independent socket and UART counts/hashes and prove an exact prefix,
+  a complete CRC-valid first packet and an explicit incomplete second packet.
+  Derived socket bytes must be labelled and match the actual recorded socket
+  digest. Unequal summaries alone are insufficient. Complete socket/UART
+  equality remains mandatory for the successful retained transfer.
+- By default, active flash remains byte-identical to the pre-job baseline.
+  An explicit criterion approval may instead permit only the first erased
+  64 KiB sector, with its exact original SRAM backup, identical CRC-valid
+  pending recovery records, no completed replacement block or programming,
+  and intact surrounding flash, all 36 records, original MT94 and retained
+  blocks. The approval must bind the exact intermediate and causal evidence,
+  the supported criterion identity and every remaining requirement. A derived
+  evidence application uses a distinct schema and binds the immutable
+  original decision bytes to an independently supplied SHA-256 pin. A truthy
+  field or a rehashed substitute decision is insufficient. The original user
+  decision must not be edited to add a later application's identifier.
+  The literal unchanged-image result remains recorded even in this mode.
 - The persisted container remains valid and seed-bound.
 - Any guest writes before interruption are reported. They must not produce a
   partially accepted active target or an unexplained image change.
@@ -146,7 +163,9 @@ Gate 8 passes only when all of these are true:
 
 1. Production, not a fixture server, performed both code-server sessions.
 2. The first session was interrupted at the required boundary.
-3. The active image was unchanged after interruption.
+3. The intermediate meets the declared criterion: unchanged active image, or
+   the explicitly approved backed-up erased-sector proof above. The latter is
+   an intermediate prerequisite, not proof of recovery.
 4. No second MT94 was delivered.
 5. The retained request reason was 2 and its block plan matched approval.
 6. The resumed registered transfer completed without truncation.

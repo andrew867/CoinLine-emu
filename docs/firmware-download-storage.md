@@ -87,7 +87,7 @@ flash, with no change to its active flash digest during ordinary provisioning.
 4. **Passed.** The terminal dialed the distinct production code-server route and completed the 2400-baud S1 and QAM training path with the hosted listener.
 5. **Passed.** Production CoinLine validated the stock terminal's complete request and transferred all 135 selected 4 KiB blocks from a distinct registered target in 542 XMODEM packets.
 6. **Passed.** The stock application issued 10 erase operations and 651,778 byte-program operations, with matching begin and completion counts. The persisted active image and saved flash container matched their independently planned SHA-256 values.
-7. **Passed.** The terminal resumed ordinary NCC as the target version after apply. A separate warm restart preserved the active image, reported the target version, completed its assigned configuration download, and passed a physical receiver service cycle.
+7. **Passed.** The terminal resumed ordinary NCC as the target version after apply. A separate warm restart preserved the active image, reported the target version, completed its assigned configuration download, and passed an emulated receiver service cycle.
 8. **Open.** The packet-2 retry observation used the fixture server and must be repeated through production CoinLine.
 
 Detailed evidence is in
@@ -130,10 +130,17 @@ The in-place persisted flash container matched SHA-256
 After apply, ordinary NCC reported the target identity and version. A separate
 warm restart preserved the exact active image and reported the same target.
 The terminal received all 12 assigned configuration records with MT14, zero
-retries and no host error. Cabinet close reached normal idle service; a
-physical receiver cycle entered the customer interaction display and returned
+retries and no host error. Cabinet close reached normal idle service; an
+emulated receiver cycle entered the customer interaction display and returned
 to idle. These observations pass gates 3 through 7. Production interruption
-and retained reason-2 recovery remain open under gate 8.
+and retained reason-2 recovery remained open at that milestone. The separate
+[corrected Linux trial](status/firmware-interruption-recovery-qualified-2026-12-04.md)
+now closes Gate 8 under the explicitly accepted backed-up erased-sector
+criterion, including actual same-job recovery, full NOR replay, all 135
+selected and 32 retained blocks, ordinary target identity and full 36-record
+configuration, normal and separate warm receiver service, and exact Linux
+source/package pairing. The original unchanged-intermediate failure and all
+earlier failed trials remain preserved.
 
 ### Retracted fixture-only observation
 
@@ -151,7 +158,7 @@ block 191, and restarted the main application. The active flash SHA-256 was
 `38c8b8d802920a5e43fa52f3739bd0d9d85127e7b30b74915ee685ee1e77b142`,
 an exact match for a computed expected active image. A separate warm boot
 reported `DLA 1 active ver 7` and `X1.3`, preserved that digest, delivered the
-physical receiver-lift event to the control processor, and returned on-hook.
+emulated receiver-lift event to the control processor, and returned on-hook.
 
 This did not establish a real firmware update. The target was generated from
 the baseline by adding a marker to one erased block, the reported version did

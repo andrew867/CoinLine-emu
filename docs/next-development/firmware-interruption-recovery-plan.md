@@ -149,7 +149,9 @@ boundary.
 - Capture the terminal's first request and production interruption.
 - Stop and preserve the intermediate state before allowing recovery to
   complete.
-- Prove the active flash remains byte-identical to baseline.
+- Prove active flash remains byte-identical to baseline, or verify the exact
+  separately approved backed-up erased-sector evidence mode. Preserve the
+  original literal comparison and all remaining recovery/final requirements.
 
 ### Retained session
 
@@ -164,9 +166,13 @@ boundary.
 
 - Run `firmware_upgrade_evidence.py` with the registered target, download plan,
   intermediate and final flash, production report, bounded wire and flash
-  traces, separate restart state, boot trace, VFD snapshots, and receiver
-  events.
-- Run a separate warm restart and physical receiver cycle.
+  traces, separate restart state, boot trace, and receiver events. Supply
+  either the legacy VFD version evidence or the strict native NCC version
+  proof. The latter binds complete CRC-valid native TX bytes to an independent
+  wire count/hash, the matched host version observation and terminal session,
+  registered target activation, and exact target and warm active images.
+  Preserve actual VFD service evidence without inventing an identifier banner.
+- Run a separate warm restart and emulated receiver cycle.
 - Preserve a small generated JSON report and a dated factual status summary.
   Keep raw run directories local.
 
