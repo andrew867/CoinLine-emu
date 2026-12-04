@@ -133,7 +133,14 @@ The terminal received all 12 assigned configuration records with MT14, zero
 retries and no host error. Cabinet close reached normal idle service; a
 physical receiver cycle entered the customer interaction display and returned
 to idle. These observations pass gates 3 through 7. Production interruption
-and retained reason-2 recovery remain open under gate 8.
+and retained reason-2 recovery remained open at that milestone. The separate
+[corrected Linux trial](status/firmware-interruption-recovery-qualified-2026-12-04.md)
+now closes Gate 8 under the explicitly accepted backed-up erased-sector
+criterion, including actual same-job recovery, full NOR replay, all 135
+selected and 32 retained blocks, ordinary target identity and full 36-record
+configuration, normal and separate warm receiver service, and exact Linux
+source/package pairing. The original unchanged-intermediate failure and all
+earlier failed trials remain preserved.
 
 ### Retracted fixture-only observation
 

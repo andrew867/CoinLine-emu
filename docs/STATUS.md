@@ -1,6 +1,6 @@
 # Project status
 
-**Acceptance snapshot: 30 November 2026.** This page separates machine behavior from component tests, host integration and physical equipment. A record acknowledgment is not proof of an application feature; a successful synthetic transport test is not a live payment or call.
+**Acceptance snapshot: 30 November 2026, firmware recovery updated 4 December 2026.** This page separates machine behavior from component tests, host integration and physical equipment. A record acknowledgment is not proof of an application feature; a successful synthetic transport test is not a live payment or call.
 
 ## Terminal families and installation
 
@@ -61,7 +61,7 @@ Only synthetic instruments are used for payment qualification. A bank reservatio
 
 ## Firmware storage and recovery
 
-The later-board model includes two persistent NOR flash chips, common SRAM and resident bootstrap address mapping. Production CoinLine delivered MT94 over ordinary NCC, received MT14, accepted the stock application's complete request on the distinct hosted code-server route, and transferred all 135 selected blocks from a registered target. Guest-issued NOR erase and program counts balanced, the active and persisted SHA-256 values matched the independently planned result, and production observed the target identity after apply and a separate warm restart. The target completed its full assigned configuration download and passed a physical receiver service cycle. Production packet-interruption and retained reason-2 recovery remain open.
+The later-board model includes two persistent NOR flash chips, common SRAM and resident bootstrap address mapping. The corrected owned-lab Linux trial now passes [packet-interruption and same-job reason-2 recovery](status/firmware-interruption-recovery-qualified-2026-12-04.md) under the explicitly accepted backed-up erased-sector criterion. One ordinary MT94 and MT14 preceded the genuine packet-2 interruption; automatic retained recovery completed all 135 approved blocks with full recorded socket/UART equality, balanced NOR operations and the exact planned image. Ordinary NCC established target identity and activated all 36 assigned records, including default record 35. Normal target and separate warm receiver cycles passed, with exact image and record persistence. Final Linux source/package pairing and the actual evidence CLI passed. The original literal unchanged-intermediate comparison and earlier failed runs remain historical failures; other platform and physical qualification retain their separate scope.
 
 [Firmware download qualification correction](status/firmware-download-qualification-2026-11-28.md) records the retracted fixture result and subsequent production evidence. [Remote firmware download and storage](firmware-download-storage.md) records the model and qualification boundaries. [Peripheral handoff evidence](status/peripheral-handoff-implementation-2026-11-25.md) covers other board signals, enclosure warning and data-jack relay probes; unrelated external data-modem sessions remain unqualified.
 

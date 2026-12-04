@@ -1,6 +1,28 @@
 # DLA recovery qualification ledger
 
-Internal continuity record, not for redistribution. Updated 30 November 2026.
+Internal continuity record, not for redistribution. Updated 4 December 2026.
+
+## Current result
+
+The [corrected Linux recovery trial](../status/firmware-interruption-recovery-qualified-2026-12-04.md)
+passes every recorded Gate 8 acceptance criterion under the accepted
+backed-up erased-sector mode. Aggregate `d884c1b4`, actual final verifier
+`93e2ca65` and Linux pairing `a3d72990` bind the first interruption, same-job
+reason-2 recovery, 135 records, complete UART equality, NOR replay, final image,
+32 retained blocks, genuine target version, full 36-record configuration,
+default 35, normal target and separate warm service. All 123 focused tests pass.
+
+The literal unchanged-intermediate criterion remains failed and all earlier
+failed operations remain preserved. Runtime source `ca2b4e26` and later helper
+source `c4ff6daf` have distinct roles. The latest actual saved manifest is
+`build-dla-inputs/gate8-trial2-after-warm-v1/manifest.json`, SHA-256
+`09ddb2536779939387306bb0ca8234c43ae89f14c1a0f56029e61bd46ba0c5c6`.
+No owned native, controller, collector or transfer remains active. Native
+Windows GUI, other platform execution and combined product alpha retain
+their separate gates. Existing draft review does not authorize merge/release.
+
+The following sections preserve the earlier 30 November checkpoint and its
+historical open states; the current result above supersedes those states.
 
 The completed cold graphical INSTALL and separate warm workflow remain
 preserved. Their combined receipt is

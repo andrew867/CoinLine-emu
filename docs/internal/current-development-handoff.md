@@ -5,6 +5,27 @@
 verified results from unfinished work and avoids repeating the same repository
 survey.
 
+## Current recovery qualification, 4 December 2026
+
+The [corrected full Linux trial](../status/firmware-interruption-recovery-qualified-2026-12-04.md)
+passes Gate 8 under the explicitly accepted backed-up erased-sector criterion.
+The final actual CLI report is `93e2ca65`, full private aggregate `d884c1b4`,
+and exact Linux pairing `a3d72990`. Normal target primary `20121ed7` and
+separate warm primary `d3e4b991` bind all 36 target records, default 35,
+unchanged final image and reviewed receiver off/on. The warm run made no NCC
+contact; target identity comes from the genuine target-phase report and exact
+image continuity. All 123 focused helper tests pass. Runtime source remains
+`ca2b4e26`; evidence helper source is separately `c4ff6daf`.
+
+The sole latest saved output is
+`build-dla-inputs/gate8-trial2-after-warm-v1/manifest.json`, SHA-256
+`09ddb2536779939387306bb0ca8234c43ae89f14c1a0f56029e61bd46ba0c5c6`.
+All native phases, collectors and transfers have stopped. No new native run,
+job, MT94, rearm or restoration is required. Previous inputs and partial
+failures below are history, not instructions to repeat them. Independent
+exact-head review and the existing draft PR handoff are the remaining local
+review steps. No merge or release is authorized by this milestone.
+
 ## First interrupted firmware download, 4 December 2026
 
 The registered first phase reached actual packet-2 write with ACK1 and a single
@@ -56,9 +77,9 @@ socket/UART equality, full NOR replay, the expected final image and all 32
 retained blocks. All 21 interruption-correlation checks pass. The next actual
 predecessor is `build-dla-inputs/gate8-trial2-after-retained-v1/manifest.json`,
 SHA-256 `ff2d5e8fa250c3be91b7a133c8dbe0a1eb722aefd4cb9caf4f0076e6436c59d3`.
-Target version/configuration, normal receiver and separate warm service, final
-Linux pairing and full Gate 8 remain open. Earlier clock and scheduling
-milestones keep their original scope.
+Target version/configuration, normal receiver, separate warm service and final
+Linux pairing were subsequently qualified by the current milestone above.
+Earlier clock and scheduling milestones keep their original scope.
 
 ## Shipping qualification, 2 December 2026
 
