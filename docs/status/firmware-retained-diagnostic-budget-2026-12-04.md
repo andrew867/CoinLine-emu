@@ -14,13 +14,16 @@ while the wrapper returned 1 for the exceeded budget and incomplete code
 connection. No OOM occurred. The complete retained socket/UART equality
 requirement fails on this interrupted output and remains mandatory.
 
-The existing data-only launcher correction is `--quiet --modem-trace`, with
-the explicit wire and flash traces retained. This avoids default boot tracing
-and its automatic VFD sidecars while preserving the native modem byte log.
-It does not modify the emulator, firmware, serial timing, NOR behavior or
-acceptance checks. The corrected entry is prepared but has not been executed.
-Normal target and warm-service phases retain their separate boot and display
-evidence requirements.
+The first data-only logging draft used `--quiet --modem-trace`, but source
+review found that quiet mode also omits the final CPU-register artifact used
+for saved-state mapping. That unexecuted draft is superseded. A narrow outer
+launcher instead selects the existing `COINLINE_VFD_SNAPSHOTS` path as
+`/dev/null` for the native child only. It keeps boot tracing, final CPU and
+display artifacts, raw modem bytes, wire and NOR capture. The outer launcher
+bytes are bound separately from the unchanged emulator and original harness.
+No firmware, serial timing, NOR behavior or acceptance check changes. This
+corrected entry is prepared but has not been executed. Normal target and
+warm-service phases retain their separate boot and display evidence.
 
 Both configured attempts are consumed. The actual partial files, original
 failed trial and job history are preserved; no third attempt, rearm, reset or
