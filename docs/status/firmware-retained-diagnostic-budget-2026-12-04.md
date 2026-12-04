@@ -21,14 +21,19 @@ launcher instead selects the existing `COINLINE_VFD_SNAPSHOTS` path as
 `/dev/null` for the native child only. It keeps boot tracing, final CPU and
 display artifacts, raw modem bytes, wire and NOR capture. The outer launcher
 bytes are bound separately from the unchanged emulator and original harness.
-No firmware, serial timing, NOR behavior or acceptance check changes. This
-corrected entry is prepared but has not been executed. Normal target and
+No firmware, serial timing, NOR behavior or acceptance check changes. The
+first outer-launcher invocation failed before the emulator started because
+the original harness's sibling module was absent from Python's search path.
+Supplying the original script directory corrected that invocation. The
+[separate source prerequisite](firmware-corrected-trial-source-2026-12-04.md)
+has now exercised the capture selection and preserved its required outputs.
+The corrected full retained transfer is still unrun. Normal target and
 warm-service phases retain their separate boot and display evidence.
 
 Both configured attempts are consumed. The actual partial files, original
 failed trial and job history are preserved; no third attempt, rearm, reset or
 restoration has run. A separate corrected qualification trial is being
-prepared offline with the original first-interruption and same-new-job
+prepared with the original first-interruption and same-new-job
 reason-2 sequence. All 135 blocks, NOR/final image, retained blocks, target
 configuration and scheduling, normal service, separate warm service and
 Linux source/package pairing remain required.

@@ -35,8 +35,16 @@ snapshots dominated the budget. Native exit was 0, wrapper exit was 1 and
 the two-attempt job is exhausted. See the
 [retained diagnostic-budget failure](../status/firmware-retained-diagnostic-budget-2026-12-04.md).
 Preserve that partial state and all previous files; no third attempt, rearm,
-reset or restoration is authorized. The existing data-only logging correction
-and a separate corrected full-trial proposal are being prepared offline.
+reset or restoration is authorized. The separate corrected trial has completed
+its [source prerequisite and capture proof](../status/firmware-corrected-trial-source-2026-12-04.md).
+Its actual new predecessor is
+`build-dla-inputs/gate8-trial2-source-after-clock-v1/manifest.json`, SHA-256
+`fa2d8e7be2a9a54ee21b9c2b33127544f4ba4ef5502da49b961749ae7fa46ef7`,
+stopped at 12:09:53 UTC on 4 December. The source active image and all 36
+records remain exact. The corrected optional VFD snapshot selection preserved
+final CPU, boot, display, raw modem, wire and NOR evidence. No new timed
+operation has run; prepare it only after the actual code-route handoff and
+complete immutable input/window bindings.
 Recovery, target apply/service and Gate 8 remain unproved; earlier clock and
 scheduling milestones keep their original scope.
 
