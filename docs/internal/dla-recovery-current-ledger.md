@@ -6,15 +6,20 @@ Internal continuity record, not for redistribution. Updated 4 December 2026.
 
 The [corrected Linux recovery trial](../status/firmware-interruption-recovery-qualified-2026-12-04.md)
 passes every recorded Gate 8 acceptance criterion under the accepted
-backed-up erased-sector mode. Aggregate `d884c1b4`, actual final verifier
-`93e2ca65` and Linux pairing `a3d72990` bind the first interruption, same-job
+backed-up erased-sector mode. Aggregate `e50bb31d`, actual final verifier
+`fe317e12` and Linux pairing `dec79651` bind the first interruption, same-job
 reason-2 recovery, 135 records, complete UART equality, NOR replay, final image,
 32 retained blocks, genuine target version, full 36-record configuration,
-default 35, normal target and separate warm service. All 123 focused tests pass.
+default 35, normal target and separate warm service. All 149 focused tests pass.
+The review's B1 criterion-binding bug was reproduced, fixed and rechecked on
+the saved actual data. The immutable original decision is independently pinned;
+the distinct derived application binds its exact bytes without a new decision.
+The earlier NO-GO and old incorrectly labelled application remain preserved.
+Independent exact-head re-review is pending.
 
 The literal unchanged-intermediate criterion remains failed and all earlier
 failed operations remain preserved. Runtime source `ca2b4e26` and later helper
-source `c4ff6daf` have distinct roles. The latest actual saved manifest is
+source `d3cb5d8e` have distinct roles. The latest actual saved manifest is
 `build-dla-inputs/gate8-trial2-after-warm-v1/manifest.json`, SHA-256
 `09ddb2536779939387306bb0ca8234c43ae89f14c1a0f56029e61bd46ba0c5c6`.
 No owned native, controller, collector or transfer remains active. Native

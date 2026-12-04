@@ -44,19 +44,25 @@ banner is claimed from the VFD.
 
 The [identity evidence correction](firmware-version-evidence-role-2026-12-04.md)
 preserves legacy display validation and provides strict NCC/host/warm-image
-validation. All 123 focused tests pass without failures or skips. The final
+validation. Independent review then found that the intermediate approval
+check accepted unrelated truthy criterion values. The
+[criterion-binding correction](firmware-criterion-binding-review-correction-2026-12-04.md)
+preserves the original decision, requires a distinct derived application and
+an independently pinned original decision, and refuses the earlier
+mislabelled application. All 149 focused tests pass without failures or skips. The final
 actual CLI returned 0 with both overall and interruption-recovery
 qualification true.
 
 | Evidence | SHA-256 |
 | --- | --- |
-| Accepted first intermediate | `aa4943d348b9527d9a08b27d3d4f1a8e727c4dada55a6860dcc91b4db77f6f6b` |
+| First interrupted native evidence | `aa4943d348b9527d9a08b27d3d4f1a8e727c4dada55a6860dcc91b4db77f6f6b` |
 | Complete retained transfer | `e939a580a6baea633c67568d8382283010f7d06b521f08495633bedf56b04143` |
 | Normal target and configuration | `20121ed7bb23a9256b758f23dbbd85482cac2fef2c0a439f75b0776ccf6e4c06` |
 | Separate warm persistence and service | `d3e4b991591d5f5e66377cf31351625ba8abca03b86d8d8b3d328b48315de5be` |
-| Actual final verifier report | `93e2ca650e766a6b18582f37624214ca5da52084a29018b411bb5222815d8a9d` |
-| Exact Linux source/package pairing | `a3d72990d4f904a7fee7d6f73ba8624c8eb23ac4c68a835f5663fe2337d689fb` |
-| Full qualification aggregate | `d884c1b49ba87f36152517e0d260e472d6a0538f4dda851ae9710f9de055dfa0` |
+| Review-corrected criterion binding | `6f07baca55a79f74f54a02924788bbd0f92157abebcd55e5f12f04f2aa0f491f` |
+| Actual final verifier report | `fe317e127be91bd4bfe12864c531a020fb9ba489139dd5396719abd30b396ed0` |
+| Exact Linux source/package pairing | `dec796516924791ef4c1059f5fe9b0a21e32b671f913226b67cec46357fe79bd` |
+| Full qualification aggregate | `e50bb31d91b7cd0cb0d63e7d04a6643cb3e38d5aa48654a1a1c37d044ef1c7d3` |
 
 The runtime was built from source
 `ca2b4e26af681cd91f45f3c6be37a6864ebddbba`. Its executable, media worker
@@ -64,8 +70,9 @@ and controller match the checked Linux package, SHA-256
 `6b238cc82c2367028b4826cedc65844be3b938ad75e6a15f2cde27613b87acee`.
 All 65 package-manifest entries match; the manifest is the 66th file. The
 original harness belongs to the exact 856-file source archive and actual
-runtime inputs, rather than the package. Later evidence helper commit
-`c4ff6daf04a8cc20d0c94bb5f7d2411058889a35` changes no native runtime path.
+runtime inputs, rather than the package. Later evidence helper commits
+`c4ff6daf04a8cc20d0c94bb5f7d2411058889a35` and
+`d3cb5d8e73ed2695cb7a28dcaf65178223bb26a3` change no native runtime path.
 
 Earlier diagnostic-budget failures, their exhausted job, partial saved states
 and the legacy display refusal remain preserved. This qualification applies
@@ -74,3 +81,6 @@ GUI, macOS execution, physical equipment and combined product alpha
 qualification retain their separate requirements. No merge or release is
 implied. The small [generated summary](../../build/generated/firmware-recovery-qualification-2026-12-04.json)
 contains the acceptance results and immutable evidence digests.
+The original final report and aggregate remain preserved as earlier records;
+the table above identifies their additive review-corrected successors.
+Independent re-review of the exact successor remains pending.

@@ -17,10 +17,11 @@
     "normal_target_receiver_service": true,
     "separate_normal_warm_image_records_and_receiver_service": true,
     "exact_linux_source_package_runtime_and_separate_helper_identity": true,
-    "actual_final_public_cli_and_focused_refusal_controls": true
+    "actual_final_public_cli_and_focused_refusal_controls": true,
+    "exact_supported_criterion_and_independently_pinned_original_decision": true
   },
   "runtime_build_source": "ca2b4e26af681cd91f45f3c6be37a6864ebddbba",
-  "evidence_helper_source": "c4ff6daf04a8cc20d0c94bb5f7d2411058889a35",
+  "evidence_helper_source": "d3cb5d8e73ed2695cb7a28dcaf65178223bb26a3",
   "runtime_image_sha256": "85c24060411225dd9e01768890c3c841d98ed2c7bbb573183d5b73bb56082e66",
   "runtime_config_sha256": "57f4447a16c18c57c92e84e39b89ba9d2856b987df3e7995af6efff8319a0606",
   "linux_package_sha256": "6b238cc82c2367028b4826cedc65844be3b938ad75e6a15f2cde27613b87acee",
@@ -38,12 +39,14 @@
   "default_schedule_restored": true,
   "normal_and_separate_warm_receiver_service": true,
   "focused_tests": {
-    "tests": 123,
+    "tests": 149,
     "failures": 0,
     "errors": 0,
     "skipped": 0
   },
-  "actual_verifier_report_sha256": "93e2ca650e766a6b18582f37624214ca5da52084a29018b411bb5222815d8a9d",
-  "private_aggregate_sha256": "d884c1b49ba87f36152517e0d260e472d6a0538f4dda851ae9710f9de055dfa0",
-  "windows_gui_macOS_physical_or_combined_alpha_qualified": false
+  "actual_verifier_report_sha256": "fe317e127be91bd4bfe12864c531a020fb9ba489139dd5396719abd30b396ed0",
+  "private_aggregate_sha256": "e50bb31d91b7cd0cb0d63e7d04a6643cb3e38d5aa48654a1a1c37d044ef1c7d3",
+  "windows_gui_macOS_physical_or_combined_alpha_qualified": false,
+  "criterion_binding_review_correction": "Exact supported criterion, distinct application and independent original file/SHA-256 pin",
+  "criterion_binding_recheck": "pending independent exact-head review"
 }

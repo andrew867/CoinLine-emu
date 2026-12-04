@@ -32,3 +32,9 @@ the command/input execution receipt is
 This is evidence-helper qualification, with no native program or saved-state
 change. The full recovery milestone separately binds all executed phases
 and the exact Linux package.
+
+The later [criterion-binding review correction](firmware-criterion-binding-review-correction-2026-12-04.md)
+supersedes the approval-binding result of that initial final CLI. It adds the
+distinct derived schema and independently pinned original decision, with
+149 passing focused tests and a new actual saved-evidence CLI result. The
+native version parser and the executed runtime remain unchanged.

@@ -9,13 +9,17 @@ survey.
 
 The [corrected full Linux trial](../status/firmware-interruption-recovery-qualified-2026-12-04.md)
 passes Gate 8 under the explicitly accepted backed-up erased-sector criterion.
-The final actual CLI report is `93e2ca65`, full private aggregate `d884c1b4`,
-and exact Linux pairing `a3d72990`. Normal target primary `20121ed7` and
+The final actual CLI report is `fe317e12`, full private aggregate `e50bb31d`,
+and exact Linux pairing `dec79651`. Normal target primary `20121ed7` and
 separate warm primary `d3e4b991` bind all 36 target records, default 35,
 unchanged final image and reviewed receiver off/on. The warm run made no NCC
 contact; target identity comes from the genuine target-phase report and exact
-image continuity. All 123 focused helper tests pass. Runtime source remains
-`ca2b4e26`; evidence helper source is separately `c4ff6daf`.
+image continuity. All 149 focused helper tests pass. Runtime source remains
+`ca2b4e26`; latest evidence helper source is separately `d3cb5d8e`.
+Independent review's B1 false approval acceptance was reproduced and fixed;
+the original decision is unchanged, the earlier derived schema now refuses,
+and its distinct replacement binds an independent original-file/SHA-256 pin.
+See the [binding correction](../status/firmware-criterion-binding-review-correction-2026-12-04.md).
 
 The sole latest saved output is
 `build-dla-inputs/gate8-trial2-after-warm-v1/manifest.json`, SHA-256
@@ -24,7 +28,9 @@ All native phases, collectors and transfers have stopped. No new native run,
 job, MT94, rearm or restoration is required. Previous inputs and partial
 failures below are history, not instructions to repeat them. Independent
 exact-head review and the existing draft PR handoff are the remaining local
-review steps. No merge or release is authorized by this milestone.
+review steps. The initial NO-GO and its source/evidence remain preserved;
+independent re-review of the corrected exact head is pending. No merge or
+release is authorized by this milestone.
 
 ## First interrupted firmware download, 4 December 2026
 
