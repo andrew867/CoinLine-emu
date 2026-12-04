@@ -4,6 +4,7 @@ import json
 import math
 import os
 from pathlib import Path
+import random
 import socket
 import struct
 import sys
@@ -20,7 +21,7 @@ sys.path.insert(0, str(SOURCE / "tools/modem-bridge"))
 import modem_serial
 from modem_bridge import configuration
 from modem_minimodem import Minimodem
-from modem_sip import CarrierObserver
+from modem_sip import CarrierObserver, alaw_decode, alaw_encode, mulaw_decode, mulaw_encode
 
 
 class ConfigurationReviewTests(unittest.TestCase):
@@ -265,6 +266,42 @@ class ServerReviewTests(unittest.IsolatedAsyncioTestCase):
 @unittest.skipUnless(sys.platform.startswith("linux") and os.environ.get("COINLINE_TEST_MINIMODEM"),
                      "An explicit actual minimodem executable is required")
 class ToolReviewTests(unittest.IsolatedAsyncioTestCase):
+    async def test_actual_decoder_reports_loss_on_seeded_noise_after_received_data(self):
+        asyncio.get_running_loop().set_debug(False)
+        for encode,decode in ((mulaw_encode,mulaw_decode),(alaw_encode,alaw_decode)):
+            with self.subTest(codec=encode.__name__):
+                modem=Minimodem({"minimodem_path":os.environ["COINLINE_TEST_MINIMODEM"]})
+                pump=None
+                try:
+                    async with asyncio.timeout(10):
+                        await modem.start()
+                        async def transfer():
+                            while True:
+                                await modem.receive_audio(await modem.transmit_audio())
+                        pump=asyncio.create_task(transfer())
+                        await modem.write(b"fixture")
+                        received=b""
+                        while len(received)<7:received+=await modem.read(4096)
+                        self.assertEqual(received,b"fixture")
+                        pump.cancel();await asyncio.gather(pump,return_exceptions=True);pump=None
+                        observer=CarrierObserver()
+                        mark=[int(10000*math.sin(math.tau*1200*i/8000)) for i in range(160)]
+                        for _ in range(3):observer.push(mark)
+                        self.assertTrue(observer.active)
+                        source=random.Random(5210)
+                        for _ in range(80):
+                            noise=[decode(encode(source.randrange(-16000,16001))) for _ in range(160)]
+                            self.assertGreater(sum(v*v for v in noise)/len(noise),250000)
+                            # This observer intentionally reports media activity, not FSK lock.
+                            self.assertIsNone(observer.push(noise))
+                            await modem.receive_audio(noise)
+                        self.assertTrue(observer.active)
+                        await asyncio.wait_for(modem.no_carrier.wait(),3)
+                        self.assertTrue(modem.observations["rx_decoder_carrier_lost"])
+                finally:
+                    if pump:pump.cancel();await asyncio.gather(pump,return_exceptions=True)
+                    await modem.close()
+
     async def test_actual_decoder_reports_loss_after_received_data(self):
         asyncio.get_running_loop().set_debug(False)
         modem = Minimodem({"minimodem_path": os.environ["COINLINE_TEST_MINIMODEM"]})

@@ -76,6 +76,11 @@ SIP modem service is the intended counterpart; source defaults do not establish
 an enabled peer. Received 1,200 Hz mark energy gates the initial software carrier,
 separately from SIP answer. Retention uses media energy and actual minimodem
 decoder-loss reports; it is not continuous FSK lock or hardware training.
+Seeded broadband-noise controls exercise initial carrier refusal over real
+RTP/PCMU and actual minimodem decoder loss after valid data through both codecs.
+The media-energy observer remains active on that noise after mark acquisition;
+decoder loss is a separate guard. These chosen-waveform checks do not establish
+arbitrary noisy-line behavior or physical modem training.
 
 The external tool's transmitter uses 48 kHz audio before decimation to the
 8 kHz media clock. This gives an exact number of samples per 1,200-bit/s bit.

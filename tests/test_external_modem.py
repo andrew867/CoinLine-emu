@@ -4,6 +4,7 @@ import hashlib
 import math
 import os
 from pathlib import Path
+import random
 import socket
 import struct
 import sys
@@ -396,6 +397,29 @@ class SipFixtureTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(CallFailed):await asyncio.wait_for(self.ep.open("ncc","2130706433",self.channel),2)
         self.assertEqual(self.events,["answered"])
         await task
+
+    async def test_seeded_broadband_noise_over_rtp_does_not_acquire_carrier(self):
+        async def peer():
+            loop=asyncio.get_running_loop()
+            line,h,body,client=await self.receive();self.assertTrue(line.startswith("INVITE "))
+            host,port,_=audio_answer(body)
+            sdp=f"v=0\r\nc=IN IP4 127.0.0.1\r\nm=audio {self.media.getsockname()[1]} RTP/AVP 0\r\na=ptime:20\r\n".encode()
+            await loop.sock_sendto(self.signal,self.response(h,"200 OK",sdp),client)
+            line,_,_,_=await self.receive();self.assertTrue(line.startswith("ACK "))
+            source=random.Random(5210)
+            for seq in range(30):
+                noise=[source.randrange(-16000,16001) for _ in range(160)]
+                self.assertGreater(sum(v*v for v in noise)/len(noise),250000)
+                payload=bytes(mulaw_encode(v) for v in noise)
+                await loop.sock_sendto(self.media,struct.pack("!BBHII",128,0,seq,seq*160,111)+payload,(host,port))
+                await asyncio.sleep(.02)
+        task=asyncio.create_task(peer());self.peer_tasks.append(task)
+        with self.assertRaises(CallFailed) as caught:
+            await asyncio.wait_for(self.ep.open("ncc","2130706433",self.channel),3)
+        await task
+        self.assertEqual(str(caught.exception),"sip_rtp_timeout")
+        self.assertEqual(self.ep.observations["rtp_rx_packets"],30)
+        self.assertEqual(self.events,["answered"])
 
     async def test_busy_maps_to_busy_without_carrier(self):
         async def peer():
