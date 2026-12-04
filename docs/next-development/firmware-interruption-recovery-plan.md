@@ -149,7 +149,9 @@ boundary.
 - Capture the terminal's first request and production interruption.
 - Stop and preserve the intermediate state before allowing recovery to
   complete.
-- Prove the active flash remains byte-identical to baseline.
+- Prove active flash remains byte-identical to baseline, or verify the exact
+  separately approved backed-up erased-sector evidence mode. Preserve the
+  original literal comparison and all remaining recovery/final requirements.
 
 ### Retained session
 

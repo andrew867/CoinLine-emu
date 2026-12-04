@@ -24,10 +24,15 @@ pass; retained full equality and the physical-flash failure remain unchanged.
 See [the first-interruption conflict](../status/firmware-first-interruption-conflict-2026-12-04.md)
 for evidence hashes and limits. Preserve the actual three stopped-state files
 bound by `build-dla-gate8-20261204/failed-first-intermediate-manifest-v1.json`.
-They supersede the starting state for any future retained attempt. Retained
-retry, reset, rearm and restore are held pending an explicit criterion decision.
-No same-job reason-2 recovery, target apply, target service or Gate 8 pass is
-claimed. The earlier clock and scheduling milestones retain their original scope.
+They supersede the starting state for the retained attempt. An explicit
+criterion decision now accepts only the backed-up erased sector, exact backup
+and valid pending recovery state, with the original failure retained. The
+[accepted intermediate check](../status/firmware-backed-up-intermediate-2026-12-04.md)
+passes against those actual bytes with 95 focused controls. Prepare same-job
+reason-2 recovery under fresh host/input/resource checks and current owner
+acknowledgements. No new MT94, replacement job, rearm, reset or manual source
+restoration is permitted. Recovery, target apply/service and Gate 8 remain
+unproved; earlier clock and scheduling milestones keep their original scope.
 
 ## Shipping qualification, 2 December 2026
 

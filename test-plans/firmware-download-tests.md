@@ -94,7 +94,9 @@ Required new assertions before the live attempt:
 1. Peer close drops carrier and finalizes the first code-server wire summary.
 2. A reconnect receives a distinct session identifier.
 3. Each session retains independent byte counts and SHA-256 values.
-4. Intermediate active flash equality is mandatory.
+4. Intermediate active flash equality is the default. The separately approved
+   backed-up erased-sector mode requires the exact approval-bound byte proof;
+   absence of proof does not change the default.
 5. Evidence without production source, packet boundary, reason 2, or
    no-second-MT94 proof is rejected.
 6. Evidence with mismatched block plans or registered hashes is rejected.
@@ -123,7 +125,9 @@ Required new assertions before the live attempt:
 7. Have production CoinLine close at the packet-2 boundary.
 8. Preserve battery, flash, wire, and production job evidence immediately after
    interruption.
-9. Prove active flash is byte-identical to baseline.
+9. Prove the intermediate meets the declared unchanged-image criterion or the
+   explicitly approved backed-up erased-sector proof. Preserve the literal
+   unchanged-image result in either case.
 
 ### Phase 3: retained recovery
 
@@ -196,7 +200,8 @@ also records `observedInterruptAfterPackets` and `acknowledgedPackets`.
 
 The tool requires reasons 1 then 2, packet 2 sent with only packet 1
 acknowledged, distinct audited sessions, no replacement MT94, unchanged
-intermediate active flash, and complete approved retained blocks. Each `wire`
+intermediate active flash or explicit approved backed-up-sector proof, and
+complete approved retained blocks. Each `wire`
 must match the corresponding raw code-server summary, including connection,
 open/close causes, independent counts, hashes and no capture truncation.
 The retained successful transfer requires complete socket/UART count and hash
@@ -227,13 +232,35 @@ Packet 2 remains unacknowledged under the audited write-2/ACK1 guard. Keep byte
 files private and uncommitted. This proof does not relax the unchanged-flash
 assertion, retained full receipt, or any final acceptance requirement.
 
+For an explicitly accepted backed-up erased-sector criterion, add both:
+
+```text
+--intermediate-recovery-proof <immutable-proof-manifest.json>
+--intermediate-criterion-approval <exact-approval-receipt.json>
+```
+
+The proof manifest uses schema `coinline.backed-up-sector-proof.v1`. Its `parts`
+map contains `approval`, `intermediate`, `causal`, `catalogue`, `first_primary`,
+`state_audit`, `flash_trace`, `battery`, `nvram` and `program_flash`. Each reference
+has a local `path`, byte count `bytes` and `sha256`. The approval receipt binds
+the exact intermediate manifest, causal report and first primary; those bind
+the source layout, configuration catalogue, trace and saved-state hashes.
+The verifier recomputes sector contents, backup equality, both critical CRCs
+and pending state, record CRC/type/init/body checks and retained-block equality.
+It permits no programming or completed replacement block. The original
+`intermediate_active_unchanged` result remains false in the report when an
+approved erased sector differs. This mode does not waive same-job reason 2,
+no second MT94/rearm, full transfer, final NOR/image, target configuration or
+separate normal and warm service.
+
 ## Pass criteria
 
 All Class A and Class B tests pass, and the Class C run proves every condition
 in the normative specification. In particular:
 
 - interruption occurred on production CoinLine at packet 2;
-- active flash remained unchanged after interruption;
+- the intermediate met the declared unchanged-image or explicitly approved
+  backed-up erased-sector criterion;
 - recovery used retained state without another MT94;
 - the resumed request reason was 2;
 - the retained block plan matched approval;

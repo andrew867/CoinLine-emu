@@ -6,6 +6,8 @@ import binascii
 import hashlib
 import re
 
+from firmware_intermediate_evidence import backed_up_sector_qualification
+
 
 def integer(value, expected=None, minimum=None):
     return (type(value) is int and (expected is None or value == expected)
@@ -107,7 +109,8 @@ def wire_matches(evidence, records, *, interrupted, byte_proof=None):
 
 def interruption_qualification(*, evidence, before, interrupted, expected_job_id,
                                expected_firmware_id, target_sha256, requested_blocks,
-                               first_records, retained_records, first_byte_proof=None):
+                               first_records, retained_records, first_byte_proof=None,
+                               intermediate_recovery_proof=None):
     evidence = evidence if isinstance(evidence, dict) else {}
     first = evidence.get("first")
     retained = evidence.get("retained")
@@ -152,10 +155,18 @@ def interruption_qualification(*, evidence, before, interrupted, expected_job_id
                               and integer(retained.get("xmodemPackets"), minimum=1)),
         "retained_wire_correlated": wire_matches(retained.get("wire"), retained_records, interrupted=False),
     }
+    intermediate_state = None
+    if intermediate_recovery_proof is not None:
+        intermediate_state = backed_up_sector_qualification(
+            before, interrupted, intermediate_recovery_proof, expected_job_id)
+        del checks["intermediate_active_unchanged"]
+        checks["approved_intermediate_recovery_state"] = intermediate_state["qualified"]
     return {"source": evidence.get("source"), "job_id": evidence.get("jobId"),
             "first_session_id": first.get("sessionId"), "retained_session_id": retained.get("sessionId"),
             "before_sha256": source_hash, "interrupted_sha256": hashlib.sha256(interrupted).hexdigest(),
-            "intermediate_active_unchanged": checks["intermediate_active_unchanged"],
+            "intermediate_active_unchanged": before == interrupted,
+            "intermediate_criterion": "backed-up-erased-sector" if intermediate_state is not None else "unchanged",
+            "intermediate_recovery_state": intermediate_state,
             "first_interrupted_byte_proof": (interrupted_byte_qualification(first.get("wire", {}), first_byte_proof)
                                              if first_byte_proof is not None else None),
             "checks": checks, "qualified": all(checks.values()),

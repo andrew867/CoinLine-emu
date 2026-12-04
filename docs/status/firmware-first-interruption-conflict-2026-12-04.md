@@ -48,16 +48,19 @@ UART packet, and an explicit incomplete second tail. The audited packet-2
 write and ACK1 guard remains mandatory. Retained success still requires full
 equality. The 72 focused fixture checks pass, including corrupt-byte, count,
 role, missing-proof and retained-partial refusals. Offline assessment of the
-preserved first-session bytes passes this narrow correlation rule, while the
-physical-flash criterion and overall qualification remain failed.
+preserved first-session bytes passes this narrow correlation rule. The original
+physical-flash criterion remains a historical failure, and overall recovery
+qualification remains open.
 
-The actual stopped state is preserved. Retained retry, reset, rearm and restore
-remain on hold for an explicit decision on the acceptance conflict. Any
-separately reviewed recovery criterion must retain the exact backup and valid
-critical state, same-job reason 2, no replacement download record or rearm,
-the complete 135-block plan, final NOR and image checks, target configuration
-and default scheduling restoration, and separate normal and warm service.
-Suppressing an accepted erase in the model would change the behavior under test.
+The actual stopped state is preserved. The explicit criterion decision now
+accepts only the backed-up erased sector with valid recovery state, while
+retaining the original failure. See
+[the accepted intermediate-state milestone](firmware-backed-up-intermediate-2026-12-04.md).
+Actual same-job reason-2 recovery, no replacement record or rearm, the complete
+135-block plan, final NOR/image, target configuration/default scheduling, and
+separate normal and warm service remain mandatory and unexecuted. A future
+retained phase uses this actual stopped state under fresh host/resource checks;
+it must not restore the starting image. The erase model is unchanged.
 
 Private evidence remains under `build-dla-gate8-20261204/`, outside commits:
 

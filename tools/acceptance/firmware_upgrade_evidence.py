@@ -10,6 +10,7 @@ import re
 
 from firmware_download_plan import firmware_applied_target
 from firmware_interruption_evidence import interruption_qualification
+from firmware_intermediate_evidence import load_recovery_proof
 
 BLOCK_BYTES = 4096
 CHIP_BYTES = 524288
@@ -286,9 +287,20 @@ def main():
     parser.add_argument("--interrupted-uart-origin", choices=("captured", "recovered-log"))
     parser.add_argument("--interrupted-socket-derivation", type=Path,
                         help="derivation record required for derived socket bytes; its SHA-256 is retained")
+    parser.add_argument("--intermediate-recovery-proof", type=Path,
+                        help="immutable evidence manifest for an explicitly approved backed-up erased sector")
+    parser.add_argument("--intermediate-criterion-approval", type=Path,
+                        help="exact approval receipt bound by the intermediate recovery proof")
     parser.add_argument("--expected-job-id", help="registered job identifier shared by both sessions")
     parser.add_argument("--output", type=Path, required=True, help="new JSON evidence report")
     args = parser.parse_args()
+    recovery_args = (args.intermediate_recovery_proof, args.intermediate_criterion_approval)
+    if any(recovery_args) and (not all(recovery_args) or not args.interruption_evidence):
+        parser.error("Backed-up-sector mode requires both proof and approval, with interruption evidence")
+    try:
+        recovery_proof = load_recovery_proof(*recovery_args) if all(recovery_args) else None
+    except (OSError, AttributeError, KeyError, TypeError, ValueError) as error:
+        parser.error(str(error))
     byte_args = (args.interrupted_socket_rx, args.interrupted_uart_rx,
                  args.interrupted_socket_origin, args.interrupted_uart_origin)
     if any(byte_args) or args.interrupted_socket_derivation:
@@ -342,7 +354,8 @@ def main():
         target_sha256=digest(expected), requested_blocks=requested_blocks,
         first_records=json_lines(args.interrupted_modem_wire_trace),
         retained_records=json_lines(args.modem_wire_trace),
-        first_byte_proof=first_byte_proof) if args.interruption_evidence else None
+        first_byte_proof=first_byte_proof,
+        intermediate_recovery_proof=recovery_proof) if args.interruption_evidence else None
     report = summarize(seed, initial, final, expected, requested_blocks,
                        flash_trace=flash, wire_trace=wire, post_restart=restarted, boot_ready=boot_ready,
                        receiver_ready=receiver_ready, production_job=production,
