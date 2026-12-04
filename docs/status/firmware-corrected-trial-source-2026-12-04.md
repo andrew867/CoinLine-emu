@@ -39,8 +39,9 @@ Private reports under `build-dla-trial2-20261204/` bind the executed result:
 The actual advanced state manifest is
 `build-dla-inputs/gate8-trial2-source-after-clock-v1/manifest.json`, SHA-256
 `fa2d8e7be2a9a54ee21b9c2b33127544f4ba4ef5502da49b961749ae7fa46ef7`.
-It is the new trial's next predecessor. No new timed operation has run.
-The first interruption, accepted intermediate proof, same-new-job reason-2
-transfer, all 135 blocks, full NOR/final image, retained blocks, target
+It was the new trial's input to the
+[verified first interruption](firmware-corrected-first-interruption-2026-12-04.md).
+The actual accepted interrupted state is now the retained input. Same-job
+reason-2 transfer, all 135 blocks, full NOR/final image, retained blocks, target
 configuration/default schedule, normal and separate warm service, and final
 Linux source/package pairing remain required. Gate 8 remains open.

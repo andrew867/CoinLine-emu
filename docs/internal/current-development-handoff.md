@@ -42,9 +42,15 @@ Its actual new predecessor is
 `fa2d8e7be2a9a54ee21b9c2b33127544f4ba4ef5502da49b961749ae7fa46ef7`,
 stopped at 12:09:53 UTC on 4 December. The source active image and all 36
 records remain exact. The corrected optional VFD snapshot selection preserved
-final CPU, boot, display, raw modem, wire and NOR evidence. No new timed
-operation has run; prepare it only after the actual code-route handoff and
-complete immutable input/window bindings.
+final CPU, boot, display, raw modem, wire and NOR evidence. The separate
+[corrected first interruption](../status/firmware-corrected-first-interruption-2026-12-04.md)
+has now verified the actual one-shot write-2/ACK1 boundary, strict interrupted
+bytes and all 11 accepted intermediate checks. Its exact new retained input
+is `build-dla-inputs/gate8-trial2-after-first-interruption-v1/manifest.json`,
+SHA-256 `047b3dc668cc41058a01e7877baec9d9547d258830392d0a25916e8d0e17ec75`.
+This supersedes the complete source state for the same new job's retained
+attempt. Do not restore the pre-interruption state or use the exhausted old
+job. Full recovery and target/service checks remain open.
 Recovery, target apply/service and Gate 8 remain unproved; earlier clock and
 scheduling milestones keep their original scope.
 
