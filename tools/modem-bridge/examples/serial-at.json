@@ -1,0 +1,13 @@
+{
+  "backend": "serial-at",
+  "serial_device": "/dev/ttyS0",
+  "serial_baud": 1200,
+  "rtscts": false,
+  "carrier_policy": "dcd",
+  "fixture_pty": false,
+  "dial_numbers": {"ncc": "123"},
+  "serial_init": ["AT", "ATE0V1", "AT&C1&D2"],
+  "connect_seconds": 45,
+  "session_seconds": 7200,
+  "peer_role": "configured-serial-modem"
+}

@@ -15,6 +15,7 @@ import sys
 
 from hardware import COIN_VALIDATOR_PROFILES, PRESETS, coin_profile_board, select_hardware
 from card_profile import load_card_profile
+from modem_launcher import ExternalModem, selected_modem
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +46,7 @@ def config_for_run(profile):
         for section in ADSI_CONFIG_SECTIONS:
             config.remove_section(section)
         config.read_dict({section: dict(service[section]) for section in service.sections()})
-    for section in ("line", "sip", "hardware", "cards", "adsi", "adsi.routes", "display", "audio", "performance"):
+    for section in ("line", "sip", "hardware", "cards", "adsi", "adsi.routes", "display", "audio", "performance", "modem"):
         if section not in config:
             config.add_section(section)
     return config
@@ -476,6 +477,7 @@ def run(args, config, hardware):
     data_jack_env = data_jack_environment(args, config["hardware"], hardware_env["COINLINE_MOTHERBOARD"])
     local_voice = adsi_route_settings(args, config)
     mic_env = microphone_environment(config["audio"])
+    modem = selected_modem(config["modem"], ROOT)
     if use_sip or local_voice:
         require_sip_runtime(secure=use_sip)
     worker = media_worker_path() if local_voice else None
@@ -554,14 +556,14 @@ def run(args, config, hardware):
     # the local CO and audio/render worker threads the same Windows preference.
     scheduling_flags = subprocess.ABOVE_NORMAL_PRIORITY_CLASS if WINDOWS and priority == "above-normal" else 0
     office_flags = scheduling_flags | (subprocess.CREATE_NO_WINDOW if WINDOWS else 0)
-    with (run_dir / "central-office.log").open("wb") as office_log, (run_dir / "emulator.log").open("wb") as mame_log:
+    with ExternalModem(modem, ROOT, run_dir, env, office_flags) as external_modem, (run_dir / "central-office.log").open("wb") as office_log, (run_dir / "emulator.log").open("wb") as mame_log:
         office = subprocess.Popen([sys.executable, "-u", str(ROOT / "app/central_office.py")], cwd=ROOT, env=env,
                                   stdout=office_log, stderr=subprocess.STDOUT,
                                   creationflags=office_flags)
         try:
             print(f"{args.profile.upper()} emulator, {mode.upper()} calling, hardware {description}. Run logs: {run_dir}",
                   flush=True)
-            result = subprocess.run(cmd, cwd=ROOT, env=env, stdout=mame_log, stderr=subprocess.STDOUT,
+            result = external_modem.run(cmd, cwd=ROOT, env=env, stdout=mame_log, stderr=subprocess.STDOUT,
                                     creationflags=scheduling_flags)
         finally:
             stop_office(office)
@@ -606,6 +608,7 @@ def main():
     calling_mode.add_argument("--local", dest="sip", action="store_false", help="use the simulated local office")
     parser.set_defaults(sip=None)
     parser.add_argument("--check", action="store_true", help="check package inputs and exit")
+    parser.add_argument("--configure-modem", action="store_true", help="open data modem settings on this process host")
     parser.add_argument("--headless", action="store_true", help="run a bounded test without a window")
     parser.add_argument("--seconds", type=int, metavar="N", help="exit after N emulated seconds")
     parser.add_argument("--scale", type=float, help="initial window size multiplier (0.5 to 4.0)")
@@ -622,6 +625,10 @@ def main():
     if (args.seconds is not None and args.seconds <= 0) or (args.headless and not args.seconds):
         parser.error("--seconds must be positive and is required with --headless")
     try:
+        if args.configure_modem:
+            from modem_settings import open_settings
+            open_settings(ROOT, args.profile)
+            return 0
         config = config_for_run(args.profile)
         hardware = prepare_hardware(args, config)
         if args.check:

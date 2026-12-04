@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "millennium_modem_model.h"
+#include "millennium_modem_bridge.h"
 #include "millennium_sha256.h"
 
 #include <algorithm>
@@ -171,6 +172,13 @@ void millennium_modem_model::reset()
 	m_last_poll_sec = 0.0;
 	m_ncc_rx.clear();
 	m_ncc_tx_pending.clear();
+	char const *const transport = std::getenv("COINLINE_MODEM_TRANSPORT");
+	m_bridge_mode = transport && !std::strcmp(transport, "bridge-v1");
+	m_bridge_configuration_valid = !transport || !*transport || !std::strcmp(transport, "tcp") || m_bridge_mode;
+	m_bridge_answered = m_bridge_carrier = false;
+	m_bridge_rx.clear();
+	m_bridge_tx.clear();
+	m_bridge_tx_payload.clear();
 	m_ssi_cr0 = m_ssi_cr1 = m_ssi_cr2 = m_ssi_cr3 = m_ssi_dr = m_ssi_tr = 0;
 	m_adsi_carrier = false;
 	m_ssi_pio = 0;
@@ -206,7 +214,12 @@ void millennium_modem_model::reset()
 
 void millennium_modem_model::set_dtr(bool v) noexcept
 {
+	bool const dropped = m_dtr && !v;
 	m_dtr = v;
+	if (dropped && m_bridge_mode && m_ncc_up) {
+		lose_ncc_link("dtr_dropped", m_last_poll_sec);
+		return;
+	}
 	if (!v && m_state != millennium_modem_state::connected)
 		goto_idle();
 }
@@ -236,12 +249,20 @@ void millennium_modem_model::append_rx(std::uint8_t b)
 
 void millennium_modem_model::ncc_send_bytes(std::uint8_t const *data, std::size_t n)
 {
+	if (m_bridge_mode && m_ncc_tx_pending.size() + n > 65536) {
+		lose_ncc_link("bridge_tx_budget", m_last_poll_sec);
+		return;
+	}
 	if (m_ncc_up)
 		m_ncc_tx_pending.insert(m_ncc_tx_pending.end(), data, data + n);
 }
 
 void millennium_modem_model::flush_ncc_tx(double now_sec)
 {
+	if (m_bridge_mode) {
+		flush_bridge_tx(now_sec);
+		return;
+	}
 	if (m_ncc_tx_pending.empty())
 		return;
 #if defined(_WIN32)
@@ -302,14 +323,16 @@ void millennium_modem_model::wire_trace_finish(char const *close_cause) noexcept
 	std::string const uart_rx_sha = m_wire_truncated ? "" : millennium_sha256_hex(m_wire_uart_rx.data(), m_wire_uart_rx.size());
 	std::fprintf(output,
 		"{\"event\":\"wire_summary\",\"connection\":%u,\"route\":\"%s\","
-		"\"open_cause\":\"tcp_connected\",\"close_cause\":\"%s\","
+		"\"open_cause\":\"%s\",\"close_cause\":\"%s\","
 		"\"tx_bytes\":%zu,\"rx_bytes\":%zu,\"uart_rx_bytes\":%zu,"
-		"\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\",\"uart_rx_sha256\":\"%s\",\"truncated\":%s}\n",
+		"\"tx_sha256\":\"%s\",\"rx_sha256\":\"%s\",\"uart_rx_sha256\":\"%s\",\"truncated\":%s%s}\n",
 		m_wire_connection, m_wire_code_server ? "code_server" : "ncc",
+		m_bridge_mode ? "external_bridge_connected" : "tcp_connected",
 		close_cause,
 		m_wire_tx_total, m_wire_rx_total, m_wire_uart_rx_total,
 		tx_sha.c_str(), rx_sha.c_str(), uart_rx_sha.c_str(),
-		m_wire_truncated ? "true" : "false");
+		m_wire_truncated ? "true" : "false",
+		m_bridge_mode ? ",\"byte_boundary\":\"complete_local_bridge_data_frames\"" : "");
 	std::fclose(output);
 }
 
@@ -491,6 +514,10 @@ void millennium_modem_model::ncc_close(char const *cause) noexcept
 	m_ncc_up = false;
 	m_ncc_tx_pending.clear();
 	m_ncc_rx.clear();
+	m_bridge_rx.clear();
+	m_bridge_tx.clear();
+	m_bridge_tx_payload.clear();
+	m_bridge_answered = m_bridge_carrier = false;
 	if (m_ncc_sock < 0)
 		return;
 #if defined(_WIN32)
@@ -726,6 +753,11 @@ void millennium_modem_model::poll_call_progress(double now_sec)
 {
 	if (!m_r1 || !m_ncc_up)
 		return;
+	if (m_bridge_mode) {
+		set_call_phase(m_bridge_carrier ? cp_phase::carrier
+			: (m_bridge_answered ? cp_phase::answer_tone : cp_phase::ringback), now_sec);
+		return;
+	}
 	if (m_code_training) {
 		poll_code_training(now_sec);
 		return;
@@ -891,6 +923,15 @@ void millennium_modem_model::note_outpulse_digit(char digit, double now_sec)
 
 bool millennium_modem_model::ncc_connect_host(std::uint32_t host, unsigned port, double now_sec, bool code_server)
 {
+	if (m_bridge_mode) {
+		host = 0x7f000001U;
+		port = data_port_from_env("COINLINE_MODEM_BRIDGE_PORT", 0);
+	}
+	if (!m_bridge_configuration_valid || (m_bridge_mode && !port)) {
+		m_ncc_connected_this_dial = true;
+		lose_ncc_link("bridge_configuration_error", now_sec);
+		return false;
+	}
 	if (m_ncc_up)
 		return true;
 	if (m_ncc_connected_this_dial || now_sec < m_ncc_retry_after)
@@ -983,6 +1024,15 @@ bool millennium_modem_model::ncc_connect_host(std::uint32_t host, unsigned port,
 	wire_trace_begin(code_server);
 	// Both routes are transparent; only guest serial TX can submit data.
 	m_ncc_tx_pending.clear();
+	if (m_bridge_mode) {
+		m_bridge_answered = m_bridge_carrier = false;
+		m_bridge_rx.clear();
+		m_bridge_tx_payload.clear();
+		std::string const dial = std::string(code_server ? "code:" : "ncc:") + m_dialed;
+		m_bridge_tx = millennium_modem_bridge::frame(millennium_modem_bridge::dial,
+			reinterpret_cast<std::uint8_t const *>(dial.data()), dial.size());
+		m_dcd = false;
+	}
 	trace_call_progress(code_server ? "code_tcp_connected" : "ncc_tcp_connected", now_sec);
 	unsigned const a = (host >> 24) & 0xffU;
 	unsigned const b = (host >> 16) & 0xffU;
@@ -1045,12 +1095,100 @@ void millennium_modem_model::poll_ncc_link(double now_sec)
 	if (n == 0) {
 		lose_ncc_link("peer_closed", now_sec);
 	} else if (n > 0) {
-		wire_trace_append(m_wire_rx, m_wire_rx_total, buf, std::size_t(n));
-		m_ncc_rx.insert(m_ncc_rx.end(), buf, buf + n);
+		if (m_bridge_mode)
+			receive_bridge_bytes(buf, std::size_t(n), now_sec);
+		else {
+			wire_trace_append(m_wire_rx, m_wire_rx_total, buf, std::size_t(n));
+			m_ncc_rx.insert(m_ncc_rx.end(), buf, buf + n);
+		}
 	} else {
 		int const error = socket_last_error();
 		if (!socket_retryable(error))
 			lose_ncc_link("receive_error", now_sec, error);
+	}
+}
+
+void millennium_modem_model::flush_bridge_tx(double now_sec)
+{
+	if (m_bridge_tx.empty() && m_bridge_carrier && !m_ncc_tx_pending.empty()) {
+		std::size_t const size = std::min(m_ncc_tx_pending.size(), millennium_modem_bridge::max_payload);
+		m_bridge_tx_payload.assign(m_ncc_tx_pending.begin(), m_ncc_tx_pending.begin() + size);
+		m_bridge_tx = millennium_modem_bridge::frame(millennium_modem_bridge::data,
+			m_bridge_tx_payload.data(), size);
+	}
+	if (m_bridge_tx.empty())
+		return;
+#if defined(_WIN32)
+	int const sent = ::send(static_cast<SOCKET>(m_ncc_sock),
+		reinterpret_cast<char const *>(m_bridge_tx.data()), int(m_bridge_tx.size()), 0);
+#else
+	ssize_t const sent = ::send(int(m_ncc_sock), m_bridge_tx.data(), m_bridge_tx.size(), ncc_send_flags);
+#endif
+	if (sent < 0) {
+		int const error = socket_last_error();
+		if (!socket_retryable(error))
+			lose_ncc_link("bridge_send_error", now_sec, error);
+		return;
+	}
+	if (sent == 0)
+		return;
+	m_bridge_tx.erase(m_bridge_tx.begin(), m_bridge_tx.begin() + sent);
+	if (m_bridge_tx.empty() && !m_bridge_tx_payload.empty()) {
+		wire_trace_append(m_wire_tx, m_wire_tx_total, m_bridge_tx_payload.data(), m_bridge_tx_payload.size());
+		m_ncc_tx_pending.erase(m_ncc_tx_pending.begin(), m_ncc_tx_pending.begin() + m_bridge_tx_payload.size());
+		m_bridge_tx_payload.clear();
+	}
+}
+
+void millennium_modem_model::receive_bridge_bytes(std::uint8_t const *bytes, std::size_t size, double now_sec)
+{
+	// A read may contain the end of a maximum frame and the next header.
+	if (m_bridge_rx.size() + size > 2 * (millennium_modem_bridge::max_payload + 6)) {
+		lose_ncc_link("bridge_rx_budget", now_sec);
+		return;
+	}
+	m_bridge_rx.insert(m_bridge_rx.end(), bytes, bytes + size);
+	while (m_ncc_up) {
+		millennium_modem_bridge::kind type;
+		std::vector<std::uint8_t> payload;
+		int const status = millennium_modem_bridge::take(m_bridge_rx, type, payload);
+		if (status == 0)
+			return;
+		if (status < 0) {
+			lose_ncc_link("bridge_invalid_frame", now_sec);
+			return;
+		}
+		if (type == millennium_modem_bridge::answered && payload.empty() && !m_bridge_answered) {
+			m_bridge_answered = true;
+		} else if (type == millennium_modem_bridge::carrier && payload.size() == 1 && payload[0] <= 1
+			&& m_bridge_answered && !m_bridge_carrier) {
+			if (payload[0] == 0) {
+				lose_ncc_link("external_carrier_lost", now_sec);
+				return;
+			}
+			m_bridge_carrier = true;
+		} else if (type == millennium_modem_bridge::carrier && payload == std::vector<std::uint8_t>{0}
+			&& m_bridge_carrier) {
+			lose_ncc_link("external_carrier_lost", now_sec);
+			return;
+		} else if (type == millennium_modem_bridge::data && !payload.empty() && m_bridge_carrier) {
+			if (m_ncc_rx.size() + payload.size() > 65536) {
+				lose_ncc_link("bridge_uart_budget", now_sec);
+				return;
+			}
+			wire_trace_append(m_wire_rx, m_wire_rx_total, payload.data(), payload.size());
+			m_ncc_rx.insert(m_ncc_rx.end(), payload.begin(), payload.end());
+		} else if (type == millennium_modem_bridge::failure && payload.size() == 1 && payload[0] >= 1 && payload[0] <= 4) {
+			std::uint8_t const reason = payload[0];
+			lose_ncc_link("external_call_failed", now_sec, reason);
+			if (reason == 1) m_state = millennium_modem_state::busy;
+			if (reason == 2) m_state = millennium_modem_state::no_answer;
+			return;
+		} else {
+			lose_ncc_link("bridge_invalid_event_order", now_sec);
+			return;
+		}
+		poll_call_progress(now_sec);
 	}
 }
 

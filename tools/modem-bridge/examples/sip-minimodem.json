@@ -1,0 +1,13 @@
+{
+  "backend": "sip-minimodem",
+  "sip_peer_host": "127.0.0.1",
+  "sip_peer_port": 5060,
+  "sip_bind_host": "127.0.0.1",
+  "sip_advertise_host": "127.0.0.1",
+  "sip_targets": {"ncc": "fixture"},
+  "fsk_mode": "bell202-1200",
+  "minimodem_path": "minimodem",
+  "connect_seconds": 45,
+  "session_seconds": 7200,
+  "peer_role": "configured-software-modem-peer"
+}

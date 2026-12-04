@@ -113,6 +113,8 @@ coinline_add_test(test_modem_code_server telephony tests/devices/test_modem_code
 	src/mame/coinline/millennium_modem_model.cpp)
 coinline_add_test(test_modem_ncc_tcp telephony tests/devices/test_modem_ncc_tcp.cpp
 	src/mame/coinline/millennium_modem_model.cpp)
+coinline_add_test(test_modem_external_bridge telephony tests/devices/test_modem_external_bridge.cpp
+	src/mame/coinline/millennium_modem_model.cpp)
 coinline_add_test(test_line_jack_pcm telephony tests/devices/test_line_jack_pcm.cpp
 	src/mame/coinline/millennium_line.cpp)
 
@@ -135,6 +137,7 @@ if(WIN32)
 	target_link_libraries(test_modem_ssi PRIVATE ws2_32)
 	target_link_libraries(test_modem_code_server PRIVATE ws2_32)
 	target_link_libraries(test_modem_ncc_tcp PRIVATE ws2_32)
+	target_link_libraries(test_modem_external_bridge PRIVATE ws2_32)
 	target_link_libraries(test_line_jack_pcm PRIVATE ws2_32)
 	target_link_libraries(coinline-media-worker PRIVATE ws2_32 avrt)
 endif()

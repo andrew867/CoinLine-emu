@@ -1,6 +1,7 @@
 # Build outputs and local acceptance runs.
 /build/
 /build-*/
+/output/playwright/
 /mame-build/
 /artifacts/
 out/

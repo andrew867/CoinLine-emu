@@ -109,6 +109,15 @@ private:
 	double m_last_poll_sec = 0.0;
 	std::intptr_t m_ncc_sock = -1;
 	std::vector<std::uint8_t> m_ncc_rx{};
+	bool m_bridge_mode = false;
+	bool m_bridge_configuration_valid = true;
+	bool m_bridge_answered = false;
+	bool m_bridge_carrier = false;
+	std::vector<std::uint8_t> m_bridge_rx{};
+	std::vector<std::uint8_t> m_bridge_tx{};
+	std::vector<std::uint8_t> m_bridge_tx_payload{};
+	void flush_bridge_tx(double now_sec);
+	void receive_bridge_bytes(std::uint8_t const *bytes, std::size_t size, double now_sec);
 
 	void ncc_close(char const *cause) noexcept;
 	bool ncc_connect_dialed(double now_sec);

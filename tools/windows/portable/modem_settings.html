@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoinLine | Data modem settings</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e8eef7;background:#111820;color-scheme:dark}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:36px auto;padding:0 24px 40px}header{display:flex;gap:20px;align-items:center;justify-content:space-between}h1{font-size:28px;margin:5px 0 12px}h2{font-size:18px;margin:0 0 18px}.eyebrow{color:#78cdbd;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.muted,small{color:#a7b5c7}p{line-height:1.55}.panel{background:#1b2531;border:1px solid #364455;border-radius:12px;padding:24px;margin-top:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}label{display:block;font-size:14px;font-weight:600;margin-bottom:7px}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;border:1px solid #64758a;border-radius:6px;padding:10px;background:#111b26;color:#fff}textarea{min-height:102px;resize:vertical}small{display:block;font-size:12px;line-height:1.5;margin-top:6px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row select{flex:1;min-width:180px}.row input[type=checkbox]{width:auto}button{border:1px solid #64758a;border-radius:6px;padding:10px 15px;background:#263447;color:#fff;cursor:pointer;font-weight:600}button.primary{background:#80d6c2;color:#112b28;border-color:#80d6c2}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #80d6c2;outline-offset:2px}.full{grid-column:1/-1}#message{padding:12px 16px;border-radius:6px;background:#172c2a;border:1px solid #559e8f;white-space:pre-wrap}#message.error{background:#39272b;border-color:#d58e94}.status{padding:12px 0;color:#b8d4e8}footer{display:flex;justify-content:space-between;gap:20px;margin-top:24px;align-items:center}a{color:#9edfee}[hidden]{display:none!important}@media(max-width:650px){main{margin-top:20px}.grid{grid-template-columns:1fr}header,footer{align-items:flex-start;flex-direction:column}.panel{padding:18px}}
+</style>
+<main>
+<header><div><div class="eyebrow">CoinLine emulator</div><h1>Data modem settings</h1><div id="host" class="muted">Discovering ports on the data-process host...</div></div><button id="close" type="button">Close settings</button></header>
+<p class="muted">Choose the connection used by this emulator's data modem. These settings do not change the backend modem or handset calling.</p>
+<div id="message" role="status" aria-live="polite">Loading settings...</div>
+<section class="panel"><div class="grid">
+<div><label for="profile">Emulator profile</label><select id="profile"><option value="oem">Two-line profile</option><option value="graphical">Graphical profile</option></select></div>
+<div><label for="mode">Data connection</label><select id="mode"><option value="tcp">Direct TCP</option><option value="serial-at">Serial modem</option><option value="sip-minimodem" disabled>SIP modem, existing configuration</option></select></div>
+<div class="full status" id="process"></div>
+<div class="full muted" id="last-call" hidden></div>
+</div></section>
+<form id="settings">
+<section id="serial" class="panel" hidden><h2>Serial connection</h2><div class="grid">
+<div class="full"><label for="device">Serial port on the data-process host</label><div class="row"><select id="device" aria-describedby="port-status"></select><button id="refresh" type="button">Refresh ports</button></div><small id="port-status"></small><small>Discovery lists operating-system serial devices, including available USB adapters. Refresh does not open them.</small></div>
+<div><label for="baud">Serial baud rate</label><select id="baud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
+<div><label>Data format and carrier</label><p id="carrier-policy" class="muted" style="margin:7px 0">8 data bits, no parity, 1 stop bit.<br>CONNECT and DCD are required.</p><label class="row"><input id="rtscts" type="checkbox">RTS/CTS flow control</label></div>
+<div><label for="ncc">NCC dial destination</label><input id="ncc" autocomplete="off" maxlength="32"><small>Explicit modem dial digits, * # and pauses are supported.</small></div>
+<div><label for="code">Code-server dial destination, optional</label><input id="code" autocomplete="off" maxlength="32"><small>Blank keeps this serial route disabled.</small></div>
+<div><label for="connect">Connect deadline, seconds</label><input id="connect" type="number" min="1" max="120" required></div>
+<div><label for="session">Call deadline, seconds</label><input id="session" type="number" min="1" max="7200" required><small>Must be longer than the connect deadline.</small></div>
+<div class="full"><label for="init">Initialization commands, one per line</label><textarea id="init" spellcheck="false" autocomplete="off"></textarea><small>The modem must return verbose results. AT&amp;C1&amp;D2 is enforced last for DCD and DTR hangup. Saved settings never substitute another port or TCP if this connection fails.</small></div>
+<div class="full"><button id="probe" type="button">Check selected port access</button><small>This optional check briefly opens and closes only the selected port, without sending bytes. Connected hardware may see control-line changes.</small></div>
+</div></section>
+<footer><div id="apply" class="muted">Changes apply on the next launch.</div><button id="save" class="primary" type="submit">Save for next launch</button></footer>
+</form>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), base=location.pathname, token=base.split('/')[1];
+let state=null, busy=false;
+$('profile').value=__INITIAL_PROFILE__;
+function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'';}
+function mode(){const serial=$('mode').value==='serial-at';$('serial').hidden=!serial;for(const el of $('serial').querySelectorAll('input,select,textarea'))el.disabled=!serial||busy;}
+function chosen(){if(!state)return;const selected=state.discovery.ports.find(p=>p.device===$('device').value);$('port-status').textContent=selected?selected.message:($('device').value?'Saved port is unavailable on this host. Choose another port or reconnect it.':'No port selected.');$('carrier-policy').textContent=selected&&selected.fixture_pty?'8N1, explicit PTY fixture. CONNECT-only carrier, no hardware DCD evidence.':'8 data bits, no parity, 1 stop bit. CONNECT and DCD are required.';}
+function render(value,selected){state=value;const d=value.discovery,s=value.settings||{};$('host').textContent=`Data process: ${d.system} on ${d.process_host}`;
+$('mode').value=value.mode;$('mode').querySelector('[value="sip-minimodem"]').disabled=value.mode!=='sip-minimodem';
+const device=selected===undefined?(s.serial_device||''):selected;$('device').replaceChildren();
+const blank=document.createElement('option');blank.value='';blank.textContent=d.ports.length?'Choose an available port':'No serial ports discovered';$('device').append(blank);
+for(const p of d.ports){const option=document.createElement('option');option.value=p.device;option.textContent=`${p.device} | ${p.description}${p.fixture_pty?' | PTY fixture':''}`;$('device').append(option);}
+if(device&&!d.ports.some(p=>p.device===device)){const option=document.createElement('option');option.value=device;option.textContent=`${device} | saved, unavailable`;$('device').append(option);}
+$('device').value=device;$('baud').value=s.serial_baud||1200;$('rtscts').checked=!!s.rtscts;$('ncc').value=(s.dial_numbers||{}).ncc||'';$('code').value=(s.dial_numbers||{}).code||'';$('connect').value=s.connect_seconds||45;$('session').value=s.session_seconds||7200;$('init').value=(s.serial_init||['AT','ATE0V1','AT&C1&D2']).join('\n');
+$('process').textContent=value.running?'Emulator running. Stop this profile before changing or checking its modem.':'Emulator stopped. Saving does not start a call.';$('save').disabled=value.running;$('probe').disabled=value.running;$('apply').textContent=value.apply;chosen();mode();
+$('last-call').hidden=!value.last_call;if(value.last_call){const last=value.last_call;$('last-call').textContent=`Last data call${last.device?' on '+last.device:''}: ${last.message||(last.close_cause||'unknown').replaceAll('_',' ')}${last.ended_at?' | '+last.ended_at:''}`;}
+if(d.status!=='ok')message(d.message,true);else if(device&&value.selected_status==='unavailable')message('The saved serial port is disconnected or unavailable. It remains selected; there is no fallback.',true);else message('Settings loaded. Changes apply to the next emulator launch.');}
+async function request(method,body){const response=await fetch(base+'api/'+$('profile').value,{method,cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json','X-Modem-Settings':token}:{},body:body?JSON.stringify(body):undefined});const value=await response.json();if(!response.ok)throw Error(value.error||'Settings request failed');return value;}
+async function load(){try{render(await request('GET'));}catch(error){message(error.message,true);}}
+function payload(action){return{action,revision:state&&state.revision,mode:$('mode').value,serial_device:$('device').value,serial_baud:Number($('baud').value),rtscts:$('rtscts').checked,ncc_number:$('ncc').value,code_number:$('code').value,connect_seconds:Number($('connect').value),session_seconds:Number($('session').value),serial_init:$('init').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)};}
+async function perform(action){busy=true;mode();$('save').disabled=true;$('probe').disabled=true;try{const value=await request('POST',payload(action));if(action==='probe')message(value.message,value.status!=='available');else{render(value);message('Saved. The selected settings will be used on the next emulator launch.');}}catch(error){message(error.message,true);}finally{busy=false;mode();$('save').disabled=!!(state&&state.running);$('probe').disabled=!!(state&&state.running);}}
+$('profile').addEventListener('change',load);$('mode').addEventListener('change',mode);$('device').addEventListener('change',chosen);
+$('refresh').addEventListener('click',async()=>{try{const selected=$('device').value;const value=await request('GET');const edited=payload('save');render(value,selected);$('mode').value=edited.mode;$('baud').value=edited.serial_baud;$('rtscts').checked=edited.rtscts;$('ncc').value=edited.ncc_number;$('code').value=edited.code_number;$('connect').value=edited.connect_seconds;$('session').value=edited.session_seconds;$('init').value=edited.serial_init.join('\n');mode();}catch(error){message(error.message,true);}});
+$('settings').addEventListener('submit',event=>{event.preventDefault();perform('save');});$('probe').addEventListener('click',()=>perform('probe'));
+$('close').addEventListener('click',async()=>{try{await request('POST',{action:'close'});message('Settings closed. You can close this tab.');$('settings').hidden=true;}catch(error){message(error.message,true);}});load();
+</script>
+</html>

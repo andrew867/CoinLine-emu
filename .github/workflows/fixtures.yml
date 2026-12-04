@@ -10,6 +10,9 @@ on:
       - "fixtures/**"
       - "tests/fixtures/**"
       - "tools/line-jack/**"
+      - "tools/modem-bridge/**"
+      - "tools/windows/portable/**"
+      - "tests/test_external_modem*.py"
       - "requirements-dev.txt"
       - ".github/workflows/fixtures.yml"
   pull_request:
@@ -17,6 +20,9 @@ on:
       - "fixtures/**"
       - "tests/fixtures/**"
       - "tools/line-jack/**"
+      - "tools/modem-bridge/**"
+      - "tools/windows/portable/**"
+      - "tests/test_external_modem*.py"
       - "requirements-dev.txt"
       - ".github/workflows/fixtures.yml"
 
@@ -35,6 +41,12 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Run fixture schema tests
         run: pytest tests/fixtures -q
+      - name: Install external FSK modem tool
+        run: sudo apt-get update && sudo apt-get install -y minimodem
+      - name: Install serial host discovery runtime
+        run: python -m pip install --require-hashes -r tools/windows/portable/requirements-modem.txt
+      - name: Run Linux PTY and real SIP FSK loopback checks
+        run: COINLINE_TEST_MINIMODEM="$(command -v minimodem)" python -m unittest discover -s tests -p 'test_external_modem*.py' -v
       - name: Install SIP loopback runtime
         run: pip install pyVoIP==1.6.8
       - name: Build native media worker
