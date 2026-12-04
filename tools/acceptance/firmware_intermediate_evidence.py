@@ -6,22 +6,53 @@ import binascii
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
+
+DECISION_SCHEMA = "coinline.demo.explicit-gate8-criterion-decision.v1"
+APPLICATION_SCHEMA = "coinline.firmware.criterion-application.v1"
+CRITERION_ID = "backed-up-erased-sector-v1"
+ACCEPTED_CRITERIA = (
+    "Only the observed first65536-byte erased sector may differ",
+    "Exact original sector backup is preserved",
+    "Both saved critical state copies are identical and CRC-valid",
+    "No completed replacement block or unexplained programming",
+    "Surrounding flash, all36 configuration records, original MT94 and retained blocks stay intact",
+)
+REMAINING_CRITERIA = (
+    "Actual automatic reason2 recovery on same registered job from preserved intermediate state",
+    "No second MT94, replacement job, rearm, reset or manual restoration of pre-interruption state",
+    "Exact approved135-block request and complete transfer with full UART delivery",
+    "Correct NOR erase/program behavior and final active image/container",
+    "Retained blocks unchanged and target version/configuration/default35 verified",
+    "Normal target service and a separate normal warm-start service check",
+    "Final exact Linux source/package/platform pairing",
+    "Strict interrupted-byte evidence qualification, with original validator failure retained",
+)
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load_recovery_proof(path, approval_path):
+def load_recovery_proof(path, approval_path, original_decision_path=None, original_decision_sha256=None):
     """Load immutable local evidence references, without changing saved bytes."""
     raw = path.read_bytes()
     manifest = json.loads(raw)
-    if not isinstance(manifest, dict) or manifest.get("schema") != "coinline.backed-up-sector-proof.v1":
+    if not isinstance(manifest, dict) or manifest.get("schema") not in (
+            "coinline.backed-up-sector-proof.v1", "coinline.backed-up-sector-proof.v2"):
         raise ValueError("Unsupported intermediate proof schema")
+    if (original_decision_path is None or not isinstance(original_decision_sha256, str)
+            or re.fullmatch(r"[0-9a-f]{64}", original_decision_sha256) is None):
+        raise ValueError("Intermediate proof requires an independent original decision file and SHA-256 pin")
+    original = original_decision_path.read_bytes()
+    if digest(original) != original_decision_sha256:
+        raise ValueError("Original criterion decision does not match its independent SHA-256 pin")
     parts = {}
     required = {"approval", "intermediate", "causal", "catalogue", "flash_trace", "first_primary", "state_audit",
                 "battery", "nvram", "program_flash"}
+    if manifest["schema"] == "coinline.backed-up-sector-proof.v2":
+        required.add("original_decision")
     if set(manifest.get("parts", {})) != required:
         raise ValueError("Intermediate proof requires every declared evidence part")
     for role, reference in manifest["parts"].items():
@@ -31,7 +62,42 @@ def load_recovery_proof(path, approval_path):
         parts[role] = content
     if parts["approval"] != approval_path.read_bytes():
         raise ValueError("Intermediate criterion approval does not match the proof")
-    return {"parts": parts, "proof_manifest_sha256": digest(raw)}
+    if "original_decision" in parts and parts["original_decision"] != original:
+        raise ValueError("Proof parent differs from the independently supplied original decision")
+    parts["original_decision"] = original
+    return {"parts": parts, "proof_manifest_sha256": digest(raw),
+            "original_decision_sha256": original_decision_sha256}
+
+
+def criterion_approval_qualified(proof):
+    """Keep immutable operator decisions separate from later evidence bindings."""
+    parts = proof["parts"]
+    approval = json.loads(parts["approval"])
+    original = json.loads(parts["original_decision"])
+    expected = proof["original_decision_sha256"]
+    if not isinstance(expected, str) or re.fullmatch(r"[0-9a-f]{64}", expected) is None:
+        return False
+    if digest(parts["original_decision"]) != expected or original.get("schema") != DECISION_SCHEMA:
+        return False
+    if any(key.startswith("parentDecision") for key in original):
+        return False
+    for record in (original, approval):
+        if (record.get("criterionId", CRITERION_ID) != CRITERION_ID
+                or record.get("acceptedIntermediateCriteria") != list(ACCEPTED_CRITERIA)
+                or record.get("requiredRemainingCriteria") != list(REMAINING_CRITERIA)
+                or record.get("historicalOriginalUnchangedFlashFailurePreserved") is not True
+                or record.get("qualifiesRecoveryBeforeActualRun") is not False):
+            return False
+    if approval.get("schema") == DECISION_SCHEMA:
+        return parts["approval"] == parts["original_decision"]
+    return (approval.get("schema") == APPLICATION_SCHEMA
+            and approval.get("criterionId") == CRITERION_ID
+            and approval.get("representsNewUserDecisionOrWaiver") is False
+            and approval.get("parentDecisionSha256") == expected
+            and type(approval.get("parentDecisionBytes")) is int
+            and approval["parentDecisionBytes"] == len(parts["original_decision"])
+            and approval.get("existingOperationAuthorizationReceipt")
+                == original.get("existingOperationAuthorizationReceipt"))
 
 
 def record_crc(data):
@@ -60,11 +126,10 @@ def backed_up_sector_qualification(before, interrupted, proof, expected_job_id):
         battery, nvram, container = (parts[key] for key in ("battery", "nvram", "program_flash"))
         source_hash = digest(before)
         checks["explicit_approval_and_exact_source"] = (
-            approval.get("schema") == "coinline.demo.explicit-gate8-criterion-decision.v1"
+            criterion_approval_qualified(proof)
             and approval.get("job") == intermediate.get("job") == expected_job_id
             and approval.get("historicalOriginalUnchangedFlashFailurePreserved") is True
             and approval.get("qualifiesRecoveryBeforeActualRun") is False
-            and bool(approval.get("acceptedIntermediateCriteria"))
             and causal.get("sourceSha256") == source_hash
             and catalogue["compiled_profile_binding"]["program_sha256"] == source_hash)
         checks["approved_intermediate_and_causal_binding"] = (
@@ -86,6 +151,9 @@ def backed_up_sector_qualification(before, interrupted, proof, expected_job_id):
             and interrupted[:65536] == b"\xff" * 65536 and interrupted[65536:] == before[65536:])
         result.update(proof_manifest_sha256=proof["proof_manifest_sha256"],
                       approval_sha256=digest(parts["approval"]),
+                      original_decision_sha256=proof["original_decision_sha256"],
+                      criterion_id=CRITERION_ID,
+                      approval_schema=approval.get("schema"),
                       intermediate_manifest_sha256=digest(parts["intermediate"]))
         if not (battery[:6] == b"CLBAT1" and len(battery) == 534 + 524288
                 and struct.unpack_from("<IIII", battery, 6) == (1, 512, 524288, 0)):

@@ -60,7 +60,22 @@ def recovery_fixture():
              "state_audit": encoded({}), "first_primary": encoded({"artifacts": {}}),
              "approval": encoded({"schema": "coinline.demo.explicit-gate8-criterion-decision.v1", "job": "job-a",
                  "historicalOriginalUnchangedFlashFailurePreserved": True,
-                 "qualifiesRecoveryBeforeActualRun": False, "acceptedIntermediateCriteria": ["exact backed-up erase only"]})}
+                 "qualifiesRecoveryBeforeActualRun": False,
+                 "acceptedIntermediateCriteria": [
+                     "Only the observed first65536-byte erased sector may differ",
+                     "Exact original sector backup is preserved",
+                     "Both saved critical state copies are identical and CRC-valid",
+                     "No completed replacement block or unexplained programming",
+                     "Surrounding flash, all36 configuration records, original MT94 and retained blocks stay intact"],
+                 "requiredRemainingCriteria": [
+                     "Actual automatic reason2 recovery on same registered job from preserved intermediate state",
+                     "No second MT94, replacement job, rearm, reset or manual restoration of pre-interruption state",
+                     "Exact approved135-block request and complete transfer with full UART delivery",
+                     "Correct NOR erase/program behavior and final active image/container",
+                     "Retained blocks unchanged and target version/configuration/default35 verified",
+                     "Normal target service and a separate normal warm-start service check",
+                     "Final exact Linux source/package/platform pairing",
+                     "Strict interrupted-byte evidence qualification, with original validator failure retained"]})}
     proof = {"parts": parts, "proof_manifest_sha256": digest(b"synthetic proof manifest")}
     refresh_fixture_hashes(proof)
     return before, after, proof
@@ -86,6 +101,9 @@ def refresh_fixture_hashes(proof):
     approval.update(preservedIntermediateManifestSha256=digest(parts["intermediate"]),
                     causalAssessmentSha256=digest(parts["causal"]), firstPrimarySha256=digest(parts["first_primary"]))
     parts["approval"] = encoded(approval)
+    if approval["schema"] == "coinline.demo.explicit-gate8-criterion-decision.v1":
+        parts["original_decision"] = parts["approval"]
+        proof["original_decision_sha256"] = digest(parts["original_decision"])
 
 
 def test_approved_backed_up_sector_preserves_original_failure_and_remaining_gates():
@@ -104,6 +122,16 @@ def test_approved_backed_up_sector_preserves_original_failure_and_remaining_gate
     assert accepted["intermediate_active_unchanged"] is False
     args["retained_records"] = []
     assert not interruption_qualification(**args)["qualified"]
+
+
+@pytest.mark.parametrize("criteria", [["anything"], ["unchanged only"], "x", {"a": 1}])
+def test_rejects_truthy_unrelated_criterion_with_refreshed_hashes(criteria):
+    before, after, proof = recovery_fixture()
+    approval = json.loads(proof["parts"]["approval"])
+    approval["acceptedIntermediateCriteria"] = criteria
+    proof["parts"]["approval"] = encoded(approval)
+    refresh_fixture_hashes(proof)
+    assert not backed_up_sector_qualification(before, after, proof, "job-a")["qualified"]
 
 
 @pytest.mark.parametrize("mutation", ["outside_sector", "not_erased", "backup", "critical_mismatch",
@@ -163,16 +191,20 @@ def test_loader_requires_all_material_hashes_and_the_same_approval(tmp_path):
         path.write_bytes(content)
         references[role] = {"path": path.name, "bytes": len(content), "sha256": digest(content)}
     manifest = tmp_path / "proof.json"
-    manifest.write_bytes(encoded({"schema": "coinline.backed-up-sector-proof.v1", "parts": references}))
-    loaded = load_recovery_proof(manifest, tmp_path / "approval.bin")
+    manifest.write_bytes(encoded({"schema": "coinline.backed-up-sector-proof.v2", "parts": references}))
+    original = tmp_path / "original_decision.bin"
+    pin = proof["original_decision_sha256"]
+    loaded = load_recovery_proof(manifest, tmp_path / "approval.bin", original, pin)
     assert backed_up_sector_qualification(before, after, loaded, "job-a")["qualified"]
     (tmp_path / "battery.bin").write_bytes(b"bad")
     with pytest.raises(ValueError, match="length/hash"):
-        load_recovery_proof(manifest, tmp_path / "approval.bin")
+        load_recovery_proof(manifest, tmp_path / "approval.bin", original, pin)
     (tmp_path / "battery.bin").write_bytes(proof["parts"]["battery"])
     wrong = tmp_path / "wrong-approval.json"; wrong.write_text("{}")
     with pytest.raises(ValueError, match="approval"):
-        load_recovery_proof(manifest, wrong)
+        load_recovery_proof(manifest, wrong, original, pin)
+    with pytest.raises(ValueError, match="independent"):
+        load_recovery_proof(manifest, tmp_path / "approval.bin")
 
 
 def test_cli_loads_approved_mode_without_hiding_unfinished_transfer(tmp_path):
@@ -185,7 +217,7 @@ def test_cli_loads_approved_mode_without_hiding_unfinished_transfer(tmp_path):
     for role, content in proof["parts"].items():
         path = write(role + ".bin", content)
         refs[role] = {"path": Path(path).name, "bytes": len(content), "sha256": digest(content)}
-    manifest = write("proof.json", encoded({"schema": "coinline.backed-up-sector-proof.v1", "parts": refs}))
+    manifest = write("proof.json", encoded({"schema": "coinline.backed-up-sector-proof.v2", "parts": refs}))
     args = prefix_fixture()
     args["evidence"].update(sourceSha256=digest(before), artifactSha256=digest(before))
     command = [sys.executable, str(Path(__file__).resolve().parents[2] / "tools/acceptance/firmware_upgrade_evidence.py"),
@@ -204,6 +236,8 @@ def test_cli_loads_approved_mode_without_hiding_unfinished_transfer(tmp_path):
     missing = subprocess.run([*command, "--output", str(tmp_path / "missing.json")], capture_output=True, text=True)
     assert missing.returncode == 2 and not (tmp_path / "missing.json").exists()
     result = subprocess.run([*command, "--intermediate-criterion-approval", str(tmp_path / "approval.bin"),
+        "--intermediate-original-decision", str(tmp_path / "original_decision.bin"),
+        "--intermediate-original-decision-sha256", proof["original_decision_sha256"],
         "--output", str(tmp_path / "result.json")], capture_output=True, text=True)
     assert result.returncode == 1, result.stderr
     report = json.loads((tmp_path / "result.json").read_text())

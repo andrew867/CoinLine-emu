@@ -75,7 +75,12 @@ hardware and records bounded evidence.
   64 KiB sector, with its exact original SRAM backup, identical CRC-valid
   pending recovery records, no completed replacement block or programming,
   and intact surrounding flash, all 36 records, original MT94 and retained
-  blocks. The approval must bind the exact intermediate and causal evidence.
+  blocks. The approval must bind the exact intermediate and causal evidence,
+  the supported criterion identity and every remaining requirement. A derived
+  evidence application uses a distinct schema and binds the immutable
+  original decision bytes to an independently supplied SHA-256 pin. A truthy
+  field or a rehashed substitute decision is insufficient. The original user
+  decision must not be edited to add a later application's identifier.
   The literal unchanged-image result remains recorded even in this mode.
 - The persisted container remains valid and seed-bound.
 - Any guest writes before interruption are reported. They must not produce a

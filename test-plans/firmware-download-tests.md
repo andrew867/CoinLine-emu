@@ -232,19 +232,35 @@ Packet 2 remains unacknowledged under the audited write-2/ACK1 guard. Keep byte
 files private and uncommitted. This proof does not relax the unchanged-flash
 assertion, retained full receipt, or any final acceptance requirement.
 
-For an explicitly accepted backed-up erased-sector criterion, add both:
+For an explicitly accepted backed-up erased-sector criterion, supply all four:
 
 ```text
 --intermediate-recovery-proof <immutable-proof-manifest.json>
 --intermediate-criterion-approval <exact-approval-receipt.json>
+--intermediate-original-decision <independent-original-decision.json>
+--intermediate-original-decision-sha256 <independently-known-sha256>
 ```
 
-The proof manifest uses schema `coinline.backed-up-sector-proof.v1`. Its `parts`
+The proof manifest uses schema `coinline.backed-up-sector-proof.v2`. Its `parts`
 map contains `approval`, `intermediate`, `causal`, `catalogue`, `first_primary`,
-`state_audit`, `flash_trace`, `battery`, `nvram` and `program_flash`. Each reference
+`state_audit`, `flash_trace`, `battery`, `nvram`, `program_flash` and
+`original_decision`. Each reference
 has a local `path`, byte count `bytes` and `sha256`. The approval receipt binds
 the exact intermediate manifest, causal report and first primary; those bind
 the source layout, configuration catalogue, trace and saved-state hashes.
+The original decision file is supplied independently, must match its external
+SHA-256 pin and must equal the proof's original-decision bytes. Keep its text,
+time, schema and bytes unchanged. An original decision must contain the exact
+five supported intermediate criteria and eight remaining requirements.
+A derived application instead uses the distinct
+`coinline.firmware.criterion-application.v1` schema, exact
+`criterionId: backed-up-erased-sector-v1`, original decision hash and byte
+count, unchanged criterion lists, and `representsNewUserDecisionOrWaiver: false`.
+It cannot present itself as an original user decision. Legacy proof-v1 remains
+available for exact original decisions with the same independent file and pin;
+it does not promote a derived record to an original decision. Include refusal
+controls for truthy unrelated criteria, changed remaining requirements,
+wrong application schemas, missing or forged parents and refreshed hashes.
 The verifier recomputes sector contents, backup equality, both critical CRCs
 and pending state, record CRC/type/init/body checks and retained-block equality.
 It permits no programming or completed replacement block. The original

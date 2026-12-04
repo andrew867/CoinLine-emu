@@ -296,7 +296,11 @@ def main():
     parser.add_argument("--intermediate-recovery-proof", type=Path,
                         help="immutable evidence manifest for an explicitly approved backed-up erased sector")
     parser.add_argument("--intermediate-criterion-approval", type=Path,
-                        help="exact approval receipt bound by the intermediate recovery proof")
+                        help="original decision or distinct derived application bound by the intermediate proof")
+    parser.add_argument("--intermediate-original-decision", type=Path,
+                        help="independently supplied immutable original criterion decision")
+    parser.add_argument("--intermediate-original-decision-sha256",
+                        help="independent SHA-256 pin for the original decision, required in backed-up-sector mode")
     parser.add_argument("--expected-job-id", help="registered job identifier shared by both sessions")
     parser.add_argument("--output", type=Path, required=True, help="new JSON evidence report")
     args = parser.parse_args()
@@ -305,9 +309,10 @@ def main():
         parser.error("NCC target-version mode requires controller identifier, version, firmware ID and warm flash")
     if args.target_version_proof and args.post_restart_vfd_snapshots:
         parser.error("Choose either NCC target-version proof or legacy VFD version evidence")
-    recovery_args = (args.intermediate_recovery_proof, args.intermediate_criterion_approval)
+    recovery_args = (args.intermediate_recovery_proof, args.intermediate_criterion_approval,
+                     args.intermediate_original_decision, args.intermediate_original_decision_sha256)
     if any(recovery_args) and (not all(recovery_args) or not args.interruption_evidence):
-        parser.error("Backed-up-sector mode requires both proof and approval, with interruption evidence")
+        parser.error("Backed-up-sector mode requires proof, approval, independent original decision and its SHA-256 pin, with interruption evidence")
     try:
         recovery_proof = load_recovery_proof(*recovery_args) if all(recovery_args) else None
     except (OSError, AttributeError, KeyError, TypeError, ValueError) as error:
