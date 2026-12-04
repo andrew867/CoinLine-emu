@@ -1,9 +1,29 @@
 # Current CoinLine emulator development handoff
 
-**Internal continuity record, not for redistribution. Updated 3 December
+**Internal continuity record, not for redistribution. Updated 4 December
 2026.** This file is the first stop for the next emulator session. It separates
 verified results from unfinished work and avoids repeating the same repository
 survey.
+
+## First interrupted firmware download, 4 December 2026
+
+The registered first phase reached actual packet-2 write with ACK1 and a single
+scoped fault claim, then stopped normally. Its full unchanged-active-image
+criterion **failed**: the first 64 KiB is erased, with 64,873 changed bytes and
+no changes beyond that sector. The exact original sector is present in stopped
+SRAM, and the two critical recovery-state copies are identical and CRC-valid.
+Bound-input analysis establishes backup and erase before waiting for the full
+4 KiB application block. Do not suppress that erase or reinterpret the backup
+as an unchanged active image. The existing interrupted RX/UART equality check
+also fails, with 2,062 socket bytes and 1,147 guest UART bytes.
+
+See [the first-interruption conflict](../status/firmware-first-interruption-conflict-2026-12-04.md)
+for evidence hashes and limits. Preserve the actual three stopped-state files
+bound by `build-dla-gate8-20261204/failed-first-intermediate-manifest-v1.json`.
+They supersede the starting state for any future retained attempt. Retained
+retry, reset, rearm and restore are held pending an explicit criterion decision.
+No same-job reason-2 recovery, target apply, target service or Gate 8 pass is
+claimed. The earlier clock and scheduling milestones retain their original scope.
 
 ## Shipping qualification, 2 December 2026
 
