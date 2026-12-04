@@ -21,7 +21,42 @@ sys.path.insert(0, str(SOURCE / "tools/modem-bridge"))
 import modem_serial
 from modem_bridge import configuration
 from modem_minimodem import Minimodem
-from modem_sip import CarrierObserver, alaw_decode, alaw_encode, mulaw_decode, mulaw_encode
+from modem_sip import CarrierObserver, SipMinimodemEndpoint, alaw_decode, alaw_encode, mulaw_decode, mulaw_encode
+from modem_protocol import CallFailed
+
+
+class DecoderLossClassificationTests(unittest.IsolatedAsyncioTestCase):
+    def endpoint(self):
+        endpoint=SipMinimodemEndpoint({"sip_peer_host":"127.0.0.1","sip_peer_port":5060,"sip_targets":{"ncc":"fixture"}})
+        mark=[int(10000*math.sin(math.tau*1200*i/8000)) for i in range(160)]
+        return endpoint,mark
+
+    async def test_decoder_loss_requires_fresh_confirmed_idle_and_never_masks_child_failure(self):
+        for mode in ("no-mark","stale-mark","child-failed"):
+            with self.subTest(mode=mode):
+                endpoint,mark=self.endpoint()
+                if mode!="no-mark":
+                    for _ in range(3):endpoint.observe_carrier(mark)
+                if mode=="stale-mark":await asyncio.sleep(.11)
+                endpoint.modem.no_carrier.set()
+                if mode=="child-failed":endpoint.modem.failure.set()
+                with self.assertRaises(CallFailed):await asyncio.wait_for(endpoint.modem_failure(),1)
+
+    async def test_idle_mark_does_not_allow_unlocked_broadband_noise_to_hold_carrier(self):
+        endpoint,mark=self.endpoint()
+        for _ in range(3):endpoint.observe_carrier(mark)
+        endpoint.modem.no_carrier.set();monitor=asyncio.create_task(endpoint.modem_failure())
+        try:
+            async with asyncio.timeout(1):
+                while not endpoint.observations.get("decoder_frame_sync_losses_during_idle_mark"):await asyncio.sleep(0)
+            self.assertFalse(monitor.done())
+            source=random.Random(5210)
+            for _ in range(9):endpoint.observe_carrier([source.randrange(-16000,16001) for _ in range(160)])
+            with self.assertRaises(CallFailed) as caught:
+                endpoint.observe_carrier([source.randrange(-16000,16001) for _ in range(160)])
+            self.assertEqual(str(caught.exception),"minimodem_unsynchronized_media")
+        finally:
+            monitor.cancel();await asyncio.gather(monitor,return_exceptions=True)
 
 
 class ConfigurationReviewTests(unittest.TestCase):
@@ -266,6 +301,50 @@ class ServerReviewTests(unittest.IsolatedAsyncioTestCase):
 @unittest.skipUnless(sys.platform.startswith("linux") and os.environ.get("COINLINE_TEST_MINIMODEM"),
                      "An explicit actual minimodem executable is required")
 class ToolReviewTests(unittest.IsolatedAsyncioTestCase):
+    async def test_actual_frame_loss_during_idle_mark_preserves_next_burst_but_refuses_noise(self):
+        asyncio.get_running_loop().set_debug(False)
+        for encode,decode in ((mulaw_encode,mulaw_decode),(alaw_encode,alaw_decode)):
+            with self.subTest(codec=encode.__name__):
+                endpoint=SipMinimodemEndpoint({"sip_peer_host":"127.0.0.1","sip_peer_port":5060,
+                    "sip_targets":{"ncc":"fixture"},"minimodem_path":os.environ["COINLINE_TEST_MINIMODEM"]})
+                modem=endpoint.modem;pump=monitor=None
+                try:
+                    async with asyncio.timeout(15):
+                        await modem.start();monitor=asyncio.create_task(endpoint.modem_failure())
+                        async def transfer():
+                            while True:
+                                samples=[decode(encode(v)) for v in await modem.transmit_audio()]
+                                await modem.receive_audio(samples);endpoint.observe_carrier(samples)
+                        pump=asyncio.create_task(transfer())
+                        async def exact(count):
+                            data=b""
+                            while len(data)<count:data+=await modem.read(4096)
+                            return data
+                        await modem.write(b"ACK123");self.assertEqual(await exact(6),b"ACK123")
+                        while not endpoint.observations.get("decoder_frame_sync_losses_during_idle_mark"):
+                            if pump.done():await pump
+                            if monitor.done():await monitor
+                            await asyncio.sleep(.005)
+                        self.assertFalse(monitor.done())
+                        await modem.write(b"END456");self.assertEqual(await exact(6),b"END456")
+                        pump.cancel();await asyncio.gather(pump,return_exceptions=True);pump=None
+                        source=random.Random(5210);rejected=False
+                        for _ in range(80):
+                            samples=[decode(encode(source.randrange(-16000,16001))) for _ in range(160)]
+                            await modem.receive_audio(samples)
+                            try:endpoint.observe_carrier(samples)
+                            except CallFailed:
+                                rejected=True;break
+                            await asyncio.sleep(.001)
+                            if monitor.done():
+                                with self.assertRaises(CallFailed):await monitor
+                                rejected=True;break
+                        self.assertTrue(rejected,"Actual unlocked/noisy media must still fail closed")
+                finally:
+                    for task in (pump,monitor):
+                        if task:task.cancel();await asyncio.gather(task,return_exceptions=True)
+                    await modem.close()
+
     async def test_actual_decoder_reports_loss_on_seeded_noise_after_received_data(self):
         asyncio.get_running_loop().set_debug(False)
         for encode,decode in ((mulaw_encode,mulaw_decode),(alaw_encode,alaw_decode)):
@@ -297,7 +376,7 @@ class ToolReviewTests(unittest.IsolatedAsyncioTestCase):
                             await modem.receive_audio(noise)
                         self.assertTrue(observer.active)
                         await asyncio.wait_for(modem.no_carrier.wait(),3)
-                        self.assertTrue(modem.observations["rx_decoder_carrier_lost"])
+                        self.assertTrue(modem.observations["rx_decoder_frame_sync_lost"])
                 finally:
                     if pump:pump.cancel();await asyncio.gather(pump,return_exceptions=True)
                     await modem.close()
@@ -324,7 +403,7 @@ class ToolReviewTests(unittest.IsolatedAsyncioTestCase):
                 for _ in range(60):
                     await modem.receive_audio([0] * 160)
                 await asyncio.wait_for(modem.no_carrier.wait(), 3)
-                self.assertTrue(modem.observations["rx_decoder_carrier_lost"])
+                self.assertTrue(modem.observations["rx_decoder_frame_sync_lost"])
         finally:
             if pump:
                 pump.cancel()

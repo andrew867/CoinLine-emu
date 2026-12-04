@@ -74,8 +74,12 @@ It supports one directly configured IPv4 UDP SIP peer, G.711 PCMU or PCMA,
 registrar authentication, SIP proxies, route sets or SRTP. The existing host
 SIP modem service is the intended counterpart; source defaults do not establish
 an enabled peer. Received 1,200 Hz mark energy gates the initial software carrier,
-separately from SIP answer. Retention uses media energy and actual minimodem
-decoder-loss reports; it is not continuous FSK lock or hardware training.
+separately from SIP answer. Retention distinguishes actual minimodem frame-sync
+loss from a physical carrier assertion. The tool can report no decoded frames
+during ordinary steady-mark idle. Only three fresh mark frames permit that
+idle condition; child failure or unlocked non-mark activity still fails closed,
+the latter within the existing ten-frame media-loss bound. This is not
+continuous FSK lock or hardware training.
 Seeded broadband-noise controls exercise initial carrier refusal over real
 RTP/PCMU and actual minimodem decoder loss after valid data through both codecs.
 The media-energy observer remains active on that noise after mark acquisition;

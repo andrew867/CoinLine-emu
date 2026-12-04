@@ -327,7 +327,9 @@ assert received==payload;s.close()
 
 class FakeMinimodem:
     """Lifecycle fixture only, provides no FSK byte interoperability evidence."""
-    def __init__(self):self.failure=asyncio.Event();self.no_carrier=asyncio.Event();self.queue=asyncio.Queue();self.observations={};self.closed=False
+    def __init__(self):
+        self.failure=asyncio.Event();self.no_carrier=asyncio.Event();self.decoder_locked=asyncio.Event();self.decoder_locked.set()
+        self.queue=asyncio.Queue();self.observations={};self.closed=False
     def check(self):pass
     async def start(self):pass
     async def transmit_audio(self):return [0]*160

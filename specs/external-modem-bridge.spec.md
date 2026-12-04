@@ -23,7 +23,11 @@ A loopback TCP handshake or SIP 200 response alone cannot assert carrier.
 The serial adapter must establish CONNECT and the configured carrier policy.
 The SIP adapter acquires received 1,200 Hz mark energy, then retains software
 carrier while media energy continues and monitors the actual decoder's
-carrier-loss report. This is a media-activity heuristic, not a modem-training
+frame-synchronization report. The decoder's no-frame report alone cannot prove
+carrier loss: three fresh steady-mark frames explicitly permit ordinary idle
+between data bursts. Unlocked media without mark fails within the existing
+ten-frame media-loss bound; stale mark and failed child processes do not qualify.
+This is a media-activity heuristic, not a modem-training
 or continuous FSK-lock assertion; noisy media after acquisition is not qualified.
 Modem data cannot contain control-frame bytes
 after this boundary has been removed. EOF, failure, timeout, carrier loss,

@@ -41,6 +41,7 @@ class Minimodem:
         self.tx = self.rx = None
         self.failure = asyncio.Event()
         self.no_carrier = asyncio.Event()
+        self.decoder_locked = asyncio.Event()
         self.tx_finished = asyncio.Event()
         self.audio_drained = asyncio.Event()
         self.draining = False
@@ -112,8 +113,14 @@ class Minimodem:
             while b"\n" in pending:
                 line, _, suffix = pending.partition(b"\n")
                 pending = bytearray(suffix)
+                if label == "rx" and line.startswith(b"### CARRIER "):
+                    self.decoder_locked.set()
                 if label == "rx" and line.startswith(b"### NOCARRIER "):
-                    self.observations["rx_decoder_carrier_lost"] = True
+                    # This tool reports failed asynchronous frame searches,
+                    # including normal mark between bursts, not physical DCD.
+                    self.observations["rx_decoder_frame_sync_lost"] = True
+                    self.observations["rx_decoder_frame_sync_losses"] = self.observations.get("rx_decoder_frame_sync_losses", 0) + 1
+                    self.decoder_locked.clear()
                     self.no_carrier.set()
         self.observations[label + "_stderr_sha256"] = hashlib.sha256(content).hexdigest()
         self.observations[label + "_stderr_bytes"] = len(content)

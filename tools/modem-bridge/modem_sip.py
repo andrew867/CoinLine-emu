@@ -137,6 +137,8 @@ class CarrierObserver:
     def __init__(self):
         self.good = self.bad = 0
         self.active = False
+        self.mark_frames = 0
+        self.mark = False
 
     def push(self, samples):
         total = sum(v*v for v in samples)
@@ -149,7 +151,9 @@ class CarrierObserver:
         # Acquire on the expected steady mark, then retain through modulated
         # frames while actual media energy continues. Decoded-byte integrity
         # and RTP continuity are separate checks, not inferred from this gate.
-        good = bool(samples) and total/len(samples) >= 250000 and (self.active or energy >= .65)
+        self.mark = bool(samples) and total/len(samples) >= 250000 and energy >= .65
+        self.mark_frames = self.mark_frames + 1 if self.mark else 0
+        good = bool(samples) and total/len(samples) >= 250000 and (self.active or self.mark)
         self.good = self.good + 1 if good else 0
         self.bad = 0 if good else self.bad + 1
         if not self.active and self.good >= 3: self.active = True;return "carrier"
@@ -167,6 +171,7 @@ class SipMinimodemEndpoint:
         self.call_id=secrets.token_hex(16);self.local_tag=secrets.token_hex(8);self.branch="z9hG4bK"+secrets.token_hex(8)
         self.observations={"backend":"sip-minimodem","modulation":"Bell202-FSK-1200", "bell212a_dpsk_interoperability_qualified":False,
                            "rtp_tx_packets":0,"rtp_rx_packets":0,"rtp_duplicates_or_late":0}
+        self.carrier_observer=CarrierObserver();self.last_media_at=None;self.unsynchronized_frames=0
 
     def check(self): self.modem.check()
 
@@ -259,8 +264,19 @@ class SipMinimodemEndpoint:
             if line.startswith("SIP/2.0 200 ") and self.matching_response(h,"1 INVITE"):
                 await self.signal_send(self.request("ACK",1,branch="z9hG4bK"+secrets.token_hex(8)))
 
+    def observe_carrier(self,audio):
+        self.last_media_at=asyncio.get_running_loop().time()
+        result=self.carrier_observer.push(audio)
+        if self.carrier_observer.active and not self.modem.decoder_locked.is_set() and not self.carrier_observer.mark:
+            self.unsynchronized_frames+=1
+        else:self.unsynchronized_frames=0
+        # The existing ten-frame media-loss bound also limits activity which
+        # has neither an idle mark nor actual decoder frame synchronization.
+        if self.unsynchronized_frames>=10:raise CallFailed("minimodem_unsynchronized_media",3)
+        return result
+
     async def receive_media(self,channel):
-        loop=asyncio.get_running_loop();observer=CarrierObserver();expected=None;stamp=None;ssrc=None;pending={};gap_at=None
+        loop=asyncio.get_running_loop();expected=None;stamp=None;ssrc=None;pending={};gap_at=None
         while True:
             timeout=max(.001,.1-(loop.time()-gap_at)) if gap_at is not None else .5
             try:packet,address=await asyncio.wait_for(loop.sock_recvfrom(self.media,2048),timeout)
@@ -277,7 +293,7 @@ class SipMinimodemEndpoint:
             while expected in pending:
                 audio=pending.pop(expected);self.observations["rtp_rx_packets"]+=1
                 await self.modem.receive_audio(audio)
-                carrier=observer.push(audio)
+                carrier=self.observe_carrier(audio)
                 if carrier=="carrier":
                     await channel.carrier_on()
                     self.observations.update(carrier_source="1200 Hz mark acquisition, then media energy and decoder-loss monitoring",
@@ -312,16 +328,23 @@ class SipMinimodemEndpoint:
             await asyncio.wait_for(self.queue.put(data),1)
 
     async def modem_failure(self):
-        failure=asyncio.create_task(self.modem.failure.wait())
-        loss=asyncio.create_task(self.modem.no_carrier.wait())
-        try:
-            done,_=await asyncio.wait((failure,loss),return_when=asyncio.FIRST_COMPLETED)
-            if not self.closing:
-                raise CallFailed("minimodem_decoder_carrier_lost" if loss in done else "minimodem_child_failed",3)
-        finally:
-            for task in (failure,loss):
-                if not task.done():task.cancel()
-            await asyncio.gather(failure,loss,return_exceptions=True)
+        while not self.closing:
+            failure=asyncio.create_task(self.modem.failure.wait())
+            loss=asyncio.create_task(self.modem.no_carrier.wait())
+            try:
+                done,_=await asyncio.wait((failure,loss),return_when=asyncio.FIRST_COMPLETED)
+                if self.closing:return
+                if failure in done:raise CallFailed("minimodem_child_failed",3)
+                observer=self.carrier_observer
+                fresh=self.last_media_at is not None and asyncio.get_running_loop().time()-self.last_media_at<=.1
+                if not (fresh and observer.active and observer.mark_frames>=3):
+                    raise CallFailed("minimodem_decoder_frame_sync_lost",3)
+                self.observations["decoder_frame_sync_losses_during_idle_mark"]=self.observations.get("decoder_frame_sync_losses_during_idle_mark",0)+1
+                self.modem.no_carrier.clear()
+            finally:
+                for task in (failure,loss):
+                    if not task.done():task.cancel()
+                await asyncio.gather(failure,loss,return_exceptions=True)
 
     async def open(self,route,alias,channel):
         self.check();target=self.value["sip_targets"].get(route)
