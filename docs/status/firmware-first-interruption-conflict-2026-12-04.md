@@ -24,7 +24,7 @@ sector. These joined observations support an early guest-directed erase;
 instruction-by-instruction runtime provenance was not captured. A backup is
 recovery evidence, not an unchanged physical image.
 
-The current interrupted transport/UART equality assertion also fails. The
+The original interrupted transport/UART equality assertion also failed. The
 socket received 2,062 bytes and delivered 1,147 bytes to the guest UART before
 the interruption. The capture summary reports no truncation. Full raw inbound
 NCC evidence is available in the preserved UART-read log. The existing strict
@@ -38,8 +38,18 @@ the saved UART hash and an exact prefix of the sender stream. That sender stream
 is derived from the pinned sender and registered target, with the observed
 control prefix; its full hash independently matches the saved socket hash.
 This is derived content correlation, not a new raw socket capture. Packet 2
-remains incomplete at the UART. Full socket/UART equality still fails, and no
-assertion has been relaxed.
+remains incomplete at the UART. Literal full socket/UART equality is false.
+
+A focused helper correction now distinguishes interrupted prefix evidence
+from complete retained receipt, matching the specification's session scopes.
+It requires actual byte inputs matching both recorded hashes and counts,
+an exact prefix, two CRC-valid socket packets in sequence, a complete first
+UART packet, and an explicit incomplete second tail. The audited packet-2
+write and ACK1 guard remains mandatory. Retained success still requires full
+equality. The 72 focused fixture checks pass, including corrupt-byte, count,
+role, missing-proof and retained-partial refusals. Offline assessment of the
+preserved first-session bytes passes this narrow correlation rule, while the
+physical-flash criterion and overall qualification remain failed.
 
 The actual stopped state is preserved. Retained retry, reset, rearm and restore
 remain on hold for an explicit decision on the acceptance conflict. Any
@@ -55,6 +65,7 @@ Private evidence remains under `build-dla-gate8-20261204/`, outside commits:
 | --- | --- |
 | `first-interruption-primary-v2.json` | `060feeeb0ea77712016cbd0f609088d72a21585f50242d601c2710c398893be9` |
 | `first-interrupted-byte-evidence-v1.json` | `9e06c9f9686120ce3cf245a98841baa614e17b4b2877284b36666d9f0e95a13d` |
+| `interrupted-uart-actual-assessment-v1.json` | `19c3dbbfdebb1cfcf317b3b8ab7d7ffae77fc312899bb34c463f6978b4f2ae6e` |
 | `failed-first-intermediate-manifest-v1.json` | `3d3ba102146e5cd3afe5fdcd48f6e08389a5322e108e21191e9ffd5f0017fb09` |
 | `first-erase-cause-and-acceptance-conflict-v2.json` | `e7bab3204aa53ebcd29db1f2eba030c000592898d223963e05d60800177b9694` |
 | `first-saved-state-audit-v1.json` | `30ef5c8ea59839967f5a74c3efcbac749a71d474a23176d6cd80b86f2d3bb9e2` |
@@ -65,4 +76,6 @@ restart/service and final release pairing remain unverified.
 
 The preserved primary version 1 incorrectly classified raw inbound NCC evidence
 as absent. Version 2 corrects that availability statement using existing logs;
-both original physical-flash and full socket/UART equality failures remain.
+the original physical-flash and old full socket/UART equality failures remain
+preserved. The helper correction is separately assessed, with no new native
+execution or change to firmware, runtime, flash, battery or retry state.

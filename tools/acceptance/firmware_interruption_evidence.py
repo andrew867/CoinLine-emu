@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Correlate audited interruption sessions with unchanged flash and raw summaries."""
 
+import binascii
 import hashlib
 import re
 
@@ -16,7 +17,70 @@ def blocks(value, expected):
             and len(value) == len(set(value)) and sorted(value) == expected)
 
 
-def wire_matches(evidence, records, *, interrupted):
+def interrupted_byte_qualification(row, proof):
+    """Verify a partial UART stream against independently hashed socket bytes.
+
+    Derived socket bytes remain labelled as derived and must match the actual
+    socket digest. This does not turn an incomplete second packet into receipt
+    or acknowledgement of that packet.
+    """
+    row = row if isinstance(row, dict) else {}
+    proof = proof if isinstance(proof, dict) else {}
+    socket = proof.get("socket_rx")
+    uart = proof.get("uart_rx")
+    byte_inputs = type(socket) is bytes and type(uart) is bytes
+    socket_origin = proof.get("socket_origin")
+    uart_origin = proof.get("uart_origin")
+    derivation = proof.get("socket_derivation_sha256")
+    checks = {
+        "byte_inputs_present": byte_inputs,
+        "explicit_byte_roles": (socket_origin in ("captured", "derived")
+                                and uart_origin in ("captured", "recovered-log")),
+        "derivation_role_consistent": (
+            bool(isinstance(derivation, str) and re.fullmatch(r"[0-9a-f]{64}", derivation))
+            if socket_origin == "derived" else socket_origin == "captured" and derivation is None),
+        "socket_count_and_sha_match": False,
+        "uart_count_and_sha_match": False,
+        "uart_exact_partial_prefix": False,
+        "two_socket_packets_crc_and_sequence_valid": False,
+        "first_packet_complete_at_uart": False,
+        "second_packet_incomplete_at_uart": False,
+    }
+    prefix_bytes = tail_bytes = None
+    if byte_inputs:
+        checks["socket_count_and_sha_match"] = (
+            integer(row.get("rx_bytes"), minimum=1) and len(socket) == row["rx_bytes"]
+            and hashlib.sha256(socket).hexdigest() == row.get("rx_sha256"))
+        checks["uart_count_and_sha_match"] = (
+            integer(row.get("uart_rx_bytes"), minimum=1) and len(uart) == row["uart_rx_bytes"]
+            and hashlib.sha256(uart).hexdigest() == row.get("uart_rx_sha256"))
+        checks["uart_exact_partial_prefix"] = 0 < len(uart) < len(socket) and socket.startswith(uart)
+        # Only the pre-data CRC prompts and request acknowledgements may precede
+        # the two 1 KiB packets at this specifically audited packet-2 cutpoint.
+        prefix_bytes = 0
+        while prefix_bytes < len(socket) and socket[prefix_bytes] in (0x43, 0x06, 0x15):
+            prefix_bytes += 1
+        packet_bytes = 3 + 1024 + 2
+        valid = len(socket) == prefix_bytes + 2 * packet_bytes
+        if valid:
+            for index in range(2):
+                at = prefix_bytes + index * packet_bytes
+                frame = socket[at:at + packet_bytes]
+                valid = valid and (frame[:3] == bytes((0x02, index + 1, (index + 1) ^ 0xff))
+                                  and binascii.crc_hqx(frame[3:-2], 0) == int.from_bytes(frame[-2:], "big"))
+        checks["two_socket_packets_crc_and_sequence_valid"] = valid
+        tail_bytes = len(uart) - prefix_bytes - packet_bytes
+        checks["first_packet_complete_at_uart"] = valid and tail_bytes >= 0
+        checks["second_packet_incomplete_at_uart"] = valid and 0 <= tail_bytes < packet_bytes
+    return {"checks": checks, "qualified": all(checks.values()),
+            "socket_origin": socket_origin, "uart_origin": uart_origin,
+            "socket_derivation_sha256": derivation,
+            "control_prefix_bytes": prefix_bytes, "incomplete_second_packet_bytes": tail_bytes,
+            "second_packet_complete": False,
+            "scope": "Interrupted prefix only; host write-2/ACK1 and every retained/final gate remain mandatory"}
+
+
+def wire_matches(evidence, records, *, interrupted, byte_proof=None):
     summaries = [r for r in records if isinstance(r, dict) and r.get("event") == "wire_summary"
                  and r.get("route") == "code_server"]
     if len(summaries) != 1 or not isinstance(evidence, dict):
@@ -27,19 +91,23 @@ def wire_matches(evidence, records, *, interrupted):
     if any(key not in row or key not in evidence or type(row[key]) is not type(evidence[key])
            or row[key] != evidence[key] for key in keys):
         return False
-    return (integer(row["connection"], minimum=1) and row["truncated"] is False
+    common = (integer(row["connection"], minimum=1) and row["truncated"] is False
             and row["open_cause"] == "tcp_connected"
             and row["close_cause"] in (("peer_closed",) if interrupted else ("peer_closed", "relay_release"))
             and integer(row["tx_bytes"], minimum=1) and integer(row["rx_bytes"], minimum=1)
-            and type(row["uart_rx_bytes"]) is int and row["uart_rx_bytes"] == row["rx_bytes"]
+            and integer(row["uart_rx_bytes"], minimum=1)
             and all(isinstance(row[key], str) and re.fullmatch(r"[0-9a-f]{64}", row[key])
-                    for key in ("tx_sha256", "rx_sha256", "uart_rx_sha256"))
-            and row["uart_rx_sha256"] == row["rx_sha256"])
+                    for key in ("tx_sha256", "rx_sha256", "uart_rx_sha256")))
+    if not common:
+        return False
+    if byte_proof is not None:
+        return interrupted and interrupted_byte_qualification(row, byte_proof)["qualified"]
+    return row["uart_rx_bytes"] == row["rx_bytes"] and row["uart_rx_sha256"] == row["rx_sha256"]
 
 
 def interruption_qualification(*, evidence, before, interrupted, expected_job_id,
                                expected_firmware_id, target_sha256, requested_blocks,
-                               first_records, retained_records):
+                               first_records, retained_records, first_byte_proof=None):
     evidence = evidence if isinstance(evidence, dict) else {}
     first = evidence.get("first")
     retained = evidence.get("retained")
@@ -75,7 +143,8 @@ def interruption_qualification(*, evidence, before, interrupted, expected_job_id
                                         and all(type(n) is int and n in selected for n in delivered_first)
                                         and len(delivered_first) == len(set(delivered_first))),
         "intermediate_active_unchanged": before == interrupted,
-        "first_wire_correlated": wire_matches(first.get("wire"), first_records, interrupted=True),
+        "first_wire_correlated": wire_matches(first.get("wire"), first_records, interrupted=True,
+                                              byte_proof=first_byte_proof),
         "retained_reason2": integer(retained.get("requestReason"), expected=2),
         "retained_plan": blocks(retained.get("requestedBlocks"), selected),
         "retained_complete": (retained.get("success") is True
@@ -87,5 +156,7 @@ def interruption_qualification(*, evidence, before, interrupted, expected_job_id
             "first_session_id": first.get("sessionId"), "retained_session_id": retained.get("sessionId"),
             "before_sha256": source_hash, "interrupted_sha256": hashlib.sha256(interrupted).hexdigest(),
             "intermediate_active_unchanged": checks["intermediate_active_unchanged"],
+            "first_interrupted_byte_proof": (interrupted_byte_qualification(first.get("wire", {}), first_byte_proof)
+                                             if first_byte_proof is not None else None),
             "checks": checks, "qualified": all(checks.values()),
             "scope": "Audited session correlation and intermediate flash; final transfer, NOR and separate restart/service remain mandatory"}

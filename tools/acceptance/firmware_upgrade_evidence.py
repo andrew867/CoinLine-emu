@@ -278,9 +278,31 @@ def main():
                         help="seed-bound saved program_flash between interrupted and retained sessions")
     parser.add_argument("--interrupted-modem-wire-trace", type=Path,
                         help="raw bounded wire-summary JSONL from the first interrupted run")
+    parser.add_argument("--interrupted-socket-rx", type=Path,
+                        help="captured or independently hash-matched derived first-session socket bytes")
+    parser.add_argument("--interrupted-uart-rx", type=Path,
+                        help="captured or hash-matched recovered first-session UART bytes")
+    parser.add_argument("--interrupted-socket-origin", choices=("captured", "derived"))
+    parser.add_argument("--interrupted-uart-origin", choices=("captured", "recovered-log"))
+    parser.add_argument("--interrupted-socket-derivation", type=Path,
+                        help="derivation record required for derived socket bytes; its SHA-256 is retained")
     parser.add_argument("--expected-job-id", help="registered job identifier shared by both sessions")
     parser.add_argument("--output", type=Path, required=True, help="new JSON evidence report")
     args = parser.parse_args()
+    byte_args = (args.interrupted_socket_rx, args.interrupted_uart_rx,
+                 args.interrupted_socket_origin, args.interrupted_uart_origin)
+    if any(byte_args) or args.interrupted_socket_derivation:
+        if not all(byte_args) or not args.interruption_evidence:
+            parser.error("Interrupted byte proof requires both byte files, both origins and interruption evidence")
+        if (args.interrupted_socket_origin == "derived") != bool(args.interrupted_socket_derivation):
+            parser.error("Only derived socket bytes require a socket derivation record")
+    first_byte_proof = ({"socket_rx": args.interrupted_socket_rx.read_bytes(),
+                         "uart_rx": args.interrupted_uart_rx.read_bytes(),
+                         "socket_origin": args.interrupted_socket_origin,
+                         "uart_origin": args.interrupted_uart_origin,
+                         "socket_derivation_sha256": (digest(args.interrupted_socket_derivation.read_bytes())
+                                                       if args.interrupted_socket_derivation else None)}
+                        if all(byte_args) else None)
     interruption_args = (args.interruption_evidence, args.interrupted_flash,
                          args.interrupted_modem_wire_trace, args.expected_job_id)
     if args.require_interruption_recovery or any(interruption_args):
@@ -319,7 +341,8 @@ def main():
         expected_job_id=args.expected_job_id, expected_firmware_id=args.expected_firmware_id,
         target_sha256=digest(expected), requested_blocks=requested_blocks,
         first_records=json_lines(args.interrupted_modem_wire_trace),
-        retained_records=json_lines(args.modem_wire_trace)) if args.interruption_evidence else None
+        retained_records=json_lines(args.modem_wire_trace),
+        first_byte_proof=first_byte_proof) if args.interruption_evidence else None
     report = summarize(seed, initial, final, expected, requested_blocks,
                        flash_trace=flash, wire_trace=wire, post_restart=restarted, boot_ready=boot_ready,
                        receiver_ready=receiver_ready, production_job=production,

@@ -14,8 +14,12 @@ no changes beyond that sector. The exact original sector is present in stopped
 SRAM, and the two critical recovery-state copies are identical and CRC-valid.
 Bound-input analysis establishes backup and erase before waiting for the full
 4 KiB application block. Do not suppress that erase or reinterpret the backup
-as an unchanged active image. The existing interrupted RX/UART equality check
-also fails, with 2,062 socket bytes and 1,147 guest UART bytes.
+as an unchanged active image. The original interrupted RX/UART equality check
+also failed, with 2,062 socket bytes and 1,147 guest UART bytes. A separate
+evidence-helper correction now verifies the exact interrupted prefix using
+independently hash-matched bytes, CRC/sequence and incomplete-tail evidence.
+All 72 focused checks and offline correlation of the preserved actual bytes
+pass; retained full equality and the physical-flash failure remain unchanged.
 
 See [the first-interruption conflict](../status/firmware-first-interruption-conflict-2026-12-04.md)
 for evidence hashes and limits. Preserve the actual three stopped-state files

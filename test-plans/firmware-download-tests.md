@@ -198,10 +198,34 @@ The tool requires reasons 1 then 2, packet 2 sent with only packet 1
 acknowledged, distinct audited sessions, no replacement MT94, unchanged
 intermediate active flash, and complete approved retained blocks. Each `wire`
 must match the corresponding raw code-server summary, including connection,
-open/close causes, counts, hashes, complete UART receipt and no truncation.
+open/close causes, independent counts, hashes and no capture truncation.
+The retained successful transfer requires complete socket/UART count and hash
+equality. The deliberately interrupted first connection may have a shorter
+UART stream only when independently hash-matched byte files prove the exact
+prefix, a complete first packet with valid CRC and sequence, and an explicit
+incomplete second packet. Summary-only unequal counts do not pass.
 Connection numbers may restart in separate emulator processes; the audited
 host session identifiers must remain distinct. Existing final image, NOR,
 version, separate restart and receiver-service checks remain mandatory.
+
+For that interrupted-prefix proof, add:
+
+```text
+--interrupted-socket-rx <first-socket-bytes.bin>
+--interrupted-uart-rx <first-uart-bytes.bin>
+--interrupted-socket-origin captured|derived
+--interrupted-uart-origin captured|recovered-log
+```
+
+Derived socket bytes also require `--interrupted-socket-derivation <record.json>`.
+The report retains that record's SHA-256 and labels the bytes as derived, never
+captured. Both byte files must independently match the actual wire-summary
+lengths and SHA-256 values. The socket file must contain exactly two valid
+1 KiB packets in sequence, after any CRC prompts and request acknowledgements;
+the UART file must be their exact partial prefix with the first packet complete.
+Packet 2 remains unacknowledged under the audited write-2/ACK1 guard. Keep byte
+files private and uncommitted. This proof does not relax the unchanged-flash
+assertion, retained full receipt, or any final acceptance requirement.
 
 ## Pass criteria
 

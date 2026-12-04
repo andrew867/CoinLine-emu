@@ -64,6 +64,12 @@ hardware and records bounded evidence.
 
 - The first interrupted session and its bounded byte counts and SHA-256 values
   are finalized as a distinct wire session.
+- If carrier loss leaves a partial guest UART stream, byte evidence must match
+  both independent socket and UART counts/hashes and prove an exact prefix,
+  a complete CRC-valid first packet and an explicit incomplete second packet.
+  Derived socket bytes must be labelled and match the actual recorded socket
+  digest. Unequal summaries alone are insufficient. Complete socket/UART
+  equality remains mandatory for the successful retained transfer.
 - Active flash remains byte-identical to the pre-job baseline.
 - The persisted container remains valid and seed-bound.
 - Any guest writes before interruption are reported. They must not produce a

@@ -2,6 +2,7 @@
 """Synthetic validator controls, never native recovery acceptance."""
 
 from copy import deepcopy
+import binascii
 import json
 from pathlib import Path
 import subprocess
@@ -11,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/acceptance"))
 from firmware_upgrade_evidence import IMAGE_BYTES, digest, summarize
-from firmware_interruption_evidence import interruption_qualification
+from firmware_interruption_evidence import interruption_qualification, wire_matches
 from firmware_download_plan import firmware_applied_target
 
 
@@ -47,6 +48,97 @@ def test_complete_synthetic_interruption_evidence_matches_raw_summaries():
     assert report["qualified"] and all(report["checks"].values())
     assert report["intermediate_active_unchanged"]
     assert report["first_session_id"] != report["retained_session_id"]
+
+
+def prefix_fixture():
+    args = fixture()
+    def packet(sequence, payload):
+        return (bytes((2, sequence, sequence ^ 255)) + payload
+                + binascii.crc_hqx(payload, 0).to_bytes(2, "big"))
+    socket = b"CC\x06\x06" + packet(1, bytes(range(256)) * 4) + packet(2, bytes(range(255, -1, -1)) * 4)
+    uart = socket[:4 + 1029 + 114]
+    row = args["first_records"][0]
+    row.update(rx_bytes=len(socket), rx_sha256=digest(socket), uart_rx_bytes=len(uart), uart_rx_sha256=digest(uart))
+    args["first_byte_proof"] = {"socket_rx": socket, "uart_rx": uart,
+                                "socket_origin": "captured", "uart_origin": "recovered-log"}
+    return args
+
+
+@pytest.mark.parametrize("origin", ["captured", "derived"])
+def test_interrupted_prefix_requires_independent_bytes_and_preserves_roles(origin):
+    args = prefix_fixture()
+    proof = args["first_byte_proof"]
+    proof["socket_origin"] = origin
+    if origin == "derived":
+        proof["socket_derivation_sha256"] = digest(b"explicit synthetic derivation record")
+    report = interruption_qualification(**args)
+    assert report["qualified"]
+    byte_report = report["first_interrupted_byte_proof"]
+    assert byte_report["qualified"] and all(byte_report["checks"].values())
+    assert byte_report["socket_origin"] == origin
+    assert byte_report["control_prefix_bytes"] == 4
+    assert byte_report["incomplete_second_packet_bytes"] == 114
+    assert byte_report["second_packet_complete"] is False
+
+
+@pytest.mark.parametrize("mutation", ["missing", "boolean", "missing_uart", "socket_bytes", "uart_bytes",
+    "socket_count", "uart_count", "not_prefix", "bad_crc", "wrong_sequence", "bad_complement",
+    "bad_second_crc", "wrong_second_sequence",
+    "incomplete_first", "incomplete_socket", "extra_packet", "unknown_role", "derived_without_record",
+    "captured_with_derivation", "wrong_close", "truncated"])
+def test_rejects_unproved_or_corrupt_interrupted_prefix(mutation):
+    args = prefix_fixture()
+    proof = args["first_byte_proof"]
+    row = args["first_records"][0]
+    def socket(data):
+        proof["socket_rx"] = data
+        row.update(rx_bytes=len(data), rx_sha256=digest(data))
+    def uart(data):
+        proof["uart_rx"] = data
+        row.update(uart_rx_bytes=len(data), uart_rx_sha256=digest(data))
+    if mutation == "missing": del args["first_byte_proof"]
+    elif mutation == "boolean": args["first_byte_proof"] = True
+    elif mutation == "missing_uart": del proof["uart_rx"]
+    elif mutation == "socket_bytes": proof["socket_rx"] = b"\0" + proof["socket_rx"][1:]
+    elif mutation == "uart_bytes": proof["uart_rx"] = b"\0" + proof["uart_rx"][1:]
+    elif mutation == "socket_count": row["rx_bytes"] += 1
+    elif mutation == "uart_count": row["uart_rx_bytes"] -= 1
+    elif mutation == "not_prefix": uart(b"\0" + proof["uart_rx"][1:])
+    elif mutation in ("bad_crc", "wrong_sequence", "bad_complement", "bad_second_crc", "wrong_second_sequence"):
+        data = bytearray(proof["socket_rx"])
+        data[{"bad_crc": 1032, "wrong_sequence": 5, "bad_complement": 6,
+              "bad_second_crc": 2061, "wrong_second_sequence": 1034}[mutation]] ^= 1
+        socket(bytes(data))
+        uart(bytes(data[:len(proof["uart_rx"])]))
+    elif mutation == "incomplete_first": uart(proof["uart_rx"][:1032])
+    elif mutation == "incomplete_socket": socket(proof["socket_rx"][:-1])
+    elif mutation == "extra_packet": socket(proof["socket_rx"] + proof["socket_rx"][-1029:])
+    elif mutation == "unknown_role": proof["uart_origin"] = "inferred"
+    elif mutation == "derived_without_record": proof["socket_origin"] = "derived"
+    elif mutation == "captured_with_derivation": proof["socket_derivation_sha256"] = "a" * 64
+    elif mutation == "wrong_close": row["close_cause"] = "emulator_shutdown"
+    elif mutation == "truncated": row["truncated"] = True
+    report = interruption_qualification(**args)
+    assert report["checks"]["first_wire_correlated"] is False
+    assert report["qualified"] is False
+
+
+def test_prefix_proof_cannot_relax_flash_host_ack_or_retained_complete_receipt():
+    args = prefix_fixture()
+    args["interrupted"] = b"\x01" + args["before"][1:]
+    report = interruption_qualification(**args)
+    assert report["checks"]["first_wire_correlated"]
+    assert not report["checks"]["intermediate_active_unchanged"] and not report["qualified"]
+    args = prefix_fixture()
+    args["evidence"]["first"]["acknowledgedPackets"] = 2
+    assert not interruption_qualification(**args)["qualified"]
+    args = prefix_fixture()
+    partial = args["first_records"][0]
+    assert not wire_matches(partial, [partial], interrupted=False, byte_proof=args["first_byte_proof"])
+    assert not wire_matches(partial, [partial], interrupted=False)
+    args["retained_records"][0]["uart_rx_bytes"] -= 1
+    report = interruption_qualification(**args)
+    assert not report["checks"]["retained_wire_correlated"] and not report["qualified"]
 
 
 @pytest.mark.parametrize("path,value", [
@@ -110,8 +202,9 @@ def test_interruption_mode_preserves_every_existing_final_gate():
                          interruption=valid, require_interruption=True)["qualified"]
 
 
-def test_cli_requires_complete_interruption_inputs_and_rejects_failed_correlation(tmp_path):
-    args = fixture()
+@pytest.mark.parametrize("byte_origin", [None, "captured", "derived"])
+def test_cli_requires_complete_interruption_inputs_and_rejects_failed_correlation(tmp_path, byte_origin):
+    args = prefix_fixture() if byte_origin else fixture()
     seed = args["before"]
     target = seed[:4097] + b"\x01" + seed[4098:]
     active = firmware_applied_target(seed, target, [0, 1])
@@ -157,6 +250,16 @@ def test_cli_requires_complete_interruption_inputs_and_rejects_failed_correlatio
     assert missing.returncode == 2 and not (tmp_path / "missing.json").exists()
     inputs = ["--interruption-evidence", evidence, "--interrupted-flash", interrupted,
               "--interrupted-modem-wire-trace", first, "--expected-job-id", "job-a"]
+    if byte_origin:
+        socket_file = write("socket.bin", args["first_byte_proof"]["socket_rx"])
+        uart_file = write("uart.bin", args["first_byte_proof"]["uart_rx"])
+        incomplete = subprocess.run([*base, *inputs, "--interrupted-socket-rx", socket_file,
+            "--output", str(tmp_path / "incomplete-bytes.json")], capture_output=True, text=True)
+        assert incomplete.returncode == 2 and not (tmp_path / "incomplete-bytes.json").exists()
+        inputs += ["--interrupted-socket-rx", socket_file, "--interrupted-uart-rx", uart_file,
+                   "--interrupted-socket-origin", byte_origin, "--interrupted-uart-origin", "recovered-log"]
+        if byte_origin == "derived":
+            inputs += ["--interrupted-socket-derivation", record("derivation.json", {"synthetic": True})]
     good = subprocess.run([*base, *inputs, "--output", str(tmp_path / "good.json")], capture_output=True, text=True)
     assert good.returncode == 0, good.stderr
     assert json.loads((tmp_path / "good.json").read_text())["interruption_recovery_qualified"]
