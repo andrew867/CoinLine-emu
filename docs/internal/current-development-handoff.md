@@ -77,6 +77,18 @@ after the final witness, with volumes and history preserved.
 
 The single declared firmware interruption/recovery gate remains required.
 Count neither fixture/controller tests nor clock results as native recovery.
+After the maintenance restart, a separate ordinary current-clock preparation
+completed on 4 December. Literal MT36 supplied the first MT20, ordinary upload
+traffic was preserved, and two subsequent MT8 requests each received fresh MT20
+with matching acknowledgement before end. The final clock was 01:03:59 UTC,
+with valid time/init flags, all 36 records and the active source unchanged.
+The sole next source is now
+`build-dla-inputs/source-after-postboot-clock-v1/manifest.json`, SHA-256
+`568fb1ca938254ba18d4ac212919807a1e8d2c9185ef939c80c4b5eb4ba5af6b`.
+The earlier `ee325` state is its preserved predecessor, not the next input.
+See [postboot clock preparation](../status/standard-postboot-clock-preparation-2026-12-04.md)
+for the exact scope, redaction limits and retained guard refusals.
+
 Final Linux package/source pairing is still open. Any new job and native run
 requires its checked host contract, preserved advanced state and fresh bounded
 resource handoff. The local held clock container remains Created and unstarted;
