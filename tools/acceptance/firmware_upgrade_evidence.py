@@ -11,6 +11,7 @@ import re
 from firmware_download_plan import firmware_applied_target
 from firmware_interruption_evidence import interruption_qualification
 from firmware_intermediate_evidence import load_recovery_proof
+from firmware_version_evidence import target_version_qualification
 
 BLOCK_BYTES = 4096
 CHIP_BYTES = 524288
@@ -168,7 +169,7 @@ def version_display_qualification(path, expected_version):
 def summarize(seed, before, after, expected=None, expected_blocks=None, *,
               flash_trace=None, wire_trace=None, post_restart=None, boot_ready=False,
               receiver_ready=False, production_job=None, version_display=None,
-              interruption=None, require_interruption=False):
+              interruption=None, require_interruption=False, target_version=None):
     for data in (seed, before, after, expected):
         if data is not None and len(data) != IMAGE_BYTES:
             raise ValueError("Every compared image must be exactly 1 MiB.")
@@ -218,7 +219,8 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
     wire_qualified = bool(wire_trace and wire_trace.get("qualified") is True)
     post_restart_matches = bool(expected_active is not None and post_restart == expected_active)
     production_qualified = bool(production_job and production_job.get("qualified") is True)
-    version_qualified = bool(version_display and version_display.get("qualified") is True)
+    version_qualified = bool((version_display and version_display.get("qualified") is True)
+                             or (target_version and target_version.get("qualified") is True))
     result["qualification"] = {
         "active_image_matches_registered_retention_policy": bool(
             result["expected"] and result["expected"]["active_image_matches_retention_policy"]),
@@ -229,6 +231,7 @@ def summarize(seed, before, after, expected=None, expected_blocks=None, *,
         "post_restart_boot_ready": bool(boot_ready),
         "post_restart_receiver_cycle": bool(receiver_ready),
         "post_restart_version_display": version_display,
+        "post_restart_target_version": target_version,
         "interruption_recovery": interruption,
     }
     result["service_and_restart_qualified"] = (
@@ -271,6 +274,9 @@ def main():
                         help="native VFD JSONL containing the target version banner")
     parser.add_argument("--expected-firmware-id", help="registered target identifier")
     parser.add_argument("--expected-version", help="version expected from the registered target")
+    parser.add_argument("--target-version-proof", type=Path,
+                        help="hash-bound native NCC report, matched host identity and exact warm-image proof")
+    parser.add_argument("--expected-controller-rom", help="exact controller identifier in the native version report")
     parser.add_argument("--require-interruption-recovery", action="store_true",
                         help="also require audited packet-2 interruption and retained reason-2 recovery")
     parser.add_argument("--interruption-evidence", type=Path,
@@ -294,6 +300,11 @@ def main():
     parser.add_argument("--expected-job-id", help="registered job identifier shared by both sessions")
     parser.add_argument("--output", type=Path, required=True, help="new JSON evidence report")
     args = parser.parse_args()
+    if args.target_version_proof and (not args.expected_controller_rom or not args.expected_version
+                                     or not args.expected_firmware_id or not args.post_restart_flash):
+        parser.error("NCC target-version mode requires controller identifier, version, firmware ID and warm flash")
+    if args.target_version_proof and args.post_restart_vfd_snapshots:
+        parser.error("Choose either NCC target-version proof or legacy VFD version evidence")
     recovery_args = (args.intermediate_recovery_proof, args.intermediate_criterion_approval)
     if any(recovery_args) and (not all(recovery_args) or not args.interruption_evidence):
         parser.error("Backed-up-sector mode requires both proof and approval, with interruption evidence")
@@ -347,6 +358,9 @@ def main():
             and requested_blocks) else None
     version = version_display_qualification(args.post_restart_vfd_snapshots, args.expected_version) \
         if args.post_restart_vfd_snapshots and args.expected_version else None
+    target_version = target_version_qualification(
+        args.target_version_proof, args.expected_firmware_id, args.expected_controller_rom,
+        args.expected_version, final, restarted) if args.target_version_proof else None
     interruption = interruption_qualification(
         evidence=json.loads(args.interruption_evidence.read_text(encoding="utf-8")),
         before=initial, interrupted=persisted(args.interrupted_flash, digest(seed)),
@@ -360,7 +374,8 @@ def main():
                        flash_trace=flash, wire_trace=wire, post_restart=restarted, boot_ready=boot_ready,
                        receiver_ready=receiver_ready, production_job=production,
                        version_display=version, interruption=interruption,
-                       require_interruption=args.require_interruption_recovery)
+                       require_interruption=args.require_interruption_recovery,
+                       target_version=target_version)
     if plan and report["expected"] and plan.get("expected_active_sha256") != report["expected"]["expected_active_sha256"]:
         parser.error("--download-plan expected active digest does not match the evidence calculation")
     # Do not overwrite earlier evidence or any input file.
