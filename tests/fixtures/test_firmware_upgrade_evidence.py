@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
+import copy
+import json
 from pathlib import Path
 import sys
 
@@ -8,10 +10,88 @@ ACCEPTANCE = Path(__file__).resolve().parents[2] / "tools/acceptance"
 sys.path.insert(0, str(ACCEPTANCE))
 from firmware_upgrade_evidence import (BLOCK_BYTES, IMAGE_BYTES, boot_qualification, digest,
                                        flash_trace_qualification, modem_wire_qualification, persisted,
-                                       production_job_qualification, receiver_qualification,
+                                       production_job_qualification,
+                                       production_recovery_qualification, receiver_qualification,
                                        summarize, version_display_qualification)
 from firmware_download_plan import firmware_applied_target
 from run import normalize_manager_settings, validate_data_routes
+
+
+def recovery_evidence():
+    return {
+        "schema": "coinline.dla.recovery.v1",
+        "source": "coinline-production",
+        "job": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "firmwareId": "registered-target",
+            "source": {
+                "firmwareVersionId": "00000000-0000-4000-8000-000000000002",
+                "firmwareVersion": "SRC0001",
+                "dlaVersion": "X1.3",
+                "sha256": "a" * 64,
+            },
+            "target": {
+                "artifactId": "00000000-0000-4000-8000-000000000003",
+                "firmwareVersion": "DST0001",
+                "dlaVersion": "V1.3",
+                "sha256": "b" * 64,
+            },
+            "compatibility": {
+                "ruleId": "00000000-0000-4000-8000-000000000004",
+                "requiredTerminalFirmwareVersionId": "00000000-0000-4000-8000-000000000002",
+            },
+            "approvedBlocks": [1, 2],
+        },
+        "mt94": {
+            "original": {
+                "scheduleId": "00000000-0000-4000-8000-000000000005",
+                "batchId": "00000000-0000-4000-8000-000000000006",
+                "nccSessionId": "00000000-0000-4000-8000-000000000007",
+                "tableNumber": 94,
+                "payloadSha256": "c" * 64,
+                "mt14Acknowledged": True,
+            },
+            "assignmentCount": 1,
+            "replacementAssignmentsBetweenSessions": 0,
+            "noReplacementAssignedBetweenSessions": True,
+        },
+        "interruption": {"configuredPacket": 2},
+        "sessions": [
+            {
+                "sessionId": "00000000-0000-4000-8000-000000000008",
+                "ordinal": 1,
+                "acceptedAtUtc": "2026-11-29T10:00:00Z",
+                "closedAtUtc": "2026-11-29T10:00:01Z",
+                "requestReason": 1,
+                "requestedBlocks": [1, 2],
+                "deliveredBlocks": [],
+                "xmodemPacketsWritten": 2,
+                "xmodemPacketsAcknowledged": 1,
+                "configuredInterruptionPacket": 2,
+                "observedInterruptionPacket": 2,
+                "interrupted": True,
+                "success": False,
+                "closeDisposition": "injected-after-packet",
+            },
+            {
+                "sessionId": "00000000-0000-4000-8000-000000000009",
+                "ordinal": 2,
+                "acceptedAtUtc": "2026-11-29T10:01:00Z",
+                "closedAtUtc": "2026-11-29T10:01:10Z",
+                "requestReason": 2,
+                "requestedBlocks": [1, 2],
+                "deliveredBlocks": [1, 2],
+                "xmodemPacketsWritten": 8,
+                "xmodemPacketsAcknowledged": 8,
+                "configuredInterruptionPacket": 0,
+                "observedInterruptionPacket": None,
+                "interrupted": False,
+                "success": True,
+                "closeDisposition": "transfer-complete",
+            },
+        ],
+        "finalDisposition": "completed",
+    }
 
 
 def test_manager_export_settings_aliases_and_explicit_precedence():
@@ -115,6 +195,94 @@ def test_raw_post_restart_observation_parsers(tmp_path):
     assert observed["expected_version_sha256"] == digest(b"target 2.0")
     assert "expected_version" not in observed
     assert not version_display_qualification(snapshots, "target 2.1")["qualified"]
+
+
+def test_production_recovery_requires_two_exact_sessions_and_one_mt94(tmp_path):
+    evidence = recovery_evidence()
+    path = tmp_path / "recovery.json"
+    path.write_text(json.dumps(evidence), encoding="utf-8")
+    observed = production_recovery_qualification(
+        path, "registered-target", "a" * 64, "b" * 64, [1, 2])
+    assert observed["qualified"]
+    assert observed["failures"] == []
+    assert observed["request_reasons"] == [1, 2]
+
+    cases = [
+        ("schema", lambda item: item.__setitem__("schema", "wrong")),
+        ("compatibility_binding", lambda item: item["job"]["compatibility"].__setitem__(
+            "requiredTerminalFirmwareVersionId", "00000000-0000-4000-8000-000000000099")),
+        ("mt14_acknowledged", lambda item: item["mt94"]["original"].__setitem__(
+            "mt14Acknowledged", False)),
+        ("mt94_replacement_assignments", lambda item: item["mt94"].__setitem__(
+            "replacementAssignmentsBetweenSessions", 1)),
+        ("unique_session_ids", lambda item: item["sessions"][1].__setitem__(
+            "sessionId", item["sessions"][0]["sessionId"])),
+        ("session_time_order", lambda item: item["sessions"][1].__setitem__(
+            "acceptedAtUtc", "2026-11-29T09:59:00Z")),
+        ("request_reasons", lambda item: item["sessions"][1].__setitem__("requestReason", 1)),
+        ("session_requested_blocks", lambda item: item["sessions"][1].__setitem__(
+            "requestedBlocks", [1])),
+        ("request_digest_absent", lambda item: item["sessions"][0].__setitem__(
+            "requestSha256", "d" * 64)),
+        ("first_packets_acknowledged", lambda item: item["sessions"][0].__setitem__(
+            "xmodemPacketsAcknowledged", 2)),
+        ("second_delivered_blocks", lambda item: item["sessions"][1].__setitem__(
+            "deliveredBlocks", [1])),
+        ("second_completed_result", lambda item: item["sessions"][1].__setitem__(
+            "success", False)),
+        ("final_disposition", lambda item: item.__setitem__("finalDisposition", "retry-pending")),
+    ]
+    for expected_failure, mutate in cases:
+        candidate = copy.deepcopy(evidence)
+        mutate(candidate)
+        path.write_text(json.dumps(candidate), encoding="utf-8")
+        rejected = production_recovery_qualification(
+            path, "registered-target", "a" * 64, "b" * 64, [1, 2])
+        assert not rejected["qualified"], expected_failure
+        assert expected_failure in rejected["failures"]
+
+    boolean_count = copy.deepcopy(evidence)
+    boolean_count["mt94"]["assignmentCount"] = True
+    path.write_text(json.dumps(boolean_count), encoding="utf-8")
+    rejected = production_recovery_qualification(
+        path, "registered-target", "a" * 64, "b" * 64, [1, 2])
+    assert "mt94_assignment_count" in rejected["failures"]
+
+
+def test_recovery_qualification_requires_unchanged_flash_and_strict_wire_sessions():
+    seed = bytes(IMAGE_BYTES)
+    target = bytearray(seed)
+    target[BLOCK_BYTES + 1] = 3
+    target = bytes(target)
+    active = firmware_applied_target(seed, target, [1])
+    flash = {"qualified": True}
+    wire = {"qualified": True, "recovery_qualified": True}
+    recovery = {"source": "coinline-production", "qualified": True}
+    version = {"qualified": True}
+    complete = summarize(seed, seed, active, target, [1], flash_trace=flash,
+                         wire_trace=wire, post_restart=active, boot_ready=True,
+                         receiver_ready=True, production_recovery=recovery,
+                         interrupted=seed, version_display=version)
+    assert complete["qualification"]["interrupted_flash_matches_pre_job"] is True
+    assert complete["qualified"]
+    changed = summarize(seed, seed, active, target, [1], flash_trace=flash,
+                        wire_trace=wire, post_restart=active, boot_ready=True,
+                        receiver_ready=True, production_recovery=recovery,
+                        interrupted=active, version_display=version)
+    assert changed["qualification"]["interrupted_flash_matches_pre_job"] is False
+    assert not changed["qualified"]
+    missing = summarize(seed, seed, active, target, [1], flash_trace=flash,
+                        wire_trace=wire, post_restart=active, boot_ready=True,
+                        receiver_ready=True, production_recovery=recovery,
+                        version_display=version)
+    assert missing["qualification"]["interrupted_flash_matches_pre_job"] is None
+    assert not missing["qualified"]
+    legacy_wire = summarize(seed, seed, active, target, [1], flash_trace=flash,
+                            wire_trace={"qualified": True}, post_restart=active,
+                            boot_ready=True, receiver_ready=True,
+                            production_recovery=recovery, interrupted=seed,
+                            version_display=version)
+    assert not legacy_wire["qualified"]
 
 
 def test_modem_wire_requires_complete_ncc_and_code_server_sessions(tmp_path):
